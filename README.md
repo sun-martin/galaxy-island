@@ -42,6 +42,6 @@ Gestures: tap = open app · long-press / swipe down = expand · swipe left/right
 ## Build
 
 CI builds a signed release on every push to `main` (`.github/workflows/build.yml`) and publishes it as a GitHub release.
-Locally: JDK 17 + Android SDK 35, then `gradle :app:assembleRelease`.
+Locally: open the folder in Android Studio (Ladybug or newer) and press Run, or with JDK 17 + Android SDK 35 run `./gradlew :app:assembleRelease`; the APK lands in `app/build/outputs/apk/release/`.
 
 `app/galaxyisland.jks` is a sideload-only signing key (password `galaxyisland`) so every build installs as an update. Don't reuse it for Play Store publishing.
