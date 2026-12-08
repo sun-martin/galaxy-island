@@ -2,7 +2,8 @@ package com.galaxyisland.overlay.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.AnimationVector2D
+import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateValueAsState
@@ -150,6 +151,11 @@ fun IslandOverlay(
     }
 }
 
+private val DpSizeConverter: TwoWayConverter<DpSize, AnimationVector2D> = TwoWayConverter(
+    convertToVector = { AnimationVector2D(it.width.value, it.height.value) },
+    convertFromVector = { DpSize(it.v1.dp, it.v2.dp) },
+)
+
 private val BubbleGap = 6.dp
 private val Margin = 14.dp
 
@@ -246,7 +252,7 @@ fun IslandScene(
     val stiffness = Spring.StiffnessMediumLow * 1.4f * speed * speed
     val size by animateValueAsState(
         targetValue = target,
-        typeConverter = DpSize.VectorConverter,
+        typeConverter = DpSizeConverter,
         animationSpec = spring(dampingRatio = damping, stiffness = stiffness),
         label = "islandSize",
         finishedListener = { onSizeRequest?.invoke(latestReq.first, latestReq.second, true) },
