@@ -43,7 +43,10 @@ jobs:
           grep -E '\* What went wrong' -A4 build.log | tr '\n' ' ' | cut -c1-900 | sed 's/^/::error::/' || true
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk "GalaxyIsland-v1.0.${{ github.run_number }}.apk"
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "GalaxyIsland-v1.0.${{ github.run_number }}.apk"
+          # Fixed name so .../releases/latest/download/GalaxyIsland.apk always points to the newest build
+          cp app/build/outputs/apk/release/app-release.apk GalaxyIsland.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -54,6 +57,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" GalaxyIsland-*.apk \
+          gh release create "v1.0.${{ github.run_number }}" GalaxyIsland-*.apk GalaxyIsland.apk --latest \
             --title "Galaxy Island 1.0.${{ github.run_number }}" \
             --notes "Signed release APK built from ${GITHUB_SHA::7}. Install on your Galaxy phone and follow the in-app setup."
