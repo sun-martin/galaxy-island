@@ -1,0 +1,743 @@
+package com.galaxyisland.overlay.ui
+
+import android.graphics.Bitmap
+import android.os.SystemClock
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.BatteryAlert
+import androidx.compose.material.icons.rounded.BatteryFull
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.BluetoothDisabled
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.HeadsetOff
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Navigation
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PowerOff
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.WifiOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.galaxyisland.model.CallActivity
+import com.galaxyisland.model.ChargingActivity
+import com.galaxyisland.model.IslandAction
+import com.galaxyisland.model.LiveActivity
+import com.galaxyisland.model.MediaActivity
+import com.galaxyisland.model.NavigationActivity
+import com.galaxyisland.model.NotificationAlert
+import com.galaxyisland.model.ProgressActivity
+import com.galaxyisland.model.RecordingActivity
+import com.galaxyisland.model.StatusAlert
+import com.galaxyisland.model.StatusKind
+import com.galaxyisland.model.TimerActivity
+import com.galaxyisland.overlay.HapticKind
+import com.galaxyisland.overlay.IslandCallbacks
+import com.galaxyisland.timer.formatDuration
+import com.galaxyisland.timer.formatElapsed
+import kotlinx.coroutines.delay
+
+private val Tnum = TextStyle(fontFeatureSettings = "tnum")
+
+// ---------------------------------------------------------------- clocks
+
+@Composable
+fun rememberWallClock(periodMs: Long = 500L): Long {
+    val v by produceState(System.currentTimeMillis()) {
+        while (true) { value = System.currentTimeMillis(); delay(periodMs) }
+    }
+    return v
+}
+
+@Composable
+fun rememberElapsedClock(periodMs: Long = 500L): Long {
+    val v by produceState(SystemClock.elapsedRealtime()) {
+        while (true) { value = SystemClock.elapsedRealtime(); delay(periodMs) }
+    }
+    return v
+}
+
+// ---------------------------------------------------------------- dispatch
+
+@Composable
+fun IslandContent(
+    mode: Mode,
+    a: LiveActivity?,
+    dims: IslandDims,
+    c: IslandColors,
+    accent: Color,
+    bands: FloatArray?,
+    cb: IslandCallbacks,
+) {
+    when (mode) {
+        Mode.HIDDEN, Mode.IDLE -> Unit
+        Mode.COMPACT -> Compact(a, dims, c, accent, bands)
+        Mode.EXPANDED -> Expanded(a, dims, c, accent, bands, cb)
+        Mode.ALERT -> Alert(a, dims, c, accent)
+        Mode.ALERT_EXPANDED -> if (a is NotificationAlert) NotificationExpanded(a, dims, c, accent, cb)
+    }
+}
+
+@Composable
+private fun SideFrame(
+    dims: IslandDims,
+    leading: @Composable RowScope.() -> Unit,
+    trailing: @Composable RowScope.() -> Unit,
+) {
+    val sideMax = 112.dp
+    Box(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.align(Alignment.CenterStart).padding(start = (dims.compactH * 0.22f).coerceAtLeast(7.dp)).widthIn(max = sideMax),
+            verticalAlignment = Alignment.CenterVertically,
+            content = leading,
+        )
+        Row(
+            Modifier.align(Alignment.CenterEnd).padding(end = (dims.compactH * 0.34f).coerceAtLeast(10.dp)).widthIn(max = sideMax),
+            verticalAlignment = Alignment.CenterVertically,
+            content = trailing,
+        )
+    }
+}
+
+@Composable
+private fun T(
+    text: String,
+    color: Color,
+    size: TextUnit,
+    weight: FontWeight = FontWeight.Normal,
+    lines: Int = 1,
+    modifier: Modifier = Modifier,
+    tnum: Boolean = false,
+) = Text(
+    text = text, color = color, fontSize = size, fontWeight = weight, maxLines = lines,
+    overflow = TextOverflow.Ellipsis, modifier = modifier, style = if (tnum) Tnum else TextStyle.Default,
+    lineHeight = (size.value * 1.22f).sp,
+)
+
+// ---------------------------------------------------------------- compact
+
+@Composable
+private fun Compact(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent: Color, bands: FloatArray?) {
+    val glyph = dims.compactH - 12.dp
+    when (a) {
+        is MediaActivity -> SideFrame(dims,
+            { Art(a.art, glyph, 7.dp, c) },
+            { Bars(a.isPlaying, accent, bands, Modifier.size(width = 24.dp, height = glyph * 0.8f)) })
+        is CallActivity -> SideFrame(dims,
+            { Glyph(Icons.Rounded.Call, CallGreen, glyph) },
+            { CallTime(a, CallGreen, 13) })
+        is TimerActivity -> SideFrame(dims,
+            {
+                val now = rememberWallClock(250)
+                val f = a.fractionAt(now)
+                if (f != null) Ring(f, TimerOrange, c.track, glyph) else Glyph(Icons.Rounded.Timer, TimerOrange, glyph)
+            },
+            {
+                val now = rememberWallClock(250)
+                val v = a.valueAt(now)
+                T(if (a.countDown) formatDuration(v) else formatElapsed(v), TimerOrange, 14.sp, FontWeight.SemiBold, tnum = true)
+            })
+        is NavigationActivity -> SideFrame(dims,
+            { NavIcon(a.icon, glyph) },
+            { T(a.instruction, c.fg, 13.sp, FontWeight.SemiBold) })
+        is ChargingActivity -> SideFrame(dims,
+            { Glyph(Icons.Rounded.Bolt, ChargeGreen, glyph) },
+            { T("${a.level}%", ChargeGreen, 14.sp, FontWeight.SemiBold, tnum = true) })
+        is ProgressActivity -> SideFrame(dims,
+            { AppIcon(a.appIcon, glyph, Icons.Rounded.Download, c) },
+            { if (a.progress != null) Ring(a.progress, accent, c.track, glyph) else Glyph(Icons.Rounded.Download, accent, glyph) })
+        is RecordingActivity -> SideFrame(dims,
+            { RecDot(glyph * 0.55f) },
+            {
+                val now = rememberWallClock(500)
+                T(formatElapsed(now - a.startedAtWall), RecRed, 13.sp, FontWeight.SemiBold, tnum = true)
+            })
+        else -> Unit
+    }
+}
+
+@Composable
+fun BubbleContent(a: LiveActivity, c: IslandColors, accent: Color, size: Dp) {
+    val g = size - 12.dp
+    when (a) {
+        is MediaActivity -> Art(a.art, g, g / 2, c)
+        is CallActivity -> Glyph(Icons.Rounded.Call, CallGreen, g)
+        is TimerActivity -> {
+            val now = rememberWallClock(500)
+            val f = a.fractionAt(now)
+            if (f != null) Ring(f, TimerOrange, c.track, g) else Glyph(Icons.Rounded.Timer, TimerOrange, g)
+        }
+        is NavigationActivity -> NavIcon(a.icon, g)
+        is ChargingActivity -> Glyph(Icons.Rounded.Bolt, ChargeGreen, g)
+        is ProgressActivity -> if (a.progress != null) Ring(a.progress, accent, c.track, g) else Glyph(Icons.Rounded.Download, accent, g)
+        is RecordingActivity -> RecDot(g * 0.55f)
+        else -> Glyph(Icons.Rounded.Notifications, accent, g)
+    }
+}
+
+// ---------------------------------------------------------------- expanded
+
+@Composable
+private fun ExpandedFrame(
+    dims: IslandDims,
+    c: IslandColors,
+    left: String,
+    right: String,
+    rightColor: Color = c.dim,
+    body: @Composable ColumnScope.() -> Unit,
+) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        Row(Modifier.fillMaxWidth().height(dims.compactH), verticalAlignment = Alignment.CenterVertically) {
+            T(left, c.dim, 11.sp, FontWeight.Medium, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(dims.cameraW + 28.dp))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                T(right, rightColor, 11.sp, FontWeight.Medium, tnum = true)
+            }
+        }
+        body()
+    }
+}
+
+@Composable
+private fun Expanded(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent: Color, bands: FloatArray?, cb: IslandCallbacks) {
+    when (a) {
+        is MediaActivity -> MediaExpanded(a, dims, c, accent, bands, cb)
+        is CallActivity -> CallExpanded(a, dims, c, cb)
+        is TimerActivity -> TimerExpanded(a, dims, c, cb)
+        is NavigationActivity -> ExpandedFrame(dims, c, a.appLabel, a.eta, NavBlue) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NavIcon(a.icon, 52.dp)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    T(a.instruction, c.fg, 20.sp, FontWeight.SemiBold, lines = 2)
+                    if (a.detail.isNotEmpty()) T(a.detail, c.dim, 13.sp)
+                }
+            }
+        }
+        is ChargingActivity -> ChargingExpanded(a, dims, c)
+        is ProgressActivity -> ExpandedFrame(dims, c, a.appLabel, a.progress?.let { "${(it * 100).toInt()}%" } ?: "") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AppIcon(a.appIcon, 38.dp, Icons.Rounded.Download, c)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    T(a.title, c.fg, 15.sp, FontWeight.SemiBold)
+                    T(a.subtitle, c.dim, 12.sp)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            LinearBar(a.progress, accent, c.track, Modifier.fillMaxWidth().height(5.dp))
+        }
+        is RecordingActivity -> ExpandedFrame(dims, c, "Recording", "") {
+            val now = rememberWallClock(500)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RecDot(14.dp)
+                Spacer(Modifier.width(12.dp))
+                T(a.title, c.fg, 16.sp, FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                T(formatElapsed(now - a.startedAtWall), RecRed, 18.sp, FontWeight.SemiBold, tnum = true)
+            }
+            if (a.actions.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                ActionRow(a, a.actions, c, cb)
+            }
+        }
+        else -> Unit
+    }
+}
+
+@Composable
+private fun MediaExpanded(a: MediaActivity, dims: IslandDims, c: IslandColors, accent: Color, bands: FloatArray?, cb: IslandCallbacks) {
+    val now = rememberElapsedClock(500)
+    val pos = a.livePosition(now)
+    ExpandedFrame(dims, c, a.appLabel, if (a.isPlaying) "Playing" else "Paused") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Art(a.art, 56.dp, 14.dp, c)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                T(a.title.ifEmpty { "Unknown title" }, c.fg, 16.sp, FontWeight.SemiBold)
+                T(a.artist.ifEmpty { a.album }, c.dim, 13.sp)
+            }
+            Spacer(Modifier.width(8.dp))
+            Bars(a.isPlaying, accent, bands, Modifier.size(width = 28.dp, height = 22.dp))
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            T(formatElapsed(pos), c.dim, 11.sp, tnum = true, modifier = Modifier.width(40.dp))
+            val frac = if (a.durationMs > 0) pos.toFloat() / a.durationMs else null
+            LinearBar(
+                frac, c.fg.copy(alpha = 0.9f), c.track,
+                Modifier
+                    .weight(1f)
+                    .height(16.dp)
+                    .pointerInput(a.durationMs) {
+                        detectTapGestures { o ->
+                            if (a.durationMs > 0) {
+                                cb.mediaSeek((o.x / size.width * a.durationMs).toLong())
+                                cb.haptic(HapticKind.TICK)
+                            }
+                        }
+                    },
+                barHeight = 4.dp,
+            )
+            Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterEnd) {
+                T(if (a.durationMs > 0) "-" + formatElapsed(a.durationMs - pos) else "", c.dim, 11.sp, tnum = true)
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            RoundButton(Icons.Rounded.SkipPrevious, c.fg, 44.dp, 30.dp, enabled = a.canSkipPrevious) { cb.mediaPrevious(); cb.haptic(HapticKind.TICK) }
+            RoundButton(if (a.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, c.fg, 52.dp, 40.dp) {
+                cb.mediaPlayPause(); cb.haptic(HapticKind.CLICK)
+            }
+            RoundButton(Icons.Rounded.SkipNext, c.fg, 44.dp, 30.dp, enabled = a.canSkipNext) { cb.mediaNext(); cb.haptic(HapticKind.TICK) }
+        }
+    }
+}
+
+@Composable
+private fun CallExpanded(a: CallActivity, dims: IslandDims, c: IslandColors, cb: IslandCallbacks) {
+    ExpandedFrame(dims, c, a.appLabel, if (a.isIncoming) "Incoming" else "", CallGreen) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Avatar(a.avatar, a.caller, 46.dp, CallGreen)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                T(a.caller, c.fg, 17.sp, FontWeight.SemiBold)
+                if (a.startedAtWall != null) CallTime(a, CallGreen, 13) else T(a.status, c.dim, 13.sp)
+            }
+        }
+        if (a.actions.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            ActionRow(a, a.actions, c, cb)
+        }
+    }
+}
+
+@Composable
+private fun TimerExpanded(a: TimerActivity, dims: IslandDims, c: IslandColors, cb: IslandCallbacks) {
+    val now = rememberWallClock(200)
+    val v = a.valueAt(now)
+    ExpandedFrame(dims, c, a.label, if (a.pausedValueMs != null) "Paused" else "", TimerOrange) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val f = a.fractionAt(now)
+            Box(contentAlignment = Alignment.Center) {
+                Ring(f ?: 1f, TimerOrange, c.track, 50.dp, stroke = 5.dp)
+                Icon(Icons.Rounded.Timer, null, tint = TimerOrange, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+            T(if (a.countDown) formatDuration(v) else formatElapsed(v), TimerOrange, 36.sp, FontWeight.Light, tnum = true,
+                modifier = Modifier.weight(1f))
+        }
+        if (a.isOwn) {
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill(if (a.pausedValueMs != null) "Resume" else "Pause", TimerOrange.copy(alpha = 0.22f), TimerOrange, Modifier.weight(1f)) {
+                    cb.timerToggle(); cb.haptic(HapticKind.CLICK)
+                }
+                if (a.countDown) {
+                    Pill("+1:00", c.track, c.fg, Modifier.weight(1f)) { cb.timerAdd(60_000); cb.haptic(HapticKind.TICK) }
+                }
+                Pill("Cancel", c.track, c.fg, Modifier.weight(1f)) { cb.timerCancel(); cb.haptic(HapticKind.CLICK) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChargingExpanded(a: ChargingActivity, dims: IslandDims, c: IslandColors) {
+    ExpandedFrame(dims, c, a.source, if (a.isFull) "Full" else "Charging", ChargeGreen) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BatteryGlyph(a.level, ChargeGreen, c, Modifier.size(width = 66.dp, height = 30.dp), charging = a.isCharging)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                T("${a.level}%", c.fg, 26.sp, FontWeight.SemiBold, tnum = true)
+                val details = buildList {
+                    a.temperatureC?.let { add("%.1f °C".format(it)) }
+                    a.minutesToFull?.let { add(if (it >= 60) "full in ${it / 60} h ${it % 60} min" else "full in $it min") }
+                }.joinToString(" · ")
+                if (details.isNotEmpty()) T(details, c.dim, 12.sp)
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- alerts
+
+@Composable
+private fun Alert(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent: Color) {
+    when (a) {
+        is NotificationAlert -> NotificationHeader(a, dims, c) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NotifIcon(a, 40.dp, c)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    T(a.title, c.fg, 14.sp, FontWeight.SemiBold)
+                    T(a.text, c.dim, 13.sp)
+                }
+            }
+        }
+        is ChargingActivity -> SideFrame(dims,
+            {
+                Glyph(Icons.Rounded.Bolt, ChargeGreen, dims.compactH - 14.dp)
+                Spacer(Modifier.width(6.dp))
+                T(if (a.isFull) "Charged" else "Charging", c.fg, 13.sp, FontWeight.SemiBold)
+            },
+            {
+                BatteryGlyph(a.level, ChargeGreen, c, Modifier.size(width = 26.dp, height = 13.dp), charging = true, fillFromZero = true)
+                Spacer(Modifier.width(6.dp))
+                T("${a.level}%", ChargeGreen, 14.sp, FontWeight.SemiBold, tnum = true)
+            })
+        is StatusAlert -> {
+            val color = statusColor(a)
+            SideFrame(dims,
+                {
+                    Glyph(statusIcon(a), color, dims.compactH - 14.dp)
+                    Spacer(Modifier.width(6.dp))
+                    T(a.title, c.fg, 13.sp, FontWeight.SemiBold)
+                },
+                {
+                    if (a.kind == StatusKind.VOLUME && a.progress != null) {
+                        LinearBar(a.progress, c.fg, c.track, Modifier.width(64.dp).height(6.dp))
+                    } else {
+                        T(a.subtitle, color, 12.sp, FontWeight.Medium, tnum = true)
+                    }
+                })
+        }
+        else -> Compact(a, dims, c, accent, null)
+    }
+}
+
+@Composable
+private fun NotificationHeader(a: NotificationAlert, dims: IslandDims, c: IslandColors, body: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        Row(Modifier.fillMaxWidth().height(dims.compactH - 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                AppIcon(a.appIcon, 14.dp, Icons.Rounded.Notifications, c)
+                Spacer(Modifier.width(5.dp))
+                T(a.appLabel, c.dim, 11.sp, FontWeight.Medium)
+            }
+            Spacer(Modifier.width(dims.cameraW + 24.dp))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { T("now", c.dim, 11.sp) }
+        }
+        body()
+    }
+}
+
+@Composable
+private fun NotificationExpanded(a: NotificationAlert, dims: IslandDims, c: IslandColors, accent: Color, cb: IslandCallbacks) {
+    NotificationHeader(a, dims, c) {
+        Row(verticalAlignment = Alignment.Top) {
+            NotifIcon(a, 40.dp, c)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                T(a.title, c.fg, 15.sp, FontWeight.SemiBold)
+                T(a.text, c.dim, 13.sp, lines = 4)
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            a.actions.take(2).forEach { act ->
+                Pill(if (act.needsTextInput) "${act.label} ↗" else act.label, accent.copy(alpha = 0.22f), c.fg, Modifier.weight(1f)) {
+                    cb.action(a, act); cb.haptic(HapticKind.CLICK)
+                }
+            }
+            Pill("Mute app", c.track, c.dim, Modifier.weight(1f), icon = Icons.Rounded.NotificationsOff) {
+                cb.muteApp(a.packageName); cb.haptic(HapticKind.CLICK)
+            }
+        }
+    }
+}
+
+private fun statusIcon(s: StatusAlert): ImageVector = when (s.kind) {
+    StatusKind.HEADPHONES -> if (s.connected) Icons.Rounded.Headphones else Icons.Rounded.HeadsetOff
+    StatusKind.BLUETOOTH -> if (s.connected) Icons.Rounded.Bluetooth else Icons.Rounded.BluetoothDisabled
+    StatusKind.WIFI -> if (s.connected) Icons.Rounded.Wifi else Icons.Rounded.WifiOff
+    StatusKind.VOLUME -> if (s.connected) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff
+    StatusKind.BATTERY_LOW -> Icons.Rounded.BatteryAlert
+    StatusKind.BATTERY_FULL -> Icons.Rounded.BatteryFull
+    StatusKind.CHARGER -> Icons.Rounded.PowerOff
+    StatusKind.TIMER_DONE -> Icons.Rounded.Alarm
+    StatusKind.INFO -> Icons.Rounded.Notifications
+}
+
+// ---------------------------------------------------------------- building blocks
+
+@Composable
+private fun Glyph(icon: ImageVector, tint: Color, size: Dp) =
+    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size))
+
+@Composable
+private fun Art(bitmap: Bitmap?, size: Dp, corner: Dp, c: IslandColors) {
+    val img = remember(bitmap) { bitmap?.asImageBitmap() }
+    if (img != null) {
+        Image(img, null, contentScale = ContentScale.Crop, modifier = Modifier.size(size).clip(RoundedCornerShape(corner)))
+    } else {
+        Box(Modifier.size(size).clip(RoundedCornerShape(corner)).background(c.track), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.MusicNote, null, tint = c.fg, modifier = Modifier.size(size * 0.6f))
+        }
+    }
+}
+
+@Composable
+private fun AppIcon(bitmap: Bitmap?, size: Dp, fallback: ImageVector, c: IslandColors) {
+    val img = remember(bitmap) { bitmap?.asImageBitmap() }
+    if (img != null) Image(img, null, modifier = Modifier.size(size).clip(RoundedCornerShape(size * 0.28f)))
+    else Icon(fallback, null, tint = c.fg, modifier = Modifier.size(size))
+}
+
+@Composable
+private fun NotifIcon(a: NotificationAlert, size: Dp, c: IslandColors) {
+    Box {
+        val large = remember(a.largeIcon) { a.largeIcon?.asImageBitmap() }
+        if (large != null) {
+            Image(large, null, contentScale = ContentScale.Crop, modifier = Modifier.size(size).clip(CircleShape))
+            Box(Modifier.align(Alignment.BottomEnd).size(size * 0.42f).clip(CircleShape).background(c.bg).padding(1.5.dp)) {
+                AppIcon(a.appIcon, size * 0.42f - 3.dp, Icons.Rounded.Notifications, c)
+            }
+        } else {
+            AppIcon(a.appIcon, size, Icons.Rounded.Notifications, c)
+        }
+    }
+}
+
+@Composable
+private fun NavIcon(bitmap: Bitmap?, size: Dp) {
+    val img = remember(bitmap) { bitmap?.asImageBitmap() }
+    if (img != null) Image(img, null, modifier = Modifier.size(size))
+    else Icon(Icons.Rounded.Navigation, null, tint = NavBlue, modifier = Modifier.size(size))
+}
+
+@Composable
+private fun Avatar(bitmap: Bitmap?, name: String, size: Dp, color: Color) {
+    val img = remember(bitmap) { bitmap?.asImageBitmap() }
+    if (img != null) {
+        Image(img, null, contentScale = ContentScale.Crop, modifier = Modifier.size(size).clip(CircleShape))
+    } else {
+        Box(Modifier.size(size).clip(CircleShape).background(color.copy(alpha = 0.25f)), contentAlignment = Alignment.Center) {
+            Text(name.trim().take(1).uppercase().ifEmpty { "?" }, color = color, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun CallTime(a: CallActivity, color: Color, sizeSp: Int) {
+    val start = a.startedAtWall
+    if (start == null) {
+        T(if (a.isIncoming) "Incoming" else a.status, color, sizeSp.sp, FontWeight.SemiBold)
+    } else {
+        val now = rememberWallClock(500)
+        T(formatElapsed(now - start), color, sizeSp.sp, FontWeight.SemiBold, tnum = true)
+    }
+}
+
+@Composable
+private fun RecDot(size: Dp) {
+    val t = rememberInfiniteTransition(label = "rec")
+    val a by t.animateFloat(1f, 0.25f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "recA")
+    Box(Modifier.size(size).graphicsLayer { alpha = a }.clip(CircleShape).background(RecRed))
+}
+
+@Composable
+fun Ring(fraction: Float, color: Color, track: Color, size: Dp, stroke: Dp = 3.dp) {
+    val f by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(300), label = "ring")
+    Canvas(Modifier.size(size)) {
+        val s = stroke.toPx()
+        val inset = s / 2
+        val arcSize = Size(this.size.width - s, this.size.height - s)
+        drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(s))
+        drawArc(color, -90f, 360f * f, false, Offset(inset, inset), arcSize, style = Stroke(s, cap = StrokeCap.Round))
+    }
+}
+
+@Composable
+fun LinearBar(fraction: Float?, color: Color, track: Color, modifier: Modifier, barHeight: Dp? = null) {
+    val f by animateFloatAsState((fraction ?: 0f).coerceIn(0f, 1f), tween(250), label = "bar")
+    val t = rememberInfiniteTransition(label = "indet")
+    val sweep by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1100)), label = "sweep")
+    Canvas(modifier) {
+        val h = barHeight?.toPx() ?: size.height
+        val top = (size.height - h) / 2
+        val r = CornerRadius(h / 2, h / 2)
+        drawRoundRect(track, Offset(0f, top), Size(size.width, h), r)
+        if (fraction == null) {
+            val w = size.width * 0.3f
+            drawRoundRect(color, Offset((size.width + w) * sweep - w, top), Size(w, h), r)
+        } else {
+            drawRoundRect(color, Offset(0f, top), Size(size.width * f, h), r)
+        }
+    }
+}
+
+/**
+ * Audio bars. With the optional real visualizer the heights follow the actual spectrum,
+ * otherwise they run a tempo animation while playback is active and settle when paused.
+ */
+@Composable
+fun Bars(playing: Boolean, color: Color, bands: FloatArray?, modifier: Modifier) {
+    val count = 4
+    val t = rememberInfiniteTransition(label = "bars")
+    val durations = intArrayOf(520, 380, 610, 450)
+    val anim = (0 until count).map { i ->
+        t.animateFloat(
+            0.2f, 1f,
+            infiniteRepeatable(tween(durations[i], easing = FastOutSlowInEasing), RepeatMode.Reverse, StartOffset(i * 110)),
+            label = "b$i",
+        )
+    }
+    val real = bands != null && bands.any { it > 0.03f }
+    val smooth = (0 until count).map { i ->
+        animateFloatAsState(if (real) bands!![i % bands.size] else 0f, tween(90), label = "r$i")
+    }
+    val level by animateFloatAsState(if (playing) 1f else 0f, tween(350), label = "level")
+    Canvas(modifier) {
+        val gap = size.width * 0.14f
+        val bw = (size.width - gap * (count - 1)) / count
+        for (i in 0 until count) {
+            val v = if (real) smooth[i].value.coerceAtLeast(0.1f) else anim[i].value
+            val h = size.height * (0.16f + 0.84f * v * level)
+            drawRoundRect(
+                color, Offset(i * (bw + gap), (size.height - h) / 2), Size(bw, h), CornerRadius(bw / 2, bw / 2),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BatteryGlyph(
+    level: Int, color: Color, c: IslandColors, modifier: Modifier,
+    charging: Boolean, fillFromZero: Boolean = false,
+) {
+    val anim = remember { Animatable(if (fillFromZero) 0f else level / 100f) }
+    LaunchedEffect(level) { anim.animateTo(level / 100f, tween(if (fillFromZero) 900 else 300, easing = FastOutSlowInEasing)) }
+    val t = rememberInfiniteTransition(label = "charge")
+    val pulse by t.animateFloat(0.55f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse")
+    Canvas(modifier) {
+        val nub = size.width * 0.07f
+        val bodyW = size.width - nub - size.width * 0.03f
+        val stroke = size.height * 0.08f
+        val r = CornerRadius(size.height * 0.28f, size.height * 0.28f)
+        drawRoundRect(c.dim, Offset.Zero, Size(bodyW, size.height), r, style = Stroke(stroke))
+        drawRoundRect(c.dim, Offset(bodyW + size.width * 0.03f, size.height * 0.3f), Size(nub, size.height * 0.4f),
+            CornerRadius(nub / 2, nub / 2))
+        val pad = stroke * 1.8f
+        val fillW = (bodyW - pad * 2) * anim.value
+        drawRoundRect(
+            color.copy(alpha = if (charging) pulse else 1f),
+            Offset(pad, pad), Size(fillW.coerceAtLeast(0f), size.height - pad * 2),
+            CornerRadius(r.x * 0.6f, r.y * 0.6f),
+        )
+    }
+}
+
+@Composable
+private fun RoundButton(icon: ImageVector, tint: Color, box: Dp, iconSize: Dp, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        Modifier.size(box).clip(CircleShape).clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, tint = if (enabled) tint else tint.copy(alpha = 0.3f), modifier = Modifier.size(iconSize))
+    }
+}
+
+@Composable
+private fun Pill(
+    label: String, bg: Color, fg: Color, modifier: Modifier = Modifier,
+    icon: ImageVector? = null, onClick: () -> Unit,
+) {
+    Row(
+        modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(bg).clickable(onClick = onClick).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (icon != null) {
+            Icon(icon, null, tint = fg, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(5.dp))
+        }
+        T(label, fg, 13.sp, FontWeight.SemiBold)
+    }
+}
+
+private val declineWords = listOf("decline", "reject", "end", "hang", "odmiet", "ukonč", "zložiť", "zavesiť", "ablehnen", "auflegen", "stop")
+private val acceptWords = listOf("answer", "accept", "prijať", "prijat", "annehmen", "zdvihnúť")
+
+@Composable
+private fun ActionRow(owner: LiveActivity, actions: List<IslandAction>, c: IslandColors, cb: IslandCallbacks) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        actions.take(3).forEach { act ->
+            val l = act.label.lowercase()
+            val (bg, fg) = when {
+                declineWords.any { it in l } -> RecRed to Color.White
+                acceptWords.any { it in l } -> CallGreen to Color.White
+                else -> c.track to c.fg
+            }
+            Pill(act.label, bg, fg, Modifier.weight(1f), icon = if (bg == RecRed && owner is CallActivity) Icons.Rounded.Close else null) {
+                cb.action(owner, act); cb.haptic(HapticKind.CLICK)
+            }
+        }
+    }
+}

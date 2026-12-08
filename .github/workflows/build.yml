@@ -1,0 +1,59 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Build release APK
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Report compile errors
+        if: failure()
+        run: |
+          {
+            echo '## Build errors'
+            echo '```'
+            grep -E '^(e: |ERROR|.*error:|FAILURE|\* What went wrong)' -A3 build.log | head -150 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^e: ' build.log | head -10 | while IFS= read -r line; do
+            echo "::error::${line//$'\n'/ }"
+          done
+          grep -E '\* What went wrong' -A4 build.log | tr '\n' ' ' | cut -c1-900 | sed 's/^/::error::/' || true
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/app-release.apk "GalaxyIsland-v1.0.${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GalaxyIsland-apk
+          path: GalaxyIsland-*.apk
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" GalaxyIsland-*.apk \
+            --title "Galaxy Island 1.0.${{ github.run_number }}" \
+            --notes "Signed release APK built from ${GITHUB_SHA::7}. Install on your Galaxy phone and follow the in-app setup."

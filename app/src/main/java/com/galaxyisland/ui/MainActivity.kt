@@ -1,0 +1,259 @@
+package com.galaxyisland.ui
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.horizontalScroll
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Widgets
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.galaxyisland.IslandApp
+
+enum class Screen { HOME, FEATURES, APPEARANCE, ANIMATION, TIMER, PERMISSIONS, BATTERY, ABOUT }
+
+/** Changes every time the activity resumes, so permission states are re-read. */
+val LocalResumeTick = compositionLocalOf { 0 }
+
+class MainActivity : ComponentActivity() {
+    private var resumeTick by mutableIntStateOf(0)
+    private var requestedScreen by mutableStateOf<Screen?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        requestedScreen = screenFrom(intent)
+        setContent {
+            GalaxyTheme {
+                CompositionLocalProvider(LocalResumeTick provides resumeTick) {
+                    AppRoot(requestedScreen) { requestedScreen = null }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        requestedScreen = screenFrom(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumeTick++
+        IslandApp.instance.hostRefresh.value++
+    }
+
+    private fun screenFrom(i: Intent?): Screen? = when (i?.getStringExtra(EXTRA_SCREEN)) {
+        "timer" -> Screen.TIMER
+        "permissions" -> Screen.PERMISSIONS
+        else -> null
+    }
+
+    companion object {
+        const val EXTRA_SCREEN = "screen"
+    }
+}
+
+@Composable
+private fun AppRoot(requested: Screen?, consumed: () -> Unit) {
+    var stack by remember { mutableStateOf(listOf(Screen.HOME)) }
+    LaunchedEffect(requested) {
+        if (requested != null) {
+            if (stack.last() != requested) stack = listOf(Screen.HOME, requested)
+            consumed()
+        }
+    }
+    val go: (Screen) -> Unit = { stack = stack + it }
+    val back: () -> Unit = { if (stack.size > 1) stack = stack.dropLast(1) }
+    BackHandler(enabled = stack.size > 1, onBack = back)
+
+    AnimatedContent(
+        targetState = stack,
+        transitionSpec = {
+            val forward = targetState.size >= initialState.size
+            (slideInHorizontally(tween(320)) { w -> if (forward) w / 4 else -w / 4 } + fadeIn(tween(260)))
+                .togetherWith(slideOutHorizontally(tween(320)) { w -> if (forward) -w / 6 else w / 6 } + fadeOut(tween(180)))
+        },
+        contentKey = { it.last() },
+        label = "nav",
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+    ) { s ->
+        when (s.last()) {
+            Screen.HOME -> HomeScreen(go)
+            Screen.FEATURES -> FeaturesScreen(back)
+            Screen.APPEARANCE -> AppearanceScreen(back)
+            Screen.ANIMATION -> AnimationScreen(back)
+            Screen.TIMER -> TimerScreen(back)
+            Screen.PERMISSIONS -> PermissionsScreen(back)
+            Screen.BATTERY -> BatteryScreen(back)
+            Screen.ABOUT -> AboutScreen(back)
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(go: (Screen) -> Unit) {
+    val app = IslandApp.instance
+    val ctx = LocalContext.current
+    val tick = LocalResumeTick.current
+    val perms = remember(tick) { PermissionState.read(ctx) }
+    val config by app.settings.config.collectAsState()
+    val live by app.hub.snapshot.collectAsState()
+    val host by app.islandVisibleHost.collectAsState()
+    val listener by app.listenerConnected.collectAsState()
+    var sample by remember { mutableStateOf(Sample.LIVE) }
+
+    val status = when {
+        !config.enabled -> "Turned off" to Color(0xFF8E8E93)
+        host == "accessibility" -> "Running above the status bar" to Color(0xFF30D158)
+        host == "overlay" -> "Running (overlay mode)" to Color(0xFF30D158)
+        !perms.notificationAccess -> "Needs notification access" to Color(0xFFFF9F0A)
+        !perms.accessibility && !perms.overlay -> "Needs a display permission" to Color(0xFFFF9F0A)
+        !listener -> "Starting… (check battery settings)" to Color(0xFFFF9F0A)
+        else -> "Waiting for the system to start the service" to Color(0xFFFF9F0A)
+    }
+
+    OneUiScreen(title = "Galaxy Island", subtitle = status.first) {
+        item {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
+                val snap = if (sample == Sample.LIVE) live else sampleSnapshot(sample)
+                PhoneTopPreview(snap, config)
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Sample.entries.forEach { s ->
+                        FilterChip(
+                            selected = sample == s, onClick = { sample = s },
+                            label = { Text(if (s == Sample.LIVE) "Live" else "${s.label} (sample)") },
+                        )
+                    }
+                }
+                Text(
+                    if (sample == Sample.LIVE) {
+                        if (live.activities.isEmpty() && live.transient == null) "Nothing is active right now. Play music or start a timer to see it live."
+                        else "Showing what's live on your phone. Long-press the island to expand it."
+                    } else "Sample data, shown only in this preview. Long-press to expand.",
+                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 6.dp, top = 6.dp),
+                )
+            }
+        }
+        group {
+            SwitchRow(
+                "Galaxy Island", if (perms.canRun) "Show the island around the camera" else "Finish setup to turn it on",
+                checked = config.enabled, enabled = true, icon = Icons.Rounded.AutoAwesome, iconColor = Color(0xFF3E91FF),
+            ) { on -> app.settings.update { it.copy(enabled = on) } }
+        }
+        if (perms.missingRequired > 0 || !perms.accessibility) {
+            item {
+                SetupCard(perms) { go(Screen.PERMISSIONS) }
+            }
+        }
+        group("Customise") {
+            NavRow("Live activities", "${config.features.size} of ${com.galaxyisland.settings.Feature.entries.size} enabled",
+                Icons.Rounded.Widgets, Color(0xFF5E5CE6)) { go(Screen.FEATURES) }
+            RowDivider()
+            NavRow("Appearance", "${config.style.title} · ${config.appearance.title}", Icons.Rounded.Palette, Color(0xFFFF375F)) { go(Screen.APPEARANCE) }
+            RowDivider()
+            NavRow("Animation & gestures", "Speed, bounce, auto-collapse, haptics", Icons.Rounded.Tune, Color(0xFF0A84FF)) { go(Screen.ANIMATION) }
+            RowDivider()
+            NavRow("Timer & stopwatch", "Runs live in the island", Icons.Rounded.Timer, Color(0xFFFF9F0A)) { go(Screen.TIMER) }
+        }
+        group("System") {
+            NavRow(
+                "Permissions", if (perms.missingRequired == 0) "All required permissions granted" else "${perms.missingRequired} required step(s) left",
+                Icons.Rounded.Security, Color(0xFF30D158),
+                trailing = if (perms.missingRequired == 0) null else "Action needed", trailingColor = Color(0xFFFF9F0A),
+            ) { go(Screen.PERMISSIONS) }
+            RowDivider()
+            NavRow("Battery optimisation", if (perms.batteryUnrestricted) "Unrestricted" else "Recommended for Samsung",
+                Icons.Rounded.BatteryChargingFull, Color(0xFF34C759)) { go(Screen.BATTERY) }
+            RowDivider()
+            NavRow("About", "Version, limitations and privacy", Icons.Rounded.Info, Color(0xFF8E8E93)) { go(Screen.ABOUT) }
+        }
+    }
+}
+
+@Composable
+private fun SetupCard(perms: PermissionState, onClick: () -> Unit) {
+    val steps = listOf(
+        "Notification access" to perms.notificationAccess,
+        "Island above status bar (accessibility)" to perms.accessibility,
+        "Or: display over other apps" to (perms.overlay || perms.accessibility),
+    )
+    Column(
+        Modifier
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+            .padding(20.dp),
+    ) {
+        Text("Finish setup", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.height(10.dp))
+        steps.forEach { (label, ok) ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
+                Box(
+                    Modifier.size(10.dp).clip(CircleShape)
+                        .background(if (ok) Color(0xFF30D158) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(label, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        androidx.compose.material3.Button(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text("Open setup") }
+    }
+}

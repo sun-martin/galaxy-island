@@ -1,0 +1,199 @@
+package com.galaxyisland.overlay
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.PixelFormat
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.WindowManager
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.galaxyisland.IslandApp
+import com.galaxyisland.media.AudioVisualizer
+import com.galaxyisland.model.MediaActivity
+import com.galaxyisland.overlay.ui.IslandOverlay
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import kotlin.math.max
+
+/** Minimal lifecycle so Compose can run inside a window owned by a Service. */
+private class OverlayLifecycleOwner : SavedStateRegistryOwner {
+    private val registry = LifecycleRegistry(this)
+    private val savedState = SavedStateRegistryController.create(this)
+    override val lifecycle: Lifecycle get() = registry
+    override val savedStateRegistry: SavedStateRegistry get() = savedState.savedStateRegistry
+
+    fun create() {
+        savedState.performRestore(null)
+        registry.currentState = Lifecycle.State.CREATED
+    }
+
+    fun resume() { registry.currentState = Lifecycle.State.RESUMED }
+    fun destroy() { registry.currentState = Lifecycle.State.DESTROYED }
+}
+
+/**
+ * Owns the island's system window. The window is only as large as the island currently needs,
+ * so touches everywhere else go straight to the app underneath.
+ *
+ * @param windowType TYPE_ACCESSIBILITY_OVERLAY (sits above the status bar) or
+ *                   TYPE_APPLICATION_OVERLAY (fallback; status bar may take touches on top).
+ */
+class IslandWindow(
+    private val context: Context,
+    private val windowManager: WindowManager,
+    private val windowType: Int,
+    val hostName: String,
+) {
+    private val app = IslandApp.instance
+    private var view: ComposeView? = null
+    private var owner: OverlayLifecycleOwner? = null
+    private var scope: CoroutineScope? = null
+    private val visualizer = AudioVisualizer(context)
+
+    private val geometry = mutableStateOf(CutoutSpec.detect(context))
+    private val shiftPx = mutableIntStateOf(0)
+    private val outsideTouches = mutableIntStateOf(0)
+    private var curW = 1
+    private var curH = 1
+
+    private val lp = WindowManager.LayoutParams(
+        1, 1, windowType,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+            WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+        PixelFormat.TRANSLUCENT,
+    ).apply {
+        gravity = Gravity.TOP or Gravity.START
+        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        setFitInsetsTypes(0)
+        title = "GalaxyIsland"
+        x = 0
+        y = 0
+    }
+
+    val isShowing get() = view != null
+
+    @SuppressLint("ClickableViewAccessibility")
+    fun show(): Boolean {
+        if (view != null) return true
+        val o = OverlayLifecycleOwner().also { it.create() }
+        val v = ComposeView(context).apply {
+            setViewTreeLifecycleOwner(o)
+            setViewTreeSavedStateRegistryOwner(o)
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+            // Tap outside an expanded island collapses it (FLAG_WATCH_OUTSIDE_TOUCH).
+            setOnTouchListener { _, ev ->
+                if (ev.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+                    outsideTouches.intValue++
+                    true
+                } else false
+            }
+            setContent {
+                IslandOverlay(
+                    hub = app.hub,
+                    settings = app.settings,
+                    geometry = geometry.value,
+                    shiftPx = shiftPx.intValue,
+                    outsideTouches = outsideTouches.intValue,
+                    bands = visualizer.bands,
+                    callbacks = IslandActions(context),
+                    onSizeRequest = this@IslandWindow::request,
+                )
+            }
+        }
+        curW = 1; curH = 1
+        lp.width = 1; lp.height = 1
+        try {
+            windowManager.addView(v, lp)
+        } catch (e: Exception) {
+            o.destroy()
+            return false
+        }
+        o.resume()
+        view = v
+        owner = o
+        app.islandVisibleHost.value = hostName
+        startObservers()
+        return true
+    }
+
+    fun hide() {
+        scope?.cancel()
+        scope = null
+        visualizer.stop()
+        view?.let { runCatching { windowManager.removeViewImmediate(it) } }
+        owner?.destroy()
+        view = null
+        owner = null
+        if (app.islandVisibleHost.value == hostName) app.islandVisibleHost.value = null
+    }
+
+    /** Re-read cutout position, e.g. after rotation or a display-resolution change. */
+    fun refreshGeometry() {
+        geometry.value = CutoutSpec.detect(context)
+        apply(curW, curH)
+    }
+
+    /**
+     * Called by the island content. While an animation runs the window only grows (so nothing is
+     * clipped); once it settles it shrinks to the exact size.
+     */
+    private fun request(widthPx: Int, heightPx: Int, settled: Boolean) {
+        val w = if (settled) widthPx else max(widthPx, curW)
+        val h = if (settled) heightPx else max(heightPx, curH)
+        if (w == curW && h == curH) return
+        apply(w, h)
+    }
+
+    private fun apply(w: Int, h: Int) {
+        val v = view ?: return
+        val g = geometry.value
+        val width = w.coerceIn(1, g.screenWidth)
+        val height = h.coerceAtLeast(1)
+        curW = width
+        curH = height
+        val offX = (app.settings.current.offsetXdp * g.density).toInt()
+        val desired = g.centerX + offX - width / 2
+        val x = desired.coerceIn(0, (g.screenWidth - width).coerceAtLeast(0))
+        shiftPx.intValue = desired - x
+        lp.width = width
+        lp.height = height
+        lp.x = x
+        lp.y = 0
+        runCatching { windowManager.updateViewLayout(v, lp) }
+    }
+
+    private fun startObservers() {
+        val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        scope = s
+        s.launch {
+            app.settings.config.collect { apply(curW, curH) }
+        }
+        // Real visualizer only while music is actually playing and the user opted in.
+        s.launch {
+            combine(app.hub.snapshot, app.settings.config) { snap, cfg ->
+                cfg.realVisualizer && snap.activities.any { it is MediaActivity && it.isPlaying }
+            }.distinctUntilChanged().collect { on ->
+                if (on) visualizer.start() else visualizer.stop()
+            }
+        }
+    }
+}

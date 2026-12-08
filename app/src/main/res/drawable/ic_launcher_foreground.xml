@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Pill -->
+    <path android:fillColor="#FF000000" android:strokeColor="#FF3E91FF" android:strokeWidth="1.5"
+        android:pathData="M38,44 L70,44 A10,10 0 0 1 70,64 L38,64 A10,10 0 0 1 38,44 Z" />
+    <!-- Camera -->
+    <path android:fillColor="#FF1E2633"
+        android:pathData="M54,49 A5,5 0 1 1 53.99,49 Z" />
+    <!-- Bars -->
+    <path android:fillColor="#FF3E91FF" android:pathData="M66,50 h2 v8 h-2 z" />
+    <path android:fillColor="#FF3E91FF" android:pathData="M70,52 h2 v4 h-2 z" />
+    <path android:fillColor="#FF7FB6FF" android:pathData="M62,52 h2 v4 h-2 z" />
+    <!-- Dot -->
+    <path android:fillColor="#FF34C759" android:pathData="M39,54 m-3,0 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0" />
+</vector>

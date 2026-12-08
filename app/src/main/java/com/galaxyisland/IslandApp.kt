@@ -1,0 +1,89 @@
+package com.galaxyisland
+
+import android.app.Application
+import com.galaxyisland.core.ActivityHub
+import com.galaxyisland.core.SystemSignals
+import com.galaxyisland.model.StatusAlert
+import com.galaxyisland.model.StatusKind
+import com.galaxyisland.model.TimerActivity
+import com.galaxyisland.settings.Feature
+import com.galaxyisland.settings.SettingsRepository
+import com.galaxyisland.timer.TimerController
+import com.galaxyisland.timer.TimerMode
+import com.galaxyisland.timer.formatDuration
+import com.galaxyisland.util.AppInfoCache
+import com.galaxyisland.util.Haptics
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+
+class IslandApp : Application() {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    lateinit var settings: SettingsRepository private set
+    lateinit var hub: ActivityHub private set
+    lateinit var timer: TimerController private set
+    lateinit var signals: SystemSignals private set
+    lateinit var appInfo: AppInfoCache private set
+
+    /** Set by the notification listener while it can control media sessions. */
+    var mediaTracker: com.galaxyisland.media.MediaTracker? = null
+
+    /** True while the accessibility host is connected; it takes over from the overlay host. */
+    val accessibilityHostActive = MutableStateFlow(false)
+    /** True while the notification listener is connected. */
+    val listenerConnected = MutableStateFlow(false)
+    /** Bumped by the UI after the user returns from a permission screen, so hosts re-check. */
+    val hostRefresh = MutableStateFlow(0)
+    /** True while some host has the island window on screen. */
+    val islandVisibleHost = MutableStateFlow<String?>(null)
+
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+        settings = SettingsRepository(this)
+        hub = ActivityHub(scope, settings.config)
+        appInfo = AppInfoCache(this)
+        signals = SystemSignals(this, hub, settings)
+        timer = TimerController(this, scope) { finished ->
+            hub.flash(
+                StatusAlert(
+                    StatusKind.TIMER_DONE, "${finished.label} finished",
+                    formatDuration(finished.totalMs), 0f, feature = Feature.TIMER,
+                    contentIntent = timer.openTimerIntent(),
+                ),
+                8000,
+            )
+            if (settings.current.haptics) Haptics.heavy(this)
+        }
+        scope.launch {
+            timer.state.collect { s ->
+                if (s.mode == TimerMode.NONE) {
+                    hub.remove(OWN_TIMER_KEY)
+                } else {
+                    val countDown = s.mode == TimerMode.COUNTDOWN
+                    hub.upsert(
+                        TimerActivity(
+                            key = OWN_TIMER_KEY,
+                            label = s.label,
+                            countDown = countDown,
+                            anchorWall = s.anchorWall,
+                            totalMs = if (countDown) s.totalMs else null,
+                            pausedValueMs = if (s.running) null else s.pausedValueMs,
+                            isOwn = true,
+                            packageName = null,
+                            contentIntent = timer.openTimerIntent(),
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    companion object {
+        const val OWN_TIMER_KEY = "own_timer"
+        lateinit var instance: IslandApp private set
+    }
+}

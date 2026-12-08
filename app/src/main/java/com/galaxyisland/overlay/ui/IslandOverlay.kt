@@ -1,0 +1,527 @@
+package com.galaxyisland.overlay.ui
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateValueAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import com.galaxyisland.core.ActivityHub
+import com.galaxyisland.core.IslandSnapshot
+import com.galaxyisland.model.CallActivity
+import com.galaxyisland.model.ChargingActivity
+import com.galaxyisland.model.LiveActivity
+import com.galaxyisland.model.MediaActivity
+import com.galaxyisland.model.NavigationActivity
+import com.galaxyisland.model.NotificationAlert
+import com.galaxyisland.model.ProgressActivity
+import com.galaxyisland.model.RecordingActivity
+import com.galaxyisland.model.StatusAlert
+import com.galaxyisland.model.TimerActivity
+import com.galaxyisland.overlay.CutoutSpec
+import com.galaxyisland.overlay.HapticKind
+import com.galaxyisland.overlay.IslandCallbacks
+import com.galaxyisland.settings.Appearance
+import com.galaxyisland.settings.IslandConfig
+import com.galaxyisland.settings.IslandStyle
+import com.galaxyisland.settings.SettingsRepository
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+enum class Mode { HIDDEN, IDLE, COMPACT, EXPANDED, ALERT, ALERT_EXPANDED }
+
+/** Device-independent island metrics derived from the real camera cutout. */
+data class IslandDims(
+    val cameraW: Dp,
+    val cameraH: Dp,
+    val compactH: Dp,
+    val pillTop: Dp,
+    val screenW: Dp,
+    val hasCutout: Boolean,
+    val landscape: Boolean,
+) {
+    val expandedW: Dp get() = min(screenW.value - 16f, 420f).dp
+
+    companion object {
+        fun from(g: CutoutSpec, cfg: IslandConfig): IslandDims {
+            val d = g.density
+            val camW = (g.width / d).dp
+            val camH = (g.height / d).dp
+            val compact = (max(camH.value + 12f, 32f) * cfg.scale).dp
+            val top = ((g.centerY / d) - compact.value / 2f + cfg.offsetYdp).coerceAtLeast(2f).dp
+            return IslandDims(camW, camH, compact, top, (g.screenWidth / d).dp, g.hasCutout, g.isLandscape)
+        }
+    }
+}
+
+data class IslandColors(val bg: Color, val bg2: Color, val fg: Color, val dim: Color, val track: Color, val accent: Color)
+
+@Composable
+fun islandColors(config: IslandConfig): IslandColors {
+    val light = when (config.appearance) {
+        Appearance.BLACK -> false
+        Appearance.LIGHT -> true
+        Appearance.AUTO -> !isSystemInDarkTheme()
+    }
+    val accent = Color(config.accent.toInt())
+    return if (light) {
+        IslandColors(Color(0xFFF4F4F7), Color(0xFFE6E6EB), Color(0xFF111114), Color(0xFF6B6B73), Color(0x1F000000), accent)
+    } else {
+        IslandColors(Color.Black, Color(0xFF1A1A1E), Color.White, Color(0xFF9A9AA2), Color(0x33FFFFFF), accent)
+    }
+}
+
+/** Entry point used by the real overlay window. */
+@Composable
+fun IslandOverlay(
+    hub: ActivityHub,
+    settings: SettingsRepository,
+    geometry: CutoutSpec,
+    shiftPx: Int,
+    outsideTouches: Int,
+    bands: StateFlow<FloatArray>,
+    callbacks: IslandCallbacks,
+    onSizeRequest: (Int, Int, Boolean) -> Unit,
+) {
+    val snapshot by hub.snapshot.collectAsState()
+    val config by settings.config.collectAsState()
+    val bandValues by bands.collectAsState()
+    val dims = remember(geometry, config.scale, config.offsetYdp) { IslandDims.from(geometry, config) }
+    Box(Modifier.fillMaxSize().offset { IntOffset(shiftPx, 0) }) {
+        IslandScene(
+            snapshot = snapshot,
+            config = config,
+            dims = dims,
+            density = geometry.density,
+            outsideTouches = outsideTouches,
+            bands = bandValues,
+            callbacks = callbacks,
+            onSizeRequest = onSizeRequest,
+        )
+    }
+}
+
+private val BubbleGap = 6.dp
+private val Margin = 14.dp
+
+/**
+ * The island and its satellite bubble. Shared by the overlay and the in-app live preview.
+ */
+@Composable
+fun IslandScene(
+    snapshot: IslandSnapshot,
+    config: IslandConfig,
+    dims: IslandDims,
+    density: Float,
+    outsideTouches: Int,
+    bands: FloatArray?,
+    callbacks: IslandCallbacks,
+    onSizeRequest: ((Int, Int, Boolean) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var alertExpanded by remember { mutableStateOf(false) }
+    var selectedKey by remember { mutableStateOf<String?>(null) }
+    var interaction by remember { mutableIntStateOf(0) }
+
+    val activities = snapshot.activities
+    val transient = snapshot.transient
+    val primary = activities.firstOrNull { it.key == selectedKey } ?: activities.firstOrNull()
+    val secondary = activities.firstOrNull { it.key != primary?.key }
+    val incomingCall = primary is CallActivity && primary.isIncoming
+    val hidden = !config.enabled || (dims.landscape && config.hideInLandscape)
+
+    val mode = when {
+        hidden -> Mode.HIDDEN
+        transient != null -> if (alertExpanded && transient is NotificationAlert) Mode.ALERT_EXPANDED else Mode.ALERT
+        primary == null -> if (config.showWhenIdle && dims.hasCutout) Mode.IDLE else Mode.HIDDEN
+        expanded || incomingCall -> Mode.EXPANDED
+        else -> Mode.COMPACT
+    }
+    val item: LiveActivity? = when (mode) {
+        Mode.ALERT, Mode.ALERT_EXPANDED -> transient
+        Mode.COMPACT, Mode.EXPANDED -> primary
+        else -> null
+    }
+
+    LaunchedEffect(transient?.key) { alertExpanded = false }
+    LaunchedEffect(primary == null) { if (primary == null) expanded = false }
+    LaunchedEffect(expanded, interaction) {
+        if (expanded) {
+            delay(config.autoCollapseSec * 1000L)
+            expanded = false
+        }
+    }
+    LaunchedEffect(outsideTouches) {
+        if (outsideTouches > 0) {
+            expanded = false
+            alertExpanded = false
+        }
+    }
+    LaunchedEffect(snapshot.transientSerial) {
+        if (snapshot.transientSerial > 0 && transient != null) {
+            callbacks.haptic(if (transient is StatusAlert && transient.kind.name == "TIMER_DONE") HapticKind.HEAVY else HapticKind.TICK)
+        }
+    }
+
+    val colors = islandColors(config)
+    val accent = accentFor(item, colors.accent)
+    val extra = config.widthExtraDp.dp
+    val target: DpSize = when (mode) {
+        Mode.HIDDEN -> if (dims.hasCutout) DpSize(dims.cameraW, dims.cameraH) else DpSize(0.dp, 0.dp)
+        Mode.IDLE -> DpSize((100f * config.scale).dp + extra, dims.compactH)
+        Mode.COMPACT -> DpSize((compactWidth(item) * config.scale).dp + extra, dims.compactH)
+        Mode.EXPANDED -> DpSize(dims.expandedW, dims.compactH + expandedBody(item))
+        Mode.ALERT -> alertSize(item, dims, config, extra)
+        Mode.ALERT_EXPANDED -> DpSize(dims.expandedW, dims.compactH + 146.dp)
+    }
+    val cornerTarget: Dp = when (mode) {
+        Mode.HIDDEN -> dims.cameraH / 2
+        Mode.IDLE, Mode.COMPACT -> dims.compactH / 2
+        Mode.EXPANDED, Mode.ALERT_EXPANDED -> 38.dp
+        Mode.ALERT -> if (item is NotificationAlert) 32.dp else target.height / 2
+    }
+    val topExtraTarget = if (mode == Mode.HIDDEN) (dims.compactH - dims.cameraH) / 2 else 0.dp
+    val showBubble = mode == Mode.COMPACT && secondary != null
+
+    // Window size the overlay needs for the *target* state.
+    val bubbleSpace = if (showBubble) (BubbleGap + dims.compactH) * 2 else 0.dp
+    fun px(dp: Dp) = (dp.value * density).roundToInt()
+    val reqW = px(target.width + bubbleSpace + Margin * 2)
+    val reqH = px(dims.pillTop + topExtraTarget + target.height + Margin)
+    val latestReq by rememberUpdatedState(reqW to reqH)
+    LaunchedEffect(reqW, reqH) { onSizeRequest?.invoke(reqW, reqH, false) }
+
+    val speed = config.animationSpeed.coerceIn(0.4f, 2.5f)
+    val damping = (1f - config.bounciness * 0.6f).coerceIn(0.35f, 1f)
+    val stiffness = Spring.StiffnessMediumLow * 1.4f * speed * speed
+    val size by animateValueAsState(
+        targetValue = target,
+        typeConverter = DpSize.VectorConverter,
+        animationSpec = spring(dampingRatio = damping, stiffness = stiffness),
+        label = "islandSize",
+        finishedListener = { onSizeRequest?.invoke(latestReq.first, latestReq.second, true) },
+    )
+    val corner by animateDpAsState(cornerTarget, spring(dampingRatio = 1f, stiffness = stiffness), label = "corner")
+    val topExtra by animateDpAsState(topExtraTarget, spring(dampingRatio = 1f, stiffness = stiffness), label = "top")
+    val alpha by animateFloatAsState(
+        if (mode == Mode.HIDDEN) 0f else 1f,
+        tween(((if (mode == Mode.HIDDEN) 260 else 120) / speed).toInt()),
+        label = "alpha",
+    )
+    val elevated = mode == Mode.EXPANDED || mode == Mode.ALERT_EXPANDED || (mode == Mode.ALERT && item is NotificationAlert)
+    val shape = RoundedCornerShape(corner.coerceAtMost(size.height / 2).coerceAtLeast(0.dp))
+
+    // Gesture handlers always see the latest state.
+    val state by rememberUpdatedState(Triple(mode, item, activities))
+    val onTap: () -> Unit = {
+        val (m, it, _) = state
+        interaction++
+        callbacks.haptic(HapticKind.TICK)
+        when (m) {
+            Mode.COMPACT, Mode.EXPANDED, Mode.ALERT_EXPANDED -> it?.let { a -> callbacks.open(a); expanded = false }
+            Mode.ALERT -> when {
+                it is StatusAlert && it.contentIntent == null -> callbacks.dismissTransient()
+                it != null -> callbacks.open(it)
+            }
+            else -> Unit
+        }
+        Unit
+    }
+    val onLongPress: () -> Unit = {
+        val (m, it, _) = state
+        interaction++
+        callbacks.haptic(HapticKind.HEAVY)
+        when (m) {
+            Mode.COMPACT -> expanded = true
+            Mode.EXPANDED -> expanded = false
+            Mode.ALERT -> if (it is NotificationAlert) { alertExpanded = true; callbacks.holdTransient() }
+            Mode.ALERT_EXPANDED -> alertExpanded = false
+            else -> Unit
+        }
+        Unit
+    }
+    val onSwipe: (Float, Float) -> Unit = { dx, dy ->
+        val (m, it, list) = state
+        interaction++
+        if (abs(dx) > abs(dy)) {
+            if (m == Mode.ALERT || m == Mode.ALERT_EXPANDED) {
+                callbacks.dismissTransient()
+            } else if (list.size > 1) {
+                val idx = list.indexOfFirst { a -> a.key == it?.key }.coerceAtLeast(0)
+                val next = if (dx < 0) (idx + 1) % list.size else (idx - 1 + list.size) % list.size
+                selectedKey = list[next].key
+                callbacks.haptic(HapticKind.TICK)
+            }
+        } else if (dy < 0) { // swipe up: dismiss / collapse
+            when (m) {
+                Mode.ALERT, Mode.ALERT_EXPANDED -> callbacks.dismissTransient()
+                else -> expanded = false
+            }
+        } else { // swipe down: expand
+            when (m) {
+                Mode.COMPACT -> { expanded = true; callbacks.haptic(HapticKind.CLICK) }
+                Mode.ALERT -> if (it is NotificationAlert) { alertExpanded = true; callbacks.holdTransient() }
+                else -> Unit
+            }
+        }
+        Unit
+    }
+
+    Box(modifier.fillMaxSize()) {
+        val pillTop = dims.pillTop + topExtra
+
+        if (config.style == IslandStyle.GLOW && mode != Mode.HIDDEN && mode != Mode.IDLE) {
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = pillTop)
+                    .size(size)
+                    .graphicsLayer { this.alpha = alpha * 0.75f }
+                    .blur(14.dp, BlurredEdgeTreatment.Unbounded)
+                    .background(accent.copy(alpha = 0.85f), shape)
+            )
+        }
+
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = pillTop)
+                .size(size)
+                .graphicsLayer { this.alpha = alpha }
+                .shadow(if (elevated) 14.dp else 0.dp, shape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
+                .clip(shape)
+                .background(backgroundBrush(config, colors))
+                .then(
+                    if (config.style == IslandStyle.OUTLINE && mode != Mode.HIDDEN) Modifier.border(1.dp, accent.copy(alpha = 0.7f), shape)
+                    else if (config.style == IslandStyle.GLASS && mode != Mode.HIDDEN) Modifier.border(0.6.dp, Color.White.copy(alpha = 0.12f), shape)
+                    else Modifier
+                )
+                .islandGestures(
+                    enabled = mode != Mode.HIDDEN,
+                    onTap = { onTap() },
+                    onLongPress = { onLongPress() },
+                    onSwipe = { dx, dy -> onSwipe(dx, dy) },
+                )
+        ) {
+            AnimatedContent(
+                targetState = Pair(mode, item),
+                contentKey = { (m, a) -> m to a?.key },
+                transitionSpec = {
+                    (fadeIn(tween((220 / speed).toInt(), delayMillis = (70 / speed).toInt())) +
+                        scaleIn(tween((260 / speed).toInt()), initialScale = 0.9f))
+                        .togetherWith(fadeOut(tween((90 / speed).toInt())))
+                },
+                contentAlignment = Alignment.TopCenter,
+                label = "content",
+                modifier = Modifier.fillMaxSize(),
+            ) { (m, a) ->
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .wrapContentSize(Alignment.TopCenter, unbounded = true)
+                        .requiredSize(sizeFor(m, a, dims, config, extra))
+                ) {
+                    IslandContent(m, a, dims, colors, accentFor(a, colors.accent), bands, callbacks)
+                }
+            }
+        }
+
+        if (showBubble && secondary != null) {
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = pillTop)
+                    .offset(x = size.width / 2 + BubbleGap + dims.compactH / 2)
+                    .size(dims.compactH)
+                    .clip(CircleShape)
+                    .background(colors.bg)
+                    .islandGestures(
+                        enabled = true,
+                        onTap = { selectedKey = secondary.key; interaction++; callbacks.haptic(HapticKind.TICK) },
+                        onLongPress = { selectedKey = secondary.key; expanded = true; callbacks.haptic(HapticKind.HEAVY) },
+                        onSwipe = { _, _ -> },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                BubbleContent(secondary, colors, accentFor(secondary, colors.accent), dims.compactH)
+            }
+        }
+    }
+}
+
+private fun backgroundBrush(config: IslandConfig, c: IslandColors): Brush =
+    if (config.style == IslandStyle.GLASS) Brush.verticalGradient(listOf(c.bg2, c.bg))
+    else Brush.verticalGradient(listOf(c.bg, c.bg))
+
+fun accentFor(a: LiveActivity?, fallback: Color): Color = when (a) {
+    is MediaActivity -> a.accentArgb?.let { Color(it) } ?: fallback
+    is CallActivity -> CallGreen
+    is TimerActivity -> TimerOrange
+    is ChargingActivity -> ChargeGreen
+    is RecordingActivity -> RecRed
+    is NavigationActivity -> NavBlue
+    is NotificationAlert -> a.accentArgb?.let { Color(it) } ?: fallback
+    is StatusAlert -> statusColor(a)
+    else -> fallback
+}
+
+val CallGreen = Color(0xFF34C759)
+val ChargeGreen = Color(0xFF30D158)
+val TimerOrange = Color(0xFFFF9F0A)
+val RecRed = Color(0xFFFF453A)
+val NavBlue = Color(0xFF0A84FF)
+
+fun statusColor(s: StatusAlert): Color = when {
+    !s.connected -> Color(0xFF8E8E93)
+    s.kind.name == "BATTERY_LOW" -> RecRed
+    s.kind.name == "BATTERY_FULL" || s.kind.name == "CHARGER" -> ChargeGreen
+    s.kind.name == "TIMER_DONE" -> TimerOrange
+    s.kind.name == "VOLUME" -> Color.White
+    else -> NavBlue
+}
+
+private fun compactWidth(a: LiveActivity?): Float = when (a) {
+    is MediaActivity -> 204f
+    is CallActivity -> 204f
+    is TimerActivity -> 200f
+    is NavigationActivity -> 220f
+    is ChargingActivity -> 188f
+    is ProgressActivity -> 196f
+    is RecordingActivity -> 192f
+    else -> 190f
+}
+
+private fun expandedBody(a: LiveActivity?): Dp = when (a) {
+    is MediaActivity -> 148.dp
+    is CallActivity -> 108.dp
+    is TimerActivity -> if (a.isOwn) 112.dp else 78.dp
+    is NavigationActivity -> 86.dp
+    is ChargingActivity -> 84.dp
+    is ProgressActivity -> 76.dp
+    is RecordingActivity -> if (a.actions.isEmpty()) 64.dp else 104.dp
+    else -> 64.dp
+}
+
+private fun alertSize(a: LiveActivity?, dims: IslandDims, config: IslandConfig, extra: Dp): DpSize = when (a) {
+    is NotificationAlert -> DpSize(dims.expandedW, dims.compactH + 54.dp)
+    is ChargingActivity -> DpSize((236f * config.scale).dp + extra, dims.compactH + 4.dp)
+    else -> DpSize((248f * config.scale).dp + extra, dims.compactH + 4.dp)
+}
+
+/** Final (non-animated) size for content of a given mode, so text never reflows mid-animation. */
+private fun sizeFor(m: Mode, a: LiveActivity?, dims: IslandDims, config: IslandConfig, extra: Dp): DpSize = when (m) {
+    Mode.HIDDEN -> DpSize(dims.cameraW, dims.cameraH)
+    Mode.IDLE -> DpSize((100f * config.scale).dp + extra, dims.compactH)
+    Mode.COMPACT -> DpSize((compactWidth(a) * config.scale).dp + extra, dims.compactH)
+    Mode.EXPANDED -> DpSize(dims.expandedW, dims.compactH + expandedBody(a))
+    Mode.ALERT -> alertSize(a, dims, config, extra)
+    Mode.ALERT_EXPANDED -> DpSize(dims.expandedW, dims.compactH + 146.dp)
+}
+
+/**
+ * Tap, long-press and four-direction swipe in one detector. Child buttons (play/pause etc.)
+ * consume their events first, so they never also trigger "open app".
+ */
+fun Modifier.islandGestures(
+    enabled: Boolean,
+    onTap: () -> Unit,
+    onLongPress: () -> Unit,
+    onSwipe: (Float, Float) -> Unit,
+): Modifier = if (!enabled) this else pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val slop = viewConfiguration.touchSlop
+        var total = Offset.Zero
+        // 1 = released (tap), 2 = moved beyond slop (swipe), 3 = consumed by a child
+        val outcome: Int? = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+            var r = 0
+            while (r == 0) {
+                val ev = awaitPointerEvent()
+                val ch = ev.changes.firstOrNull { it.id == down.id }
+                if (ch == null) {
+                    r = 3
+                } else if (!ch.pressed) {
+                    r = if (ch.isConsumed) 3 else 1
+                } else {
+                    total += ch.positionChange()
+                    if (ch.isConsumed) r = 3 else if (total.getDistance() > slop) r = 2
+                }
+            }
+            r
+        }
+        when (outcome) {
+            null -> {
+                if (!down.isConsumed) onLongPress()
+                // Swallow the rest of the gesture.
+                do {
+                    val ev = awaitPointerEvent()
+                    ev.changes.forEach { it.consume() }
+                } while (ev.changes.any { it.pressed })
+            }
+            1 -> onTap()
+            2 -> {
+                var released = false
+                while (!released) {
+                    val ev = awaitPointerEvent()
+                    val ch = ev.changes.firstOrNull { it.id == down.id }
+                    if (ch == null || !ch.pressed) released = true else {
+                        total += ch.positionChange()
+                        ch.consume()
+                    }
+                }
+                if (total.getDistance() > slop * 2) onSwipe(total.x, total.y)
+            }
+            else -> Unit
+        }
+    }
+}

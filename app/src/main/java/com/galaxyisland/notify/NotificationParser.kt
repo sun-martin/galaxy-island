@@ -1,0 +1,244 @@
+package com.galaxyisland.notify
+
+import android.app.KeyguardManager
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.Person
+import android.content.Context
+import android.graphics.Bitmap
+import android.os.Build
+import android.os.Bundle
+import android.os.Parcelable
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import com.galaxyisland.model.CallActivity
+import com.galaxyisland.model.IslandAction
+import com.galaxyisland.model.LiveActivity
+import com.galaxyisland.model.NavigationActivity
+import com.galaxyisland.model.NotificationAlert
+import com.galaxyisland.model.ProgressActivity
+import com.galaxyisland.model.RecordingActivity
+import com.galaxyisland.model.TimerActivity
+import com.galaxyisland.settings.IslandConfig
+import com.galaxyisland.util.AppInfoCache
+import com.galaxyisland.util.loadBitmap
+import com.galaxyisland.util.vividColor
+
+/** Result of classifying one notification. */
+sealed interface Parsed {
+    data class Ongoing(val activity: LiveActivity) : Parsed
+    data class Alert(val alert: NotificationAlert) : Parsed
+    data object Ignore : Parsed
+}
+
+/**
+ * Turns StatusBarNotifications into island activities using only public Notification fields
+ * (category, template, extras, chronometer, progress, actions).
+ */
+class NotificationParser(
+    private val context: Context,
+    private val appInfo: AppInfoCache,
+) {
+    private val keyguard = context.getSystemService(KeyguardManager::class.java)
+
+    fun parse(
+        sbn: StatusBarNotification,
+        ranking: NotificationListenerService.Ranking?,
+        config: IslandConfig,
+        isNewPost: Boolean,
+    ): Parsed {
+        val n = sbn.notification ?: return Parsed.Ignore
+        val pkg = sbn.packageName
+        if (pkg == context.packageName) return Parsed.Ignore
+        val extras = n.extras ?: Bundle()
+        val template = extras.getString(Notification.EXTRA_TEMPLATE) ?: ""
+        val ongoing = sbn.isOngoing || (n.flags and Notification.FLAG_FOREGROUND_SERVICE) != 0
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+        val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+        val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.trim().orEmpty()
+        val appLabel = appInfo.label(pkg)
+
+        // Media notifications are handled by MediaTracker through the session itself.
+        if (template.endsWith("MediaStyle") || n.category == Notification.CATEGORY_TRANSPORT) return Parsed.Ignore
+
+        // 1. Calls (phone app, WhatsApp, Telegram, Messenger, Signal… all use CallStyle or CATEGORY_CALL)
+        if (n.category == Notification.CATEGORY_CALL || template.endsWith("CallStyle")) {
+            return Parsed.Ongoing(parseCall(sbn, n, extras, title, text, appLabel))
+        }
+
+        // 2. Turn-by-turn navigation
+        if (ongoing && (pkg in NAV_PACKAGES || n.category == CATEGORY_NAVIGATION)) {
+            val icon = n.getLargeIcon()?.loadBitmap(context, 128)
+            return Parsed.Ongoing(
+                NavigationActivity(
+                    key = sbn.key, instruction = title.ifEmpty { "Navigating" }, detail = text,
+                    eta = subText, icon = icon, appLabel = appLabel, packageName = pkg,
+                    contentIntent = n.contentIntent,
+                )
+            )
+        }
+
+        // 3. Screen recording
+        val channel = n.channelId.orEmpty().lowercase()
+        if (ongoing && (pkg.contains("screenrecord", true) || channel.contains("screen_record") ||
+                channel.contains("screenrecord"))
+        ) {
+            val start = if (extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER)) n.`when` else sbn.postTime
+            return Parsed.Ongoing(
+                RecordingActivity(
+                    key = sbn.key, startedAtWall = start, title = title.ifEmpty { "Screen recording" },
+                    actions = actionsOf(n), packageName = pkg, contentIntent = n.contentIntent,
+                )
+            )
+        }
+
+        // 4. Running timers / stopwatches from clock apps (chronometer notifications)
+        if (ongoing && extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && n.`when` > 0) {
+            val countDown = extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN)
+            return Parsed.Ongoing(
+                TimerActivity(
+                    key = sbn.key, label = title.ifEmpty { if (countDown) "Timer" else "Stopwatch" },
+                    countDown = countDown, anchorWall = n.`when`, totalMs = null, pausedValueMs = null,
+                    isOwn = false, packageName = pkg, contentIntent = n.contentIntent,
+                )
+            )
+        }
+
+        // 5. Progress: downloads, app installs, uploads
+        val max = extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
+        val indeterminate = extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)
+        if (ongoing && (max > 0 || indeterminate)) {
+            val p = extras.getInt(Notification.EXTRA_PROGRESS, 0)
+            val label = when {
+                pkg == "com.android.vending" || pkg == "com.sec.android.app.samsungapps" -> "Installing"
+                pkg.contains("download", true) || channel.contains("download") -> "Downloading"
+                else -> appLabel
+            }
+            return Parsed.Ongoing(
+                ProgressActivity(
+                    key = sbn.key, title = title.ifEmpty { label }, subtitle = text.ifEmpty { label },
+                    appLabel = appLabel, appIcon = appInfo.icon(pkg),
+                    progress = if (indeterminate || max <= 0) null else (p.toFloat() / max).coerceIn(0f, 1f),
+                    packageName = pkg, contentIntent = n.contentIntent,
+                )
+            )
+        }
+
+        // 6. Everything else may become a transient alert
+        if (!isNewPost || ongoing) return Parsed.Ignore
+        if ((n.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return Parsed.Ignore
+        if (pkg in config.excludedApps) return Parsed.Ignore
+        if (ranking != null) {
+            if (ranking.importance < NotificationManager.IMPORTANCE_DEFAULT) return Parsed.Ignore
+            if (!ranking.matchesInterruptionFilter()) return Parsed.Ignore // respects Do Not Disturb
+        }
+        if (title.isEmpty() && text.isEmpty()) return Parsed.Ignore
+        return Parsed.Alert(parseAlert(sbn, n, extras, title, text, appLabel, config))
+    }
+
+    private fun parseCall(
+        sbn: StatusBarNotification, n: Notification, extras: Bundle,
+        title: String, text: String, appLabel: String,
+    ): CallActivity {
+        var caller = title
+        var avatar: Bitmap? = null
+        var incoming = n.fullScreenIntent != null && !extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER)
+        if (Build.VERSION.SDK_INT >= 31) {
+            val person = parcelable<Person>(extras, Notification.EXTRA_CALL_PERSON)
+            person?.name?.toString()?.takeIf { it.isNotBlank() }?.let { caller = it }
+            avatar = person?.icon?.loadBitmap(context, 128)
+            val type = extras.getInt(Notification.EXTRA_CALL_TYPE, 0)
+            if (type != 0) incoming = type == Notification.CallStyle.CALL_TYPE_INCOMING ||
+                type == Notification.CallStyle.CALL_TYPE_SCREENING
+        }
+        if (avatar == null) avatar = n.getLargeIcon()?.loadBitmap(context, 128)
+        val started = if (extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && n.`when` > 0) n.`when` else null
+        return CallActivity(
+            key = "call:" + sbn.key,
+            caller = caller.ifEmpty { "Call" },
+            status = text.ifEmpty { if (incoming) "Incoming call" else "On call" },
+            isIncoming = incoming,
+            startedAtWall = if (incoming) null else started,
+            avatar = avatar,
+            appLabel = appLabel,
+            actions = actionsOf(n),
+            packageName = sbn.packageName,
+            contentIntent = n.contentIntent ?: n.fullScreenIntent,
+        )
+    }
+
+    private fun parseAlert(
+        sbn: StatusBarNotification, n: Notification, extras: Bundle,
+        title: String, text: String, appLabel: String, config: IslandConfig,
+    ): NotificationAlert {
+        var t = title
+        var body = text
+        // MessagingStyle (WhatsApp, Messenger, Telegram, Signal, Google Messages…): newest message.
+        val messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES)
+        val last = messages?.lastOrNull() as? Bundle
+        if (last != null) {
+            last.getCharSequence("text")?.toString()?.let { body = it }
+            val sender = if (Build.VERSION.SDK_INT >= 28) {
+                parcelable<Person>(last, "sender_person")?.name?.toString()
+            } else null
+            val convo = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
+            val who = sender ?: last.getCharSequence("sender")?.toString()
+            t = when {
+                convo != null && who != null -> "$who · $convo"
+                who != null -> who
+                else -> t
+            }
+        } else {
+            extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.takeIf { it.isNotBlank() }?.let { body = it }
+        }
+
+        val locked = keyguard?.isKeyguardLocked == true
+        val secret = n.visibility == Notification.VISIBILITY_SECRET ||
+            (n.visibility == Notification.VISIBILITY_PRIVATE && locked)
+        val hide = !config.showNotificationContent || (locked && config.hideContentWhenLocked) || secret
+        if (hide) {
+            val pub = n.publicVersion?.extras
+            t = pub?.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: appLabel
+            body = pub?.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: "New notification"
+        }
+        val appIcon = appInfo.icon(sbn.packageName)
+        val large = if (hide) null else n.getLargeIcon()?.loadBitmap(context, 128)
+        return NotificationAlert(
+            key = "notif:" + sbn.key,
+            appLabel = appLabel,
+            appIcon = appIcon,
+            largeIcon = large,
+            title = t.ifEmpty { appLabel },
+            text = body,
+            contentHidden = hide,
+            postedAt = sbn.postTime,
+            actions = if (hide) emptyList() else actionsOf(n),
+            accentArgb = if (n.color != Notification.COLOR_DEFAULT && n.color != 0) n.color else appIcon?.vividColor(),
+            packageName = sbn.packageName,
+            contentIntent = n.contentIntent,
+        )
+    }
+
+    private fun actionsOf(n: Notification): List<IslandAction> =
+        n.actions.orEmpty().take(3).mapNotNull { a ->
+            val label = a.title?.toString()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            IslandAction(label, a.actionIntent, needsTextInput = !a.remoteInputs.isNullOrEmpty())
+        }
+
+    @Suppress("DEPRECATION")
+    private inline fun <reified T : Parcelable> parcelable(b: Bundle, key: String): T? =
+        if (Build.VERSION.SDK_INT >= 33) b.getParcelable(key, T::class.java) else b.getParcelable<T>(key)
+
+    companion object {
+        private const val CATEGORY_NAVIGATION = "navigation"
+        val NAV_PACKAGES = setOf(
+            "com.google.android.apps.maps",
+            "com.waze",
+            "com.here.app.maps",
+            "net.osmand",
+            "net.osmand.plus",
+            "com.sygic.aura",
+            "cz.seznam.mapy",
+        )
+    }
+}
