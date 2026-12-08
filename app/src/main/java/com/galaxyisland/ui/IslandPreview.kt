@@ -85,9 +85,9 @@ fun PhoneTopPreview(
             .background(Brush.verticalGradient(listOf(Color(0xFF2B3A67), Color(0xFF0F1426), Color(0xFF05060A)))),
     ) {
         val camera = 13.dp
-        val compact = (max(camera.value + 12f, 32f) * config.scale).dp
+        val compact = com.galaxyisland.overlay.ui.compactHeight(camera.value, config).dp
         val camCenterY = 15.dp
-        val dims = remember(maxWidth, config.scale, config.offsetYdp) {
+        val dims = remember(maxWidth, config.scale, config.offsetYdp, config.heightExtraDp) {
             IslandDims(
                 cameraW = camera, cameraH = camera, compactH = compact,
                 pillTop = (camCenterY.value - compact.value / 2 + config.offsetYdp).coerceAtLeast(2f).dp,

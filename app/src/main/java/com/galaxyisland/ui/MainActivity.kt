@@ -195,6 +195,11 @@ private fun HomeScreen(go: (Screen) -> Unit) {
                 "Galaxy Island", if (perms.canRun) "Show the island around the camera" else "Finish setup to turn it on",
                 checked = config.enabled, enabled = true, icon = Icons.Rounded.AutoAwesome, iconColor = Color(0xFF3E91FF),
             ) { on -> app.settings.update { it.copy(enabled = on) } }
+            RowDivider()
+            SwitchRow(
+                "Always show the island", "Small black pill around the camera even when nothing is active",
+                checked = config.showWhenIdle, enabled = config.enabled,
+            ) { on -> app.settings.update { it.copy(showWhenIdle = on) } }
         }
         if (perms.missingRequired > 0 || !perms.accessibility) {
             item {

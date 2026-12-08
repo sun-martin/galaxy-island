@@ -97,7 +97,7 @@ data class IslandDims(
             val d = g.density
             val camW = (g.width / d).dp
             val camH = (g.height / d).dp
-            val compact = (max(camH.value + 12f, 32f) * cfg.scale).dp
+            val compact = compactHeight(camH.value, cfg).dp
             val top = ((g.centerY / d) - compact.value / 2f + cfg.offsetYdp).coerceAtLeast(2f).dp
             return IslandDims(camW, camH, compact, top, (g.screenWidth / d).dp, g.hasCutout, g.isLandscape)
         }
@@ -136,7 +136,7 @@ fun IslandOverlay(
     val snapshot by hub.snapshot.collectAsState()
     val config by settings.config.collectAsState()
     val bandValues by bands.collectAsState()
-    val dims = remember(geometry, config.scale, config.offsetYdp) { IslandDims.from(geometry, config) }
+    val dims = remember(geometry, config.scale, config.offsetYdp, config.heightExtraDp) { IslandDims.from(geometry, config) }
     Box(Modifier.fillMaxSize().offset { IntOffset(shiftPx, 0) }) {
         IslandScene(
             snapshot = snapshot,
@@ -224,8 +224,8 @@ fun IslandScene(
     val extra = config.widthExtraDp.dp
     val target: DpSize = when (mode) {
         Mode.HIDDEN -> if (dims.hasCutout) DpSize(dims.cameraW, dims.cameraH) else DpSize(0.dp, 0.dp)
-        Mode.IDLE -> DpSize((100f * config.scale).dp + extra, dims.compactH)
-        Mode.COMPACT -> DpSize((compactWidth(item) * config.scale).dp + extra, dims.compactH)
+        Mode.IDLE -> DpSize(pillW(IDLE_W, dims, config, extra), dims.compactH)
+        Mode.COMPACT -> DpSize(pillW(compactWidth(item), dims, config, extra), dims.compactH)
         Mode.EXPANDED -> DpSize(dims.expandedW, dims.compactH + expandedBody(item))
         Mode.ALERT -> alertSize(item, dims, config, extra)
         Mode.ALERT_EXPANDED -> DpSize(dims.expandedW, dims.compactH + 146.dp)
@@ -436,15 +436,26 @@ fun statusColor(s: StatusAlert): Color = when {
     else -> NavBlue
 }
 
+private const val IDLE_W = 76f
+
+/** Pill height: camera + breathing room, then the user's height setting. */
+fun compactHeight(cameraHdp: Float, cfg: IslandConfig): Float =
+    ((max(cameraHdp + 10f, 30f) + cfg.heightExtraDp) * cfg.scale).coerceAtLeast(cameraHdp + 4f)
+
+/** Width after scale and the user's width setting, never narrower than the camera plus margin. */
+private fun pillW(base: Float, dims: IslandDims, config: IslandConfig, extra: Dp): Dp =
+    ((base * config.scale).dp + extra).coerceAtLeast(dims.cameraW + 44.dp)
+
+// Kept narrow so status-bar icons (clock, Wi-Fi, notifications) stay visible beside the island.
 private fun compactWidth(a: LiveActivity?): Float = when (a) {
-    is MediaActivity -> 204f
-    is CallActivity -> 204f
-    is TimerActivity -> 200f
-    is NavigationActivity -> 220f
-    is ChargingActivity -> 188f
-    is ProgressActivity -> 196f
-    is RecordingActivity -> 192f
-    else -> 190f
+    is MediaActivity -> 150f
+    is CallActivity -> 156f
+    is TimerActivity -> 156f
+    is NavigationActivity -> 168f
+    is ChargingActivity -> 136f
+    is ProgressActivity -> 140f
+    is RecordingActivity -> 148f
+    else -> 140f
 }
 
 private fun expandedBody(a: LiveActivity?): Dp = when (a) {
@@ -460,15 +471,15 @@ private fun expandedBody(a: LiveActivity?): Dp = when (a) {
 
 private fun alertSize(a: LiveActivity?, dims: IslandDims, config: IslandConfig, extra: Dp): DpSize = when (a) {
     is NotificationAlert -> DpSize(dims.expandedW, dims.compactH + 54.dp)
-    is ChargingActivity -> DpSize((236f * config.scale).dp + extra, dims.compactH + 4.dp)
-    else -> DpSize((248f * config.scale).dp + extra, dims.compactH + 4.dp)
+    is ChargingActivity -> DpSize(pillW(184f, dims, config, extra), dims.compactH + 2.dp)
+    else -> DpSize(pillW(196f, dims, config, extra), dims.compactH + 2.dp)
 }
 
 /** Final (non-animated) size for content of a given mode, so text never reflows mid-animation. */
 private fun sizeFor(m: Mode, a: LiveActivity?, dims: IslandDims, config: IslandConfig, extra: Dp): DpSize = when (m) {
     Mode.HIDDEN -> DpSize(dims.cameraW, dims.cameraH)
-    Mode.IDLE -> DpSize((100f * config.scale).dp + extra, dims.compactH)
-    Mode.COMPACT -> DpSize((compactWidth(a) * config.scale).dp + extra, dims.compactH)
+    Mode.IDLE -> DpSize(pillW(IDLE_W, dims, config, extra), dims.compactH)
+    Mode.COMPACT -> DpSize(pillW(compactWidth(a), dims, config, extra), dims.compactH)
     Mode.EXPANDED -> DpSize(dims.expandedW, dims.compactH + expandedBody(a))
     Mode.ALERT -> alertSize(a, dims, config, extra)
     Mode.ALERT_EXPANDED -> DpSize(dims.expandedW, dims.compactH + 146.dp)

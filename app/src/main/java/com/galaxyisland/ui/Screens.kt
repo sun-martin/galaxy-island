@@ -194,8 +194,12 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 app.settings.update { it.copy(scale = (v * 20).roundToInt() / 20f) }
             }
             RowDivider()
-            SliderRow("Extra width", "${config.widthExtraDp} dp", config.widthExtraDp.toFloat(), 0f..60f, 11) { v ->
+            SliderRow("Width", signedDp(config.widthExtraDp), config.widthExtraDp.toFloat(), -40f..60f, 19) { v ->
                 app.settings.update { it.copy(widthExtraDp = v.roundToInt()) }
+            }
+            RowDivider()
+            SliderRow("Height", signedDp(config.heightExtraDp), config.heightExtraDp.toFloat(), -8f..16f, 23) { v ->
+                app.settings.update { it.copy(heightExtraDp = v.roundToInt()) }
             }
             RowDivider()
             SliderRow("Vertical offset", "${config.offsetYdp} dp", config.offsetYdp.toFloat(), -10f..40f, 49) { v ->
@@ -208,7 +212,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
         }
         footnote("The island centres itself on your camera automatically using Android's DisplayCutout API. Offsets are only for fine-tuning.")
         group("Behaviour") {
-            SwitchRow("Show when idle", "Keep a small black pill around the camera when nothing is active",
+            SwitchRow("Always show the island", "Keep a small black pill around the camera even when nothing is active",
                 checked = config.showWhenIdle) { on -> app.settings.update { it.copy(showWhenIdle = on) } }
             RowDivider()
             SwitchRow("Hide in landscape", "The camera is at the side in landscape, so the island hides",
@@ -241,6 +245,8 @@ private fun ChoiceRow(title: String, subtitle: String?, selected: Boolean, onCli
         }
     }
 }
+
+private fun signedDp(v: Int) = if (v > 0) "+$v dp" else "$v dp"
 
 // ------------------------------------------------------------------ animation
 

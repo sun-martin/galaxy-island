@@ -38,6 +38,8 @@ data class IslandConfig(
     val offsetYdp: Int = 0,
     val offsetXdp: Int = 0,
     val widthExtraDp: Int = 0,
+    /** Added to the pill height (dp). Negative = slimmer. */
+    val heightExtraDp: Int = 0,
     val animationSpeed: Float = 1f,
     val bounciness: Float = 0.55f,
     val autoCollapseSec: Int = 6,
@@ -85,6 +87,7 @@ class SettingsRepository(context: Context) {
             offsetYdp = prefs.getInt("offsetY", d.offsetYdp),
             offsetXdp = prefs.getInt("offsetX", d.offsetXdp),
             widthExtraDp = prefs.getInt("widthExtra", d.widthExtraDp),
+            heightExtraDp = prefs.getInt("heightExtra", d.heightExtraDp),
             animationSpeed = prefs.getFloat("animSpeed", d.animationSpeed),
             bounciness = prefs.getFloat("bounce", d.bounciness),
             autoCollapseSec = prefs.getInt("autoCollapse", d.autoCollapseSec),
@@ -111,6 +114,7 @@ class SettingsRepository(context: Context) {
             .putInt("offsetY", c.offsetYdp)
             .putInt("offsetX", c.offsetXdp)
             .putInt("widthExtra", c.widthExtraDp)
+            .putInt("heightExtra", c.heightExtraDp)
             .putFloat("animSpeed", c.animationSpeed)
             .putFloat("bounce", c.bounciness)
             .putInt("autoCollapse", c.autoCollapseSec)
