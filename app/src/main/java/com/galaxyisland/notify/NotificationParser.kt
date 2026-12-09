@@ -114,16 +114,37 @@ class NotificationParser(
             )
         }
 
-        // 4. Running timers / stopwatches from clock apps (chronometer notifications)
-        if (ongoing && extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && n.`when` > 0) {
-            val countDown = extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN)
-            return Parsed.Ongoing(
-                TimerActivity(
-                    key = sbn.key, label = title.ifEmpty { if (countDown) "Timer" else "Stopwatch" },
-                    countDown = countDown, anchorWall = n.`when`, totalMs = null, pausedValueMs = null,
-                    isOwn = false, packageName = pkg, contentIntent = n.contentIntent,
+        // 4. Running timers / stopwatches from clock apps
+        val chrono = extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && n.`when` > 0
+        if (ongoing && n.category != Notification.CATEGORY_ALARM && (chrono || pkg in CLOCK_APPS)) {
+            val words = (channelLc + " " + title + " " + text).lowercase()
+            val countDown = if (chrono) extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN)
+            else TIMER_WORDS.any { it in words } && STOPWATCH_WORDS.none { it in words }
+            val acts = actionsOf(n, 3)
+            // A "Resume/Continue/Start" button means it's paused right now.
+            val paused = acts.any { a -> RESUME_WORDS.any { it in a.label.lowercase() } }
+            val shownMs = parseClock(title) ?: parseClock(text) ?: parseClock(subText)
+            val now = System.currentTimeMillis()
+            val label = when {
+                chrono && title.isNotEmpty() && parseClock(title) == null -> title
+                countDown -> "Timer"
+                else -> "Stopwatch"
+            }
+            val activity = when {
+                chrono && !paused -> TimerActivity(
+                    sbn.key, label, countDown, n.`when`, null, null, false, pkg, n.contentIntent, acts,
                 )
-            )
+                shownMs != null -> TimerActivity(
+                    sbn.key, label, countDown,
+                    anchorWall = if (countDown) now + shownMs else now - shownMs,
+                    totalMs = null, pausedValueMs = if (paused) shownMs else null, isOwn = false,
+                    packageName = pkg, contentIntent = n.contentIntent, actions = acts,
+                )
+                else -> TimerActivity(
+                    sbn.key, label, countDown, now, null, null, false, pkg, n.contentIntent, acts, timeKnown = false,
+                )
+            }
+            return Parsed.Ongoing(activity)
         }
 
         // 4b. Alarm ringing (Samsung Clock, Google Clock…): snooze / dismiss right from the island
@@ -284,6 +305,24 @@ class NotificationParser(
     companion object {
         private const val CATEGORY_NAVIGATION = "navigation"
         private const val CATEGORY_MISSED_CALL = "missed_call"
+        val CLOCK_APPS = setOf(
+            "com.sec.android.app.clockpackage", "com.google.android.deskclock", "com.android.deskclock",
+            "com.oneplus.deskclock", "com.miui.clock",
+        )
+        private val TIMER_WORDS = listOf("timer", "časovač", "casovac", "odpočet", "countdown", "minutka")
+        private val STOPWATCH_WORDS = listOf("stopwatch", "stopky", "stoppuhr", "lap", "kolo")
+        private val RESUME_WORDS = listOf("resume", "continue", "start", "pokrač", "spust", "weiter", "pokracovat")
+        private val CLOCK_RE = Regex("""(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,2}))?""")
+
+        /** "1:02:03", "02:03", "02:03.45" → milliseconds. */
+        fun parseClock(s: String): Long? {
+            val m = CLOCK_RE.find(s) ?: return null
+            val h = m.groupValues[1].toLongOrNull() ?: 0L
+            val min = m.groupValues[2].toLong()
+            val sec = m.groupValues[3].toLong()
+            val frac = m.groupValues[4].let { if (it.isEmpty()) 0L else it.padEnd(2, '0').take(2).toLong() * 10 }
+            return ((h * 60 + min) * 60 + sec) * 1000 + frac
+        }
         private val ANSWER_WORDS = listOf("answer", "accept", "prijať", "prijat", "zdvihn", "přijmout", "annehmen", "join", "pripojiť")
         private val RING_HINTS = listOf("incoming", "ring", "prichádz", "call_invite", "calls_high")
         private val MISSED_WORDS = listOf("missed", "zmeškan", "nepřijat", "neprijat", "verpasst", "nieodebran")

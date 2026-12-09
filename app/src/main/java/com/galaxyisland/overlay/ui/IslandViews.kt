@@ -233,7 +233,10 @@ private fun Compact(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent:
             {
                 val now = rememberWallClock(250)
                 val v = a.valueAt(now)
-                T(if (a.countDown) formatDuration(v) else formatElapsed(v), TimerOrange, 14.sp, FontWeight.SemiBold, tnum = true)
+                T(
+                    if (!a.timeKnown) a.label else if (a.countDown) formatDuration(v) else formatElapsed(v),
+                    TimerOrange, 14.sp, FontWeight.SemiBold, tnum = true,
+                )
             })
         is NavigationActivity -> SideFrame(dims,
             { NavIcon(a.icon, glyph) },
@@ -628,8 +631,14 @@ private fun TimerExpanded(a: TimerActivity, dims: IslandDims, c: IslandColors, c
                 Icon(Icons.Rounded.Timer, null, tint = TimerOrange, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(14.dp))
-            T(if (a.countDown) formatDuration(v) else formatElapsed(v), TimerOrange, 36.sp, FontWeight.Light, tnum = true,
-                modifier = Modifier.weight(1f))
+            T(
+                if (!a.timeKnown) "Running" else if (a.countDown) formatDuration(v) else formatElapsed(v),
+                TimerOrange, 36.sp, FontWeight.Light, tnum = true, modifier = Modifier.weight(1f),
+            )
+        }
+        if (!a.isOwn && a.actions.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            ActionRow(a, a.actions, c, cb)
         }
         if (a.isOwn) {
             Spacer(Modifier.height(12.dp))

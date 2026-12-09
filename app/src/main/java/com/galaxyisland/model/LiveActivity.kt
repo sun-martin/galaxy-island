@@ -86,6 +86,10 @@ data class TimerActivity(
     val isOwn: Boolean,
     override val packageName: String?,
     override val contentIntent: PendingIntent?,
+    /** Buttons from a clock app's notification (Pause, Lap, Reset…). */
+    val actions: List<IslandAction> = emptyList(),
+    /** False when the clock app doesn't expose the time; the island then shows "Running". */
+    val timeKnown: Boolean = true,
 ) : LiveActivity {
     override val feature = Feature.TIMER
     override val priority = 70
