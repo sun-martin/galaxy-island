@@ -55,7 +55,15 @@ data class IslandConfig(
     val realVisualizer: Boolean = false,
     val chargingPersistent: Boolean = false,
     val excludedApps: Set<String> = emptySet(),
+    /** Manual camera position from "Locate front camera", in portrait screen px; -1 = automatic. */
+    val camX: Int = -1,
+    val camY: Int = -1,
+    val camD: Int = -1,
+    /** Screen width when calibrated, so a resolution change (FHD+/QHD+) rescales it. */
+    val camRefW: Int = -1,
 ) {
+    val hasManualCamera get() = camX >= 0 && camY >= 0 && camD > 0 && camRefW > 0
+
     fun has(feature: Feature) = feature in features
 }
 
@@ -74,7 +82,9 @@ class SettingsRepository(context: Context) {
         save(next)
     }
 
-    fun reset() = update { IslandConfig(excludedApps = it.excludedApps) }
+    fun reset() = update {
+        IslandConfig(excludedApps = it.excludedApps, camX = it.camX, camY = it.camY, camD = it.camD, camRefW = it.camRefW)
+    }
 
     private fun load(): IslandConfig {
         val d = IslandConfig()
@@ -103,6 +113,10 @@ class SettingsRepository(context: Context) {
             realVisualizer = prefs.getBoolean("realViz", d.realVisualizer),
             chargingPersistent = prefs.getBoolean("chargePersist", d.chargingPersistent),
             excludedApps = prefs.getStringSet("excluded", null)?.toSet() ?: d.excludedApps,
+            camX = prefs.getInt("camX", -1),
+            camY = prefs.getInt("camY", -1),
+            camD = prefs.getInt("camD", -1),
+            camRefW = prefs.getInt("camRefW", -1),
         )
     }
 
@@ -130,6 +144,10 @@ class SettingsRepository(context: Context) {
             .putBoolean("realViz", c.realVisualizer)
             .putBoolean("chargePersist", c.chargingPersistent)
             .putStringSet("excluded", c.excludedApps)
+            .putInt("camX", c.camX)
+            .putInt("camY", c.camY)
+            .putInt("camD", c.camD)
+            .putInt("camRefW", c.camRefW)
             .apply()
     }
 

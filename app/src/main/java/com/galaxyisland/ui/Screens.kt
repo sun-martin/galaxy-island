@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Accessibility
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Mic
@@ -144,6 +145,7 @@ private val accents = listOf(
 @Composable
 fun AppearanceScreen(onBack: () -> Unit) {
     val config by app.settings.config.collectAsState()
+    val ctx = LocalContext.current
     var sample by remember { mutableStateOf(Sample.MUSIC) }
     OneUiScreen("Appearance", "Size, position, colours and style", onBack) {
         item {
@@ -190,6 +192,12 @@ fun AppearanceScreen(onBack: () -> Unit) {
             }
         }
         group("Size & position") {
+            NavRow(
+                "Locate front camera",
+                if (config.hasManualCamera) "Using your saved position" else "Automatic — tap to check or fine-tune",
+                Icons.Rounded.CenterFocusStrong, Color(0xFF3E91FF),
+            ) { ctx.startActivity(android.content.Intent(ctx, CameraLocatorActivity::class.java)) }
+            RowDivider()
             SliderRow("Size", "${(config.scale * 100).roundToInt()}%", config.scale, 0.8f..1.3f, 9) { v ->
                 app.settings.update { it.copy(scale = (v * 20).roundToInt() / 20f) }
             }

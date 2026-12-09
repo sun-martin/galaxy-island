@@ -25,7 +25,30 @@ data class CutoutSpec(
 ) {
     val isLandscape get() = rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270
 
+    /** Use a camera position measured elsewhere (window insets or manual calibration). */
+    fun withCamera(cx: Int, cy: Int, diameter: Int) = copy(
+        centerX = cx, centerY = cy, width = diameter, height = diameter, hasCutout = true,
+    )
+
+    /** Apply the user's manual calibration (portrait only), rescaled to the current resolution. */
+    fun withManual(cfg: com.galaxyisland.settings.IslandConfig): CutoutSpec {
+        if (!cfg.hasManualCamera || isLandscape) return this
+        val f = screenWidth.toFloat() / cfg.camRefW
+        return withCamera((cfg.camX * f).toInt(), (cfg.camY * f).toInt(), (cfg.camD * f).toInt().coerceAtLeast(1))
+    }
+
     companion object {
+        /**
+         * A punch-hole's bounding rect on Samsung often reaches up to the screen edge. The hole is a
+         * circle, so it sits in the bottom square of the rect: centre = bottom - width / 2.
+         */
+        fun holeFromBoundingRect(r: Rect): Rect {
+            val d = r.width()
+            if (r.height() <= d) return r
+            val cy = r.bottom - d / 2
+            return Rect(r.left, cy - d / 2, r.right, cy + d / 2)
+        }
+
         @SuppressLint("DiscouragedApi", "InternalInsetResource")
         fun detect(context: Context): CutoutSpec {
             val dm = context.getSystemService(DisplayManager::class.java)
@@ -53,7 +76,7 @@ data class CutoutSpec(
                 }
             }
             if (hole == null) {
-                hole = cutout?.boundingRectTop?.takeIf { !it.isEmpty }
+                hole = cutout?.boundingRectTop?.takeIf { !it.isEmpty }?.let(::holeFromBoundingRect)
             }
             return if (hole != null) {
                 CutoutSpec(

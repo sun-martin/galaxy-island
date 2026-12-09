@@ -93,12 +93,13 @@ data class IslandDims(
     val expandedW: Dp get() = min(screenW.value - 16f, 420f).dp
 
     companion object {
-        fun from(g: CutoutSpec, cfg: IslandConfig): IslandDims {
+        fun from(g: CutoutSpec, cfg: IslandConfig, originYpx: Int = 0): IslandDims {
             val d = g.density
             val camW = (g.width / d).dp
             val camH = (g.height / d).dp
             val compact = compactHeight(camH.value, cfg).dp
-            val top = ((g.centerY / d) - compact.value / 2f + cfg.offsetYdp).coerceAtLeast(2f).dp
+            // Relative to our window's real top edge, so the lens is centred vertically too.
+            val top = (((g.centerY - originYpx) / d) - compact.value / 2f + cfg.offsetYdp).coerceAtLeast(1f).dp
             return IslandDims(camW, camH, compact, top, (g.screenWidth / d).dp, g.hasCutout, g.isLandscape)
         }
     }
@@ -128,6 +129,8 @@ fun IslandOverlay(
     settings: SettingsRepository,
     geometry: CutoutSpec,
     shiftPx: Int,
+    originYpx: Int,
+    suspended: Boolean,
     outsideTouches: Int,
     bands: StateFlow<FloatArray>,
     callbacks: IslandCallbacks,
@@ -136,13 +139,16 @@ fun IslandOverlay(
     val snapshot by hub.snapshot.collectAsState()
     val config by settings.config.collectAsState()
     val bandValues by bands.collectAsState()
-    val dims = remember(geometry, config.scale, config.offsetYdp, config.heightExtraDp) { IslandDims.from(geometry, config) }
+    val dims = remember(geometry, originYpx, config.scale, config.offsetYdp, config.heightExtraDp) {
+        IslandDims.from(geometry, config, originYpx)
+    }
     Box(Modifier.fillMaxSize().offset { IntOffset(shiftPx, 0) }) {
         IslandScene(
             snapshot = snapshot,
             config = config,
             dims = dims,
             density = geometry.density,
+            suspended = suspended,
             outsideTouches = outsideTouches,
             bands = bandValues,
             callbacks = callbacks,
@@ -173,6 +179,7 @@ fun IslandScene(
     callbacks: IslandCallbacks,
     onSizeRequest: ((Int, Int, Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
+    suspended: Boolean = false,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var alertExpanded by remember { mutableStateOf(false) }
@@ -184,7 +191,7 @@ fun IslandScene(
     val primary = activities.firstOrNull { it.key == selectedKey } ?: activities.firstOrNull()
     val secondary = activities.firstOrNull { it.key != primary?.key }
     val incomingCall = primary is CallActivity && primary.isIncoming
-    val hidden = !config.enabled || (dims.landscape && config.hideInLandscape)
+    val hidden = suspended || !config.enabled || (dims.landscape && config.hideInLandscape)
 
     val mode = when {
         hidden -> Mode.HIDDEN

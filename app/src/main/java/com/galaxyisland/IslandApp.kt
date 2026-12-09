@@ -35,6 +35,9 @@ class IslandApp : Application() {
     val accessibilityHostActive = MutableStateFlow(false)
     /** True while the notification listener is connected. */
     val listenerConnected = MutableStateFlow(false)
+    /** True while the camera locator is open, so the island doesn't cover the lens. */
+    val suspendIsland = MutableStateFlow(false)
+
     /** Bumped by the UI after the user returns from a permission screen, so hosts re-check. */
     val hostRefresh = MutableStateFlow(0)
     /** True while some host has the island window on screen. */

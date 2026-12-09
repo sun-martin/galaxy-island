@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
@@ -209,6 +210,11 @@ private fun HomeScreen(go: (Screen) -> Unit) {
         group("Customise") {
             NavRow("Live activities", "${config.features.size} of ${com.galaxyisland.settings.Feature.entries.size} enabled",
                 Icons.Rounded.Widgets, Color(0xFF5E5CE6)) { go(Screen.FEATURES) }
+            RowDivider()
+            NavRow(
+                "Locate front camera", if (config.hasManualCamera) "Saved position" else "Automatic",
+                Icons.Rounded.CenterFocusStrong, Color(0xFF64D2FF),
+            ) { ctx.startActivity(android.content.Intent(ctx, CameraLocatorActivity::class.java)) }
             RowDivider()
             NavRow("Appearance", "${config.style.title} · ${config.appearance.title}", Icons.Rounded.Palette, Color(0xFFFF375F)) { go(Screen.APPEARANCE) }
             RowDivider()

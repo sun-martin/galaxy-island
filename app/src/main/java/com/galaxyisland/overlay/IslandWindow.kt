@@ -5,7 +5,11 @@ import android.content.Context
 import android.graphics.PixelFormat
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
@@ -66,8 +70,13 @@ class IslandWindow(
     private var scope: CoroutineScope? = null
     private val visualizer = AudioVisualizer(context)
 
-    private val geometry = mutableStateOf(CutoutSpec.detect(context))
+    private val geometry = mutableStateOf(CutoutSpec.detect(context).withManual(app.settings.current))
     private val shiftPx = mutableIntStateOf(0)
+    /** Where the system actually placed our window on screen (it may not honour y = 0). */
+    private val originY = mutableIntStateOf(0)
+    /** Camera measured from this window's own insets, in screen px: (cx, cy, diameter). */
+    private var insetCamera: Triple<Int, Int, Int>? = null
+    private val loc = IntArray(2)
     private val outsideTouches = mutableIntStateOf(0)
     private var curW = 1
     private var curH = 1
@@ -106,12 +115,21 @@ class IslandWindow(
                     true
                 } else false
             }
+            // Measure the camera from our own window's insets: same coordinate space we draw in.
+            setOnApplyWindowInsetsListener { view, insets ->
+                measureCutout(view, insets)
+                insets
+            }
+            addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ -> syncOrigin(view) }
             setContent {
+                val suspended by app.suspendIsland.collectAsState()
                 IslandOverlay(
                     hub = app.hub,
                     settings = app.settings,
                     geometry = geometry.value,
                     shiftPx = shiftPx.intValue,
+                    originYpx = originY.intValue,
+                    suspended = suspended,
                     outsideTouches = outsideTouches.intValue,
                     bands = visualizer.bands,
                     callbacks = IslandActions(context),
@@ -148,8 +166,45 @@ class IslandWindow(
 
     /** Re-read cutout position, e.g. after rotation or a display-resolution change. */
     fun refreshGeometry() {
-        geometry.value = CutoutSpec.detect(context)
+        insetCamera = null
+        recomputeGeometry()
+        view?.requestApplyInsets()
+    }
+
+    private fun recomputeGeometry() {
+        var g = CutoutSpec.detect(context)
+        val ic = insetCamera
+        if (ic != null && !g.isLandscape) {
+            // Trust the window-relative measurement for position; keep the precise path size when
+            // both agree on where the lens is.
+            val agree = g.hasCutout && kotlin.math.abs(g.centerX - ic.first) <= 4 && kotlin.math.abs(g.centerY - ic.second) <= 6
+            if (!agree) g = g.withCamera(ic.first, ic.second, ic.third)
+        }
+        g = g.withManual(app.settings.current)
+        if (g != geometry.value) geometry.value = g
         apply(curW, curH)
+    }
+
+    private fun measureCutout(view: View, insets: WindowInsets) {
+        val cutout = insets.displayCutout ?: return
+        val rect = cutout.boundingRectTop.takeIf { !it.isEmpty } ?: return
+        view.getLocationOnScreen(loc)
+        val hole = CutoutSpec.holeFromBoundingRect(rect)
+        val measured = Triple(hole.centerX() + loc[0], hole.centerY() + loc[1], hole.width())
+        if (measured != insetCamera) {
+            insetCamera = measured
+            recomputeGeometry()
+        }
+    }
+
+    private fun syncOrigin(view: View) {
+        view.getLocationOnScreen(loc)
+        if (originY.intValue != loc[1]) originY.intValue = loc[1]
+        // Keep the pill centred on the lens even if the system nudged the window sideways.
+        val g = geometry.value
+        val offX = (app.settings.current.offsetXdp * g.density).toInt()
+        val shift = g.centerX + offX - loc[0] - view.width / 2
+        if (shiftPx.intValue != shift) shiftPx.intValue = shift
     }
 
     /**
@@ -179,13 +234,14 @@ class IslandWindow(
         lp.x = x
         lp.y = 0
         runCatching { windowManager.updateViewLayout(v, lp) }
+        v.post { if (view === v) syncOrigin(v) }
     }
 
     private fun startObservers() {
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = s
         s.launch {
-            app.settings.config.collect { apply(curW, curH) }
+            app.settings.config.collect { recomputeGeometry() }
         }
         // Real visualizer only while music is actually playing and the user opted in.
         s.launch {

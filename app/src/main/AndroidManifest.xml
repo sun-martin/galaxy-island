@@ -46,6 +46,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.CameraLocatorActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.GalaxyIsland" />
+
         <service
             android:name=".service.IslandNotificationListener"
             android:exported="true"
