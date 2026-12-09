@@ -62,8 +62,13 @@ class NotificationParser(
         // Media notifications are handled by MediaTracker through the session itself.
         if (template.endsWith("MediaStyle") || n.category == Notification.CATEGORY_TRANSPORT) return Parsed.Ignore
 
-        // 1. Calls (phone app, WhatsApp, Telegram, Messenger, Signal… all use CallStyle or CATEGORY_CALL)
-        if (n.category == Notification.CATEGORY_CALL || template.endsWith("CallStyle")) {
+        // 1. Calls (phone app, WhatsApp, Telegram, Messenger, Signal… all use CallStyle or CATEGORY_CALL),
+        //    plus voice/meeting apps that use a plain ongoing notification (Discord, Teams, Zoom, Meet, Slack…)
+        val channelLc = n.channelId.orEmpty().lowercase()
+        val voiceLike = pkg in VOIP_APPS && ongoing && (
+            CALL_HINTS.any { it in channelLc } || CALL_HINTS.any { it in title.lowercase() } || CALL_HINTS.any { it in text.lowercase() }
+            )
+        if (n.category == Notification.CATEGORY_CALL || template.endsWith("CallStyle") || voiceLike) {
             return Parsed.Ongoing(parseCall(sbn, n, extras, title, text, appLabel))
         }
 
@@ -74,7 +79,7 @@ class NotificationParser(
                 NavigationActivity(
                     key = sbn.key, instruction = title.ifEmpty { "Navigating" }, detail = text,
                     eta = subText, icon = icon, appLabel = appLabel, packageName = pkg,
-                    contentIntent = n.contentIntent,
+                    contentIntent = n.contentIntent, actions = actionsOf(n, 2),
                 )
             )
         }
@@ -101,6 +106,17 @@ class NotificationParser(
                     key = sbn.key, label = title.ifEmpty { if (countDown) "Timer" else "Stopwatch" },
                     countDown = countDown, anchorWall = n.`when`, totalMs = null, pausedValueMs = null,
                     isOwn = false, packageName = pkg, contentIntent = n.contentIntent,
+                )
+            )
+        }
+
+        // 4b. Alarm ringing (Samsung Clock, Google Clock…): snooze / dismiss right from the island
+        if (n.category == Notification.CATEGORY_ALARM && (ongoing || n.fullScreenIntent != null) && n.actions.orEmpty().isNotEmpty()) {
+            return Parsed.Ongoing(
+                LiveUpdateActivity(
+                    key = sbn.key, title = title.ifEmpty { "Alarm" }, text = text, chip = "Alarm",
+                    progress = null, icon = null, appIcon = appInfo.icon(pkg), appLabel = appLabel,
+                    actions = actionsOf(n, 3), packageName = pkg, contentIntent = n.contentIntent ?: n.fullScreenIntent,
                 )
             )
         }
@@ -257,7 +273,14 @@ class NotificationParser(
             "ee.mtakso.client", "com.ubercab", "com.ubercab.eats", "com.wolt.android", "com.glovo",
             "com.global.foodpanda.android", "com.deliveroo.orderapp", "com.lyft.android", "com.bolt.food",
             "sk.foodora", "com.google.android.apps.fitness", "com.strava", "com.flightradar24free",
+            "com.sec.android.app.shealth", "com.nike.plusgps", "com.runtastic.android",
         )
+        val VOIP_APPS = setOf(
+            "com.discord", "com.microsoft.teams", "us.zoom.videomeetings", "com.google.android.apps.meetings",
+            "com.google.android.apps.tachyon", "com.Slack", "com.skype.raider", "org.telegram.messenger",
+            "com.whatsapp", "com.facebook.orca", "org.thoughtcrime.securesms", "com.viber.voip",
+        )
+        private val CALL_HINTS = listOf("call", "voice", "meeting", "huddle", "hovor", "hlas", "stage")
         val NAV_PACKAGES = setOf(
             "com.google.android.apps.maps",
             "com.waze",

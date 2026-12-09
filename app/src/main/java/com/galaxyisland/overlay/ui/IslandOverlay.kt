@@ -515,10 +515,10 @@ private fun compactWidth(a: LiveActivity?): Float = when (a) {
 
 private fun expandedBody(a: LiveActivity?): Dp = when (a) {
     is MediaActivity -> 182.dp
-    is CallActivity -> if (a.isIncoming) 108.dp else 140.dp
+    is CallActivity -> if (a.isIncoming) 108.dp else 140.dp + (if (callExtras(a).isNotEmpty()) 46.dp else 0.dp)
     is com.galaxyisland.model.LiveUpdateActivity -> 64.dp + (if (a.progress != null) 16.dp else 0.dp) + (if (a.actions.isNotEmpty()) 50.dp else 0.dp)
     is TimerActivity -> if (a.isOwn) 112.dp else 78.dp
-    is NavigationActivity -> 86.dp
+    is NavigationActivity -> 86.dp + (if (a.actions.isNotEmpty()) 48.dp else 0.dp)
     is ChargingActivity -> 84.dp
     is ProgressActivity -> 76.dp
     is RecordingActivity -> if (a.actions.isEmpty()) 64.dp else 104.dp

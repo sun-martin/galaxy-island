@@ -310,6 +310,10 @@ private fun Expanded(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent
                     if (a.detail.isNotEmpty()) T(a.detail, c.dim, 13.sp)
                 }
             }
+            if (a.actions.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                ActionRow(a, a.actions, c, cb)
+            }
         }
         is ChargingActivity -> ChargingExpanded(a, dims, c)
         is ProgressActivity -> ExpandedFrame(dims, c, a.appLabel, a.progress?.let { "${(it * 100).toInt()}%" } ?: "") {
@@ -558,7 +562,20 @@ private fun CallControls(a: CallActivity, c: IslandColors, cb: IslandCallbacks) 
             cb.haptic(HapticKind.HEAVY)
         }
     }
+    // The call app's other buttons (Discord "Deafen", Teams "Raise hand", video…)
+    val extras = callExtras(a)
+    if (extras.isNotEmpty()) {
+        Spacer(Modifier.height(10.dp))
+        ActionRow(a, extras, c, cb)
+    }
 }
+
+fun callExtras(a: CallActivity) = a.actions.filter { act ->
+    val l = act.label.lowercase()
+    com.galaxyisland.overlay.MUTE_WORDS.none { it in l } &&
+        com.galaxyisland.overlay.SPEAKER_WORDS.none { it in l } &&
+        com.galaxyisland.overlay.END_WORDS.none { it in l }
+}.take(2)
 
 @Composable
 private fun CallKey(icon: ImageVector, label: String, on: Boolean, c: IslandColors, danger: Boolean = false, onClick: () -> Unit) {

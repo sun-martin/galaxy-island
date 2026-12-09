@@ -18,7 +18,7 @@ enum class HapticKind { TICK, CLICK, HEAVY }
 
 val MUTE_WORDS = listOf("mute", "unmute", "stlm", "mikrof", "ztlum", "stumm")
 val SPEAKER_WORDS = listOf("speaker", "reproduk", "hlasit", "lautsprecher")
-val END_WORDS = listOf("end", "hang", "ukonč", "ukonc", "zložiť", "zavesiť", "auflegen", "decline", "odmiet")
+val END_WORDS = listOf("end", "hang", "ukonč", "ukonc", "zložiť", "zavesiť", "auflegen", "decline", "odmiet", "disconnect", "leave", "odpoj", "opustiť")
 
 /** Everything the island UI can do. Real implementation below; the settings preview uses a no-op. */
 interface IslandCallbacks {
