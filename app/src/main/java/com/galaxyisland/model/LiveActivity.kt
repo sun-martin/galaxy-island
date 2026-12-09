@@ -128,6 +128,7 @@ data class NavigationActivity(
     val appLabel: String,
     override val packageName: String,
     override val contentIntent: PendingIntent?,
+    val actions: List<IslandAction> = emptyList(),
 ) : LiveActivity {
     override val feature = Feature.NAVIGATION
     override val priority = 80

@@ -43,8 +43,8 @@ class IslandAccessibilityService : AccessibilityService() {
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = s
         s.launch {
-            app.settings.config.map { it.handsFree to it.handsFreeApps }.distinctUntilChanged().collect { (on, _) ->
-                if (!on) handsFree?.stop()
+            app.settings.config.map { Triple(it.enabled, it.handsFree, it.handsFreeApps) }.distinctUntilChanged().collect {
+                handsFree?.reevaluate()
             }
         }
         s.launch {

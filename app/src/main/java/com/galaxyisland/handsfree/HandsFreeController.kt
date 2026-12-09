@@ -58,13 +58,23 @@ class HandsFreeController(private val service: AccessibilityService) {
     /** Called on every foreground-app change. */
     fun onForegroundApp(pkg: String) {
         if (pkg in IGNORED || pkg == service.packageName || pkg.contains("inputmethod") || pkg.contains("keyboard")) return
+        lastForeground = pkg
         val cfg = app.settings.current
-        val wanted = cfg.handsFree && pkg in cfg.handsFreeApps
+        // The island's master switch turns every function off; settings are kept for when it's back on.
+        val wanted = cfg.enabled && cfg.handsFree && pkg in cfg.handsFreeApps
         when {
             wanted && !running -> start(pkg)
             !wanted && running -> stop()
             wanted -> currentApp = pkg
         }
+    }
+
+    private var lastForeground: String? = null
+
+    /** Re-check after a settings change (island on/off, Scroller on/off, app list). */
+    fun reevaluate() {
+        val pkg = lastForeground ?: return
+        onForegroundApp(pkg)
     }
 
     fun stop() {

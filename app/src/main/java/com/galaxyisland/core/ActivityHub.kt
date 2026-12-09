@@ -30,7 +30,7 @@ data class IslandSnapshot(
  */
 class ActivityHub(
     private val scope: CoroutineScope,
-    config: StateFlow<IslandConfig>,
+    private val config: StateFlow<IslandConfig>,
 ) {
     private val persistent = MutableStateFlow<Map<String, LiveActivity>>(emptyMap())
     private val transient = MutableStateFlow<Pair<LiveActivity, Int>?>(null)
@@ -67,6 +67,7 @@ class ActivityHub(
      * replaces it in place (e.g. repeated volume presses) instead of queueing.
      */
     fun flash(activity: LiveActivity, durationMs: Long) {
+        if (!config.value.enabled) return // island off = everything off
         val current = transient.value?.first
         when {
             current == null -> show(activity, durationMs, newSerial = true)
