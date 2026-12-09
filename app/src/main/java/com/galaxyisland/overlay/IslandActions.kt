@@ -10,6 +10,8 @@ import com.galaxyisland.model.StatusAlert
 import com.galaxyisland.model.StatusKind
 import com.galaxyisland.settings.Feature
 import com.galaxyisland.util.CallAudio
+import com.galaxyisland.util.PhoneControl
+import com.galaxyisland.model.NotificationAlert
 import com.galaxyisland.util.Haptics
 import com.galaxyisland.util.launchApp
 import com.galaxyisland.util.sendSafely
@@ -63,27 +65,6 @@ object NoopCallbacks : IslandCallbacks {
     override fun callEnd(call: CallActivity) {}
     override fun hide(activity: LiveActivity) {}
     override fun clearNotification(alert: NotificationAlert) {}
-    /** App's own hang-up button; for normal phone calls Android's TelecomManager.endCall(). */
-    override fun callEnd(call: CallActivity) {
-        val own = call.actions.firstOrNull { a -> END_WORDS.any { it in a.label.lowercase() } }
-        if (own?.intent != null) { own.intent.sendSafely(context); return }
-        if (call.packageName in PHONE_APPS && PhoneControl.endCall(context)) return
-        info("Can't hang up from the island", "${call.appLabel} doesn't allow it — opening the call")
-        open(call)
-    }
-
-    override fun hide(activity: LiveActivity) {
-        if (activity.key == app.hub.snapshot.value.transient?.key) app.hub.dismissTransient()
-        else app.hub.hide(activity.key)
-    }
-
-    /** Removes the notification itself (like swiping it away in the panel). */
-    override fun clearNotification(alert: NotificationAlert) {
-        val sbnKey = alert.key.removePrefix("notif:")
-        app.listener?.let { l -> runCatching { l.cancelNotification(sbnKey) } }
-        app.hub.removeTransient(alert.key)
-    }
-
     override fun callSpeaker(call: CallActivity) {}
     override fun timerToggle() {}
     override fun timerAdd(ms: Long) {}
@@ -128,6 +109,27 @@ class IslandActions(private val context: Context) : IslandCallbacks {
         if (own?.intent != null) { own.intent.sendSafely(context); return }
         val target = !CallAudio.isMuted(context)
         if (!CallAudio.setMuted(context, target)) info("Can't mute from here", "Your phone app keeps control of the microphone")
+    }
+
+    /** App's own hang-up button; for normal phone calls Android's TelecomManager.endCall(). */
+    override fun callEnd(call: CallActivity) {
+        val own = call.actions.firstOrNull { a -> END_WORDS.any { it in a.label.lowercase() } }
+        if (own?.intent != null) { own.intent.sendSafely(context); return }
+        if (call.packageName in PHONE_APPS && PhoneControl.endCall(context)) return
+        info("Can't hang up from the island", "${call.appLabel} doesn't allow it — opening the call")
+        open(call)
+    }
+
+    override fun hide(activity: LiveActivity) {
+        if (activity.key == app.hub.snapshot.value.transient?.key) app.hub.dismissTransient()
+        else app.hub.hide(activity.key)
+    }
+
+    /** Removes the notification itself (like swiping it away in the panel). */
+    override fun clearNotification(alert: NotificationAlert) {
+        val sbnKey = alert.key.removePrefix("notif:")
+        app.listener?.let { l -> runCatching { l.cancelNotification(sbnKey) } }
+        app.hub.removeTransient(alert.key)
     }
 
     override fun callSpeaker(call: CallActivity) {
