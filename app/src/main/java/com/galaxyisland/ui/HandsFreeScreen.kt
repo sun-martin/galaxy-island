@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Swipe
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.WavingHand
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -44,7 +45,7 @@ fun HandsFreeScreen(onBack: () -> Unit) {
 
     OneUiScreen(
         "Instagram Scroller",
-        if (active) "Listening now" else "Scroll Instagram by voice or movement",
+        if (active) "Listening now" else "Instagram, TikTok, YouTube Shorts and more",
         onBack,
     ) {
         group {
@@ -74,6 +75,11 @@ fun HandsFreeScreen(onBack: () -> Unit) {
                 "Wrist flick", "Flick the top of the phone away = next, towards you = back",
                 checked = config.handsFreeMotion, icon = Icons.Rounded.Sensors, iconColor = Color(0xFF0A84FF),
             ) { on -> app.settings.update { it.copy(handsFreeMotion = on) } }
+            RowDivider()
+            SwitchRow(
+                "Shake to like", "Shake the phone twice quickly = like the reel you're watching",
+                checked = config.handsFreeShake, icon = Icons.Rounded.Vibration, iconColor = Color(0xFFFF2D55),
+            ) { on -> app.settings.update { it.copy(handsFreeShake = on) } }
             RowDivider()
             SwitchRow(
                 "Hand wave", "Wave over the top of the screen = next (uses the proximity sensor; may not work on every model)",

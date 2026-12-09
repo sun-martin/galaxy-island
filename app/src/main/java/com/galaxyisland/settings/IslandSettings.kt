@@ -61,7 +61,8 @@ data class IslandConfig(
     val handsFreeVoice: Boolean = true,
     val handsFreeMotion: Boolean = true,
     val handsFreeWave: Boolean = false,
-    val handsFreeApps: Set<String> = setOf("com.instagram.android"),
+    val handsFreeShake: Boolean = true,
+    val handsFreeApps: Set<String> = com.galaxyisland.handsfree.HandsFreeController.SUPPORTED_APPS.keys.toSet(),
     val hideInLandscape: Boolean = true,
     val realVisualizer: Boolean = false,
     val chargingPersistent: Boolean = false,
@@ -126,7 +127,9 @@ class SettingsRepository(context: Context) {
             handsFreeVoice = prefs.getBoolean("hfVoice", d.handsFreeVoice),
             handsFreeMotion = prefs.getBoolean("hfMotion", d.handsFreeMotion),
             handsFreeWave = prefs.getBoolean("hfWave", d.handsFreeWave),
-            handsFreeApps = prefs.getStringSet("hfApps", null)?.toSet() ?: d.handsFreeApps,
+            handsFreeShake = prefs.getBoolean("hfShake", d.handsFreeShake),
+            // v2: all supported apps on by default (earlier builds only had Instagram).
+            handsFreeApps = prefs.getStringSet("hfApps2", null)?.toSet() ?: d.handsFreeApps,
             hideInLandscape = prefs.getBoolean("hideLandscape", d.hideInLandscape),
             realVisualizer = prefs.getBoolean("realViz", d.realVisualizer),
             chargingPersistent = prefs.getBoolean("chargePersist", d.chargingPersistent),
@@ -164,7 +167,8 @@ class SettingsRepository(context: Context) {
             .putBoolean("hfVoice", c.handsFreeVoice)
             .putBoolean("hfMotion", c.handsFreeMotion)
             .putBoolean("hfWave", c.handsFreeWave)
-            .putStringSet("hfApps", c.handsFreeApps)
+            .putBoolean("hfShake", c.handsFreeShake)
+            .putStringSet("hfApps2", c.handsFreeApps)
             .putBoolean("hideLandscape", c.hideInLandscape)
             .putBoolean("realViz", c.realVisualizer)
             .putBoolean("chargePersist", c.chargingPersistent)

@@ -74,6 +74,7 @@ class HandsFreeController(private val service: AccessibilityService) {
         stopVoice()
         unmuteBeep()
         runCatching { sensors?.unregisterListener(motionListener) }
+        runCatching { sensors?.unregisterListener(shakeListener) }
         runCatching { sensors?.unregisterListener(proximityListener) }
         HandsFreeService.stop(service)
         app.handsFreeActive.value = false
@@ -92,6 +93,14 @@ class HandsFreeController(private val service: AccessibilityService) {
             if (gyro != null) {
                 sensors?.registerListener(motionListener, gyro, SensorManager.SENSOR_DELAY_GAME)
                 parts += "flick"
+            }
+        }
+        if (cfg.handsFreeShake) {
+            val acc = sensors?.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION)
+                ?: sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            if (acc != null) {
+                sensors?.registerListener(shakeListener, acc, SensorManager.SENSOR_DELAY_GAME)
+                parts += "shake"
             }
         }
         if (cfg.handsFreeWave) {
@@ -168,9 +177,45 @@ class HandsFreeController(private val service: AccessibilityService) {
             // Top edge tipping away from you is a negative rate.
             val wx = e.values[0]
             val now = SystemClock.elapsedRealtime()
-            if (now - flickArmedAt < 900) return
-            if (wx < -FLICK) { flickArmedAt = now; perform(HandsFreeCommand.NEXT, "wrist flick") }
-            else if (wx > FLICK) { flickArmedAt = now; perform(HandsFreeCommand.PREVIOUS, "wrist flick") }
+            if (now - flickArmedAt < 900 || now < shakeQuietUntil) return
+            val cmd = when {
+                wx < -FLICK -> HandsFreeCommand.NEXT
+                wx > FLICK -> HandsFreeCommand.PREVIOUS
+                else -> return
+            }
+            flickArmedAt = now
+            // Wait a moment: if this jolt is the start of a shake, the shake (like) wins.
+            main.removeCallbacks(pendingFlick)
+            pendingFlickCmd = cmd
+            main.postDelayed(pendingFlick, 220)
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+
+    private var pendingFlickCmd = HandsFreeCommand.NEXT
+    private val pendingFlick = Runnable { perform(pendingFlickCmd, "wrist flick") }
+
+    // Shake = two strong jolts within 0.7 s (gravity removed). Likes the reel you're watching.
+    private var shakeQuietUntil = 0L
+    private var lastPeak = 0L
+    private var peaks = 0
+    private val shakeListener = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) {
+            val (x, y, z) = Triple(e.values[0], e.values[1], e.values[2])
+            val g = kotlin.math.sqrt(x * x + y * y + z * z)
+            val lin = if (e.sensor.type == Sensor.TYPE_LINEAR_ACCELERATION) g else kotlin.math.abs(g - 9.81f)
+            if (lin < SHAKE) return
+            val now = SystemClock.elapsedRealtime()
+            main.removeCallbacks(pendingFlick) // it was a shake, not a flick
+            if (now - lastPeak < 120) return    // same jolt
+            peaks = if (now - lastPeak < 700) peaks + 1 else 1
+            lastPeak = now
+            if (peaks >= 2) {
+                peaks = 0
+                shakeQuietUntil = now + 1200
+                perform(HandsFreeCommand.LIKE, "shake")
+            }
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -332,6 +377,8 @@ class HandsFreeController(private val service: AccessibilityService) {
 
     companion object {
         private const val FLICK = 4.2f
+        /** m/s² without gravity (≈ 1.4 g); with a raw accelerometer gravity is included, so it still needs a real shake. */
+        private const val SHAKE = 14f
         private val BEEP_STREAMS = intArrayOf(AudioManager.STREAM_SYSTEM, AudioManager.STREAM_NOTIFICATION)
         private val IGNORED = setOf("com.android.systemui", "android", "com.samsung.android.app.cocktailbarservice")
 
@@ -341,6 +388,10 @@ class HandsFreeController(private val service: AccessibilityService) {
             "com.ss.android.ugc.trill" to "TikTok (Asia)",
             "com.google.android.youtube" to "YouTube (Shorts)",
             "com.facebook.katana" to "Facebook (Reels)",
+            "com.google.android.apps.youtube.music" to "YouTube Music (Samples)",
+            "com.snapchat.android" to "Snapchat (Spotlight)",
+            "com.pinterest" to "Pinterest",
+            "com.instagram.barcelona" to "Threads",
         )
 
         /** English + Slovak/Czech keywords. Matches the last word spoken so phrases still work. */

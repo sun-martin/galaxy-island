@@ -103,6 +103,28 @@ fun FeaturesScreen(onBack: () -> Unit) {
             }
         }
         footnote("Do Not Disturb and each app's notification importance are respected: silent notifications never pop up on the island.")
+        group("Messages only on the island") {
+            InfoText(
+                "Android doesn't allow one app to switch off another app's pop-up. The only workaround is deleting the notification right after it arrives, and then you'd lose it from your notification panel. Instead, switch off the pop-up for each app below. The message still appears on the island, plays its sound and stays in your notification panel."
+            )
+            val installed = MESSAGING_APPS.filter { (pkg, _) ->
+                runCatching { ctx.packageManager.getApplicationInfo(pkg, 0) }.isSuccess
+            }
+            if (installed.isEmpty()) InfoText("No supported messaging apps found.")
+            installed.forEach { (pkg, name) ->
+                RowDivider()
+                NavRow(name, "Notification categories → Messages → turn off \"Pop up\"", trailing = "Open") {
+                    runCatching {
+                        ctx.startActivity(
+                            android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, pkg)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }
+            }
+        }
+        footnote("On One UI: open the app, tap Notification categories (or the message category), and switch off \"Pop up\". Leave \"Show as pop-up\" off and \"Alert\" on. On the island, messages then show for the time set above (increase it if you like).")
         group("Music") {
             SwitchRow(
                 "Real audio visualizer",
@@ -135,6 +157,22 @@ fun FeaturesScreen(onBack: () -> Unit) {
         footnote("Long-press a notification on the island and choose \"Mute app\" to stop an app from appearing.")
     }
 }
+
+private val MESSAGING_APPS = listOf(
+    "com.whatsapp" to "WhatsApp",
+    "com.whatsapp.w4b" to "WhatsApp Business",
+    "com.facebook.orca" to "Messenger",
+    "com.instagram.android" to "Instagram",
+    "org.telegram.messenger" to "Telegram",
+    "org.thoughtcrime.securesms" to "Signal",
+    "com.viber.voip" to "Viber",
+    "com.snapchat.android" to "Snapchat",
+    "com.discord" to "Discord",
+    "com.samsung.android.messaging" to "Samsung Messages",
+    "com.google.android.apps.messaging" to "Google Messages",
+    "com.microsoft.teams" to "Teams",
+    "com.google.android.gm" to "Gmail",
+)
 
 // ------------------------------------------------------------------ appearance
 
