@@ -41,6 +41,8 @@ data class MediaActivity(
     override val packageName: String,
     override val contentIntent: PendingIntent?,
     val customActions: List<MediaCustomAction> = emptyList(),
+    /** Video app (YouTube, Netflix…): shown with a wide thumbnail and ±10 s controls. */
+    val isVideo: Boolean = false,
 ) : LiveActivity {
     override val key = KEY
     override val feature = Feature.MEDIA
@@ -96,6 +98,25 @@ data class TimerActivity(
         if (total <= 0) return null
         return (valueAt(nowWall).toFloat() / total).coerceIn(0f, 1f)
     }
+}
+
+/** Rides, deliveries, sports scores, Android 16 "Live Updates" and other ongoing statuses. */
+data class LiveUpdateActivity(
+    override val key: String,
+    val title: String,
+    val text: String,
+    /** Short status for the compact island, e.g. "4 min", "Arriving". */
+    val chip: String,
+    val progress: Float?,
+    val icon: android.graphics.Bitmap?,
+    val appIcon: android.graphics.Bitmap?,
+    val appLabel: String,
+    val actions: List<IslandAction>,
+    override val packageName: String,
+    override val contentIntent: PendingIntent?,
+) : LiveActivity {
+    override val feature = Feature.LIVE_UPDATES
+    override val priority = 75
 }
 
 data class NavigationActivity(

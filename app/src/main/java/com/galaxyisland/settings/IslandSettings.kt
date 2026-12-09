@@ -16,6 +16,7 @@ enum class Feature(val title: String, val description: String) {
     NAVIGATION("Navigation", "Google Maps, Waze and other turn-by-turn navigation"),
     RECORDING("Screen recording", "Shows while a screen recorder is running"),
     PROGRESS("Downloads & installs", "Download and app-installation progress"),
+    LIVE_UPDATES("Rides, deliveries & live updates", "Bolt, Uber, Wolt, Glovo, sports scores and Android 16 Live Updates"),
     DEVICES("Bluetooth & headphones", "Headphones or Bluetooth audio connected / disconnected"),
     VOLUME("Volume", "Media volume level when you press the volume keys"),
     WIFI("Wi-Fi", "Wi-Fi connected / disconnected"),
@@ -107,8 +108,8 @@ class SettingsRepository(context: Context) {
         val featureNames = prefs.getStringSet("features", null)
         return IslandConfig(
             enabled = prefs.getBoolean("enabled", d.enabled),
-            features = featureNames?.mapNotNull { n -> Feature.entries.firstOrNull { it.name == n } }?.toSet()
-                ?: d.features,
+            features = (featureNames?.mapNotNull { n -> Feature.entries.firstOrNull { it.name == n } }?.toSet()
+                ?: d.features) + (if (prefs.contains("featLive")) emptySet() else setOf(Feature.LIVE_UPDATES)),
             scale = prefs.getFloat("scale", d.scale),
             offsetYdp = prefs.getInt("offsetY", d.offsetYdp),
             offsetXdp = prefs.getInt("offsetX", d.offsetXdp),
@@ -152,6 +153,7 @@ class SettingsRepository(context: Context) {
         prefs.edit()
             .putBoolean("enabled", c.enabled)
             .putStringSet("features", c.features.map { it.name }.toSet())
+            .putBoolean("featLive", true)
             .putFloat("scale", c.scale)
             .putInt("offsetY", c.offsetYdp)
             .putInt("offsetX", c.offsetXdp)

@@ -42,6 +42,13 @@ import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BluetoothDisabled
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.OpenInFull
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.CallEnd
+import androidx.compose.material.icons.rounded.Dialpad
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Headphones
@@ -229,6 +236,12 @@ private fun Compact(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent:
         is ProgressActivity -> SideFrame(dims,
             { AppIcon(a.appIcon, glyph, Icons.Rounded.Download, c) },
             { if (a.progress != null) Ring(a.progress, accent, c.track, glyph) else Glyph(Icons.Rounded.Download, accent, glyph) })
+        is com.galaxyisland.model.LiveUpdateActivity -> SideFrame(dims,
+            { AppIcon(a.icon ?: a.appIcon, glyph, Icons.Rounded.Notifications, c) },
+            {
+                if (a.chip.isNotEmpty()) T(a.chip, accent, 13.sp, FontWeight.SemiBold, tnum = true)
+                else if (a.progress != null) Ring(a.progress, accent, c.track, glyph)
+            })
         is RecordingActivity -> SideFrame(dims,
             { RecDot(glyph * 0.55f) },
             {
@@ -254,6 +267,7 @@ fun BubbleContent(a: LiveActivity, c: IslandColors, accent: Color, size: Dp) {
         is ChargingActivity -> Glyph(Icons.Rounded.Bolt, ChargeGreen, g)
         is ProgressActivity -> if (a.progress != null) Ring(a.progress, accent, c.track, g) else Glyph(Icons.Rounded.Download, accent, g)
         is RecordingActivity -> RecDot(g * 0.55f)
+        is com.galaxyisland.model.LiveUpdateActivity -> AppIcon(a.appIcon ?: a.icon, g, Icons.Rounded.Notifications, c)
         else -> Glyph(Icons.Rounded.Notifications, accent, g)
     }
 }
@@ -310,6 +324,24 @@ private fun Expanded(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent
             Spacer(Modifier.height(10.dp))
             LinearBar(a.progress, accent, c.track, Modifier.fillMaxWidth().height(5.dp))
         }
+        is com.galaxyisland.model.LiveUpdateActivity -> ExpandedFrame(dims, c, a.appLabel, a.chip, accent) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AppIcon(a.icon ?: a.appIcon, 42.dp, Icons.Rounded.Notifications, c)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    T(a.title, c.fg, 16.sp, FontWeight.SemiBold)
+                    if (a.text.isNotEmpty()) T(a.text, c.dim, 13.sp, lines = 2)
+                }
+            }
+            if (a.progress != null) {
+                Spacer(Modifier.height(10.dp))
+                LinearBar(a.progress, accent, c.track, Modifier.fillMaxWidth().height(6.dp))
+            }
+            if (a.actions.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                ActionRow(a, a.actions, c, cb)
+            }
+        }
         is RecordingActivity -> ExpandedFrame(dims, c, "Recording", "") {
             val now = rememberWallClock(500)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -351,7 +383,7 @@ private fun MediaExpanded(a: MediaActivity, dims: IslandDims, c: IslandColors, a
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.shadow(10.dp, RoundedCornerShape(16.dp), spotColor = accent, ambientColor = accent)) {
-                    Art(a.art, 66.dp, 16.dp, c)
+                    if (a.isVideo) VideoThumb(a.art, c) else Art(a.art, 66.dp, 16.dp, c)
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
@@ -392,7 +424,9 @@ private fun MediaExpanded(a: MediaActivity, dims: IslandDims, c: IslandColors, a
             ) {
                 val left = a.customActions.getOrNull(0)
                 val right = a.customActions.getOrNull(1)
-                CustomActionButton(left, c) { left?.let { cb.mediaCustom(it.action); cb.haptic(HapticKind.TICK) } }
+                if (a.isVideo && left == null) {
+                    RoundButton(Icons.Rounded.Replay10, c.fg, 40.dp, 26.dp) { cb.mediaSkipBy(-10_000); cb.haptic(HapticKind.TICK) }
+                } else CustomActionButton(left, c) { left?.let { cb.mediaCustom(it.action); cb.haptic(HapticKind.TICK) } }
                 RoundButton(Icons.Rounded.SkipPrevious, c.fg, 48.dp, 34.dp, enabled = a.canSkipPrevious) {
                     cb.mediaPrevious(); cb.haptic(HapticKind.TICK)
                 }
@@ -414,8 +448,25 @@ private fun MediaExpanded(a: MediaActivity, dims: IslandDims, c: IslandColors, a
                 RoundButton(Icons.Rounded.SkipNext, c.fg, 48.dp, 34.dp, enabled = a.canSkipNext) {
                     cb.mediaNext(); cb.haptic(HapticKind.TICK)
                 }
-                CustomActionButton(right, c) { right?.let { cb.mediaCustom(it.action); cb.haptic(HapticKind.TICK) } }
+                if (a.isVideo && right == null) {
+                    RoundButton(Icons.Rounded.Forward10, c.fg, 40.dp, 26.dp) { cb.mediaSkipBy(10_000); cb.haptic(HapticKind.TICK) }
+                } else CustomActionButton(right, c) { right?.let { cb.mediaCustom(it.action); cb.haptic(HapticKind.TICK) } }
             }
+        }
+    }
+}
+
+/** 16:9 video frame for YouTube & co. (the session's thumbnail; tapping reopens the video). */
+@Composable
+private fun VideoThumb(bitmap: Bitmap?, c: IslandColors) {
+    val img = remember(bitmap) { bitmap?.asImageBitmap() }
+    Box(
+        Modifier.size(width = 112.dp, height = 63.dp).clip(RoundedCornerShape(12.dp)).background(c.track),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (img != null) Image(img, null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+        Box(Modifier.size(26.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.OpenInFull, "Open video", tint = Color.White, modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -471,10 +522,57 @@ private fun CallExpanded(a: CallActivity, dims: IslandDims, c: IslandColors, cb:
                 if (a.startedAtWall != null) CallTime(a, CallGreen, 13) else T(a.status, c.dim, 13.sp)
             }
         }
-        if (a.actions.isNotEmpty()) {
-            Spacer(Modifier.height(12.dp))
-            ActionRow(a, a.actions, c, cb)
+        if (a.isIncoming) {
+            if (a.actions.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                ActionRow(a, a.actions, c, cb)
+            }
+        } else {
+            Spacer(Modifier.height(14.dp))
+            CallControls(a, c, cb)
         }
+    }
+}
+
+/** Ongoing call: mute, speaker, keypad, end — like the in-call screen. */
+@Composable
+private fun CallControls(a: CallActivity, c: IslandColors, cb: IslandCallbacks) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val audio by produceState(Pair(false, false)) {
+        while (true) {
+            value = com.galaxyisland.util.CallAudio.isMuted(ctx) to com.galaxyisland.util.CallAudio.isSpeaker(ctx)
+            delay(600)
+        }
+    }
+    val end = a.actions.firstOrNull { act -> com.galaxyisland.overlay.END_WORDS.any { it in act.label.lowercase() } }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        CallKey(if (audio.first) Icons.Rounded.MicOff else Icons.Rounded.Mic, "Mute", audio.first, c) {
+            cb.callMute(a); cb.haptic(HapticKind.CLICK)
+        }
+        CallKey(Icons.AutoMirrored.Rounded.VolumeUp, "Speaker", audio.second, c) {
+            cb.callSpeaker(a); cb.haptic(HapticKind.CLICK)
+        }
+        CallKey(Icons.Rounded.Dialpad, "Keypad", false, c) { cb.open(a) }
+        CallKey(Icons.Rounded.CallEnd, "End", false, c, danger = true) {
+            if (end != null) cb.action(a, end) else cb.open(a)
+            cb.haptic(HapticKind.HEAVY)
+        }
+    }
+}
+
+@Composable
+private fun CallKey(icon: ImageVector, label: String, on: Boolean, c: IslandColors, danger: Boolean = false, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(48.dp).clip(CircleShape)
+                .background(when { danger -> RecRed; on -> c.fg; else -> c.track })
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, label, tint = when { danger -> Color.White; on -> c.bg; else -> c.fg }, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.height(4.dp))
+        T(label, c.dim, 11.sp)
     }
 }
 

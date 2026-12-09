@@ -5,11 +5,20 @@ import com.galaxyisland.IslandApp
 import com.galaxyisland.model.IslandAction
 import com.galaxyisland.model.LiveActivity
 import com.galaxyisland.model.NotificationAlert
+import com.galaxyisland.model.CallActivity
+import com.galaxyisland.model.StatusAlert
+import com.galaxyisland.model.StatusKind
+import com.galaxyisland.settings.Feature
+import com.galaxyisland.util.CallAudio
 import com.galaxyisland.util.Haptics
 import com.galaxyisland.util.launchApp
 import com.galaxyisland.util.sendSafely
 
 enum class HapticKind { TICK, CLICK, HEAVY }
+
+val MUTE_WORDS = listOf("mute", "unmute", "stlm", "mikrof", "ztlum", "stumm")
+val SPEAKER_WORDS = listOf("speaker", "reproduk", "hlasit", "lautsprecher")
+val END_WORDS = listOf("end", "hang", "ukonč", "ukonc", "zložiť", "zavesiť", "auflegen", "decline", "odmiet")
 
 /** Everything the island UI can do. Real implementation below; the settings preview uses a no-op. */
 interface IslandCallbacks {
@@ -20,6 +29,9 @@ interface IslandCallbacks {
     fun mediaPrevious()
     fun mediaSeek(ms: Long)
     fun mediaCustom(action: String)
+    fun mediaSkipBy(ms: Long)
+    fun callMute(call: CallActivity)
+    fun callSpeaker(call: CallActivity)
     fun timerToggle()
     fun timerAdd(ms: Long)
     fun timerCancel()
@@ -37,6 +49,9 @@ object NoopCallbacks : IslandCallbacks {
     override fun mediaPrevious() {}
     override fun mediaSeek(ms: Long) {}
     override fun mediaCustom(action: String) {}
+    override fun mediaSkipBy(ms: Long) {}
+    override fun callMute(call: CallActivity) {}
+    override fun callSpeaker(call: CallActivity) {}
     override fun timerToggle() {}
     override fun timerAdd(ms: Long) {}
     override fun timerCancel() {}
@@ -72,7 +87,26 @@ class IslandActions(private val context: Context) : IslandCallbacks {
     override fun mediaPrevious() { app.mediaTracker?.previous() }
     override fun mediaSeek(ms: Long) { app.mediaTracker?.seekTo(ms) }
     override fun mediaCustom(action: String) { app.mediaTracker?.custom(action) }
+    override fun mediaSkipBy(ms: Long) { app.mediaTracker?.skipBy(ms) }
 
+    /** Prefer the phone app's own button; otherwise use Android's mute and report if it was refused. */
+    override fun callMute(call: CallActivity) {
+        val own = call.actions.firstOrNull { a -> MUTE_WORDS.any { it in a.label.lowercase() } }
+        if (own?.intent != null) { own.intent.sendSafely(context); return }
+        val target = !CallAudio.isMuted(context)
+        if (!CallAudio.setMuted(context, target)) info("Can't mute from here", "Your phone app keeps control of the microphone")
+    }
+
+    override fun callSpeaker(call: CallActivity) {
+        val own = call.actions.firstOrNull { a -> SPEAKER_WORDS.any { it in a.label.lowercase() } }
+        if (own?.intent != null) { own.intent.sendSafely(context); return }
+        val target = !CallAudio.isSpeaker(context)
+        if (!CallAudio.setSpeaker(context, target)) info("Can't switch speaker from here", "Open the call to change audio")
+    }
+
+    private fun info(title: String, sub: String) {
+        app.hub.flash(StatusAlert(StatusKind.INFO, title, sub, feature = Feature.CALLS, key = "status:callinfo"), 2500)
+    }
     override fun timerToggle() = app.timer.toggle()
     override fun timerAdd(ms: Long) = app.timer.addMillis(ms)
     override fun timerCancel() = app.timer.cancel()

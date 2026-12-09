@@ -14,6 +14,7 @@ import android.service.notification.StatusBarNotification
 import com.galaxyisland.model.CallActivity
 import com.galaxyisland.model.IslandAction
 import com.galaxyisland.model.LiveActivity
+import com.galaxyisland.model.LiveUpdateActivity
 import com.galaxyisland.model.NavigationActivity
 import com.galaxyisland.model.NotificationAlert
 import com.galaxyisland.model.ProgressActivity
@@ -104,7 +105,24 @@ class NotificationParser(
             )
         }
 
-        // 5. Progress: downloads, app installs, uploads
+        // 5. Rides, deliveries and Android 16 Live Updates (promoted ongoing notifications)
+        val promoted = extras.getBoolean(EXTRA_REQUEST_PROMOTED) || (n.flags and FLAG_PROMOTED_ONGOING) != 0
+        if (ongoing && (promoted || pkg in LIVE_APPS)) {
+            val maxP = extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
+            val p = extras.getInt(Notification.EXTRA_PROGRESS, 0)
+            val chip = extras.getCharSequence(EXTRA_SHORT_CRITICAL_TEXT)?.toString()
+                ?: subText.ifEmpty { if (maxP > 0) "${p * 100 / maxP}%" else "" }
+            return Parsed.Ongoing(
+                LiveUpdateActivity(
+                    key = sbn.key, title = title.ifEmpty { appLabel }, text = text, chip = chip,
+                    progress = if (maxP > 0) (p.toFloat() / maxP).coerceIn(0f, 1f) else null,
+                    icon = n.getLargeIcon()?.loadBitmap(context, 128), appIcon = appInfo.icon(pkg),
+                    appLabel = appLabel, actions = actionsOf(n), packageName = pkg, contentIntent = n.contentIntent,
+                )
+            )
+        }
+
+        // 6. Progress: downloads, app installs, uploads
         val max = extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
         val indeterminate = extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)
         if (ongoing && (max > 0 || indeterminate)) {
@@ -161,7 +179,7 @@ class NotificationParser(
             startedAtWall = if (incoming) null else started,
             avatar = avatar,
             appLabel = appLabel,
-            actions = actionsOf(n),
+            actions = actionsOf(n, 5),
             packageName = sbn.packageName,
             contentIntent = n.contentIntent ?: n.fullScreenIntent,
         )
@@ -219,8 +237,8 @@ class NotificationParser(
         )
     }
 
-    private fun actionsOf(n: Notification): List<IslandAction> =
-        n.actions.orEmpty().take(3).mapNotNull { a ->
+    private fun actionsOf(n: Notification, max: Int = 3): List<IslandAction> =
+        n.actions.orEmpty().take(max).mapNotNull { a ->
             val label = a.title?.toString()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
             IslandAction(label, a.actionIntent, needsTextInput = !a.remoteInputs.isNullOrEmpty())
         }
@@ -231,6 +249,15 @@ class NotificationParser(
 
     companion object {
         private const val CATEGORY_NAVIGATION = "navigation"
+        // Android 16 Live Updates (constants spelled out so older SDKs compile).
+        private const val EXTRA_REQUEST_PROMOTED = "android.requestPromotedOngoing"
+        private const val EXTRA_SHORT_CRITICAL_TEXT = "android.shortCriticalText"
+        private const val FLAG_PROMOTED_ONGOING = 0x00040000
+        val LIVE_APPS = setOf(
+            "ee.mtakso.client", "com.ubercab", "com.ubercab.eats", "com.wolt.android", "com.glovo",
+            "com.global.foodpanda.android", "com.deliveroo.orderapp", "com.lyft.android", "com.bolt.food",
+            "sk.foodora", "com.google.android.apps.fitness", "com.strava", "com.flightradar24free",
+        )
         val NAV_PACKAGES = setOf(
             "com.google.android.apps.maps",
             "com.waze",

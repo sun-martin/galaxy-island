@@ -150,6 +150,7 @@ class MediaTracker(
             packageName = c.packageName,
             contentIntent = c.sessionActivity,
             customActions = customActionsOf(c, st),
+            isVideo = c.packageName in VIDEO_APPS,
         )
     }
 
@@ -168,6 +169,16 @@ class MediaTracker(
         }
     }
 
+    fun skipBy(ms: Long) {
+        val c = active ?: return
+        val st = c.playbackState ?: return
+        val now = SystemClock.elapsedRealtime()
+        val pos = st.position + if (st.state == PlaybackState.STATE_PLAYING) ((now - st.lastPositionUpdateTime) * st.playbackSpeed).toLong() else 0L
+        val dur = c.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+        val target = (pos + ms).coerceAtLeast(0).let { if (dur > 0) it.coerceAtMost(dur) else it }
+        c.transportControls.seekTo(target)
+    }
+
     fun custom(action: String) {
         active?.transportControls?.sendCustomAction(action, null)
     }
@@ -183,5 +194,12 @@ class MediaTracker(
 
     companion object {
         const val PAUSE_LINGER_MS = 45_000L
+        val VIDEO_APPS = setOf(
+            "com.google.android.youtube", "com.google.android.apps.youtube.kids", "app.revanced.android.youtube",
+            "com.netflix.mediaclient", "tv.twitch.android.app", "com.amazon.avod.thirdpartyclient",
+            "com.disney.disneyplus", "com.wbd.stream", "com.hbo.hbonow", "com.samsung.android.video",
+            "org.videolan.vlc", "com.mxtech.videoplayer.ad", "com.google.android.apps.youtube.creator",
+            "com.sec.android.app.sbrowser", "com.android.chrome", "org.mozilla.firefox", "com.vimeo.android.videoapp",
+        )
     }
 }
