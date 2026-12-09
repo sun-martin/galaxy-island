@@ -128,7 +128,9 @@ class IslandNotificationListener : NotificationListenerService() {
             NotificationListenerService.Ranking().takeIf { map.getRanking(sbn.key, it) }
         }
         val freshUpdate = isNewPost && isNewContent(sbn)
-        when (val r = p.parse(sbn, ranking, app.settings.current, freshUpdate)) {
+        val r = p.parse(sbn, ranking, app.settings.current, freshUpdate)
+        if (isNewPost) log(sbn, ranking, r, p.lastReason)
+        when (r) {
             is Parsed.Ongoing -> app.hub.upsert(r.activity)
             is Parsed.Alert -> {
                 // A notification that stopped being ongoing (e.g. a finished download) must not linger.
@@ -140,6 +142,44 @@ class IslandNotificationListener : NotificationListenerService() {
                 app.hub.remove("call:" + sbn.key)
             }
         }
+    }
+
+    private fun log(sbn: StatusBarNotification, ranking: NotificationListenerService.Ranking?, r: Parsed, reason: String) {
+        val n = sbn.notification ?: return
+        val e = n.extras
+        val cfg = app.settings.current
+        val title = e?.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString().orEmpty().take(60)
+        val flags = buildList {
+            n.category?.let { add("category=$it") }
+            e?.getString(android.app.Notification.EXTRA_TEMPLATE)?.substringAfterLast('$')?.let { add(it) }
+            if (sbn.isOngoing) add("ongoing")
+            if (n.fullScreenIntent != null) add("full-screen")
+            ranking?.let { add("importance=${it.importance}") }
+            n.channelId?.let { add("channel=$it") }
+            val acts = n.actions.orEmpty().mapNotNull { it.title?.toString() }
+            if (acts.isNotEmpty()) add("buttons: " + acts.joinToString(", "))
+        }.joinToString(" · ")
+        val (result, shown) = when (r) {
+            is Parsed.Ongoing -> {
+                val kind = r.activity::class.simpleName?.removeSuffix("Activity") ?: "Live activity"
+                when {
+                    !cfg.enabled -> "Island is switched off" to false
+                    !cfg.has(r.activity.feature) -> "$kind — but \"${r.activity.feature.title}\" is turned off" to false
+                    else -> "Shown as $kind" to true
+                }
+            }
+            is Parsed.Alert -> when {
+                !cfg.enabled -> "Island is switched off" to false
+                !cfg.has(r.alert.feature) -> "Message — but Notifications are turned off" to false
+                else -> "Shown as message" to true
+            }
+            Parsed.Ignore -> "Not shown: $reason" to false
+        }
+        com.galaxyisland.core.NotificationLog.add(
+            com.galaxyisland.core.LogEntry(
+                System.currentTimeMillis(), app.appInfo.label(sbn.packageName), sbn.packageName, title, flags, result, shown,
+            )
+        )
     }
 
     /** Apps re-post the same notification constantly; only alert when its text actually changed. */

@@ -42,15 +42,22 @@ class NotificationParser(
 ) {
     private val keyguard = context.getSystemService(KeyguardManager::class.java)
 
+    /** Why the last notification was ignored (shown in the notification log). */
+    var lastReason = ""
+        private set
+
+    private fun ignore(reason: String): Parsed { lastReason = reason; return Parsed.Ignore }
+
     fun parse(
         sbn: StatusBarNotification,
         ranking: NotificationListenerService.Ranking?,
         config: IslandConfig,
         isNewPost: Boolean,
     ): Parsed {
-        val n = sbn.notification ?: return Parsed.Ignore
+        lastReason = ""
+        val n = sbn.notification ?: return ignore("empty notification")
         val pkg = sbn.packageName
-        if (pkg == context.packageName) return Parsed.Ignore
+        if (pkg == context.packageName) return ignore("Galaxy Island itself")
         val extras = n.extras ?: Bundle()
         val template = extras.getString(Notification.EXTRA_TEMPLATE) ?: ""
         val ongoing = sbn.isOngoing || (n.flags and Notification.FLAG_FOREGROUND_SERVICE) != 0
@@ -60,7 +67,7 @@ class NotificationParser(
         val appLabel = appInfo.label(pkg)
 
         // Media notifications are handled by MediaTracker through the session itself.
-        if (template.endsWith("MediaStyle") || n.category == Notification.CATEGORY_TRANSPORT) return Parsed.Ignore
+        if (template.endsWith("MediaStyle") || n.category == Notification.CATEGORY_TRANSPORT) return ignore("media (shown via music player)")
 
         // 1. Calls (phone app, WhatsApp, Telegram, Messenger, Signal… all use CallStyle or CATEGORY_CALL),
         //    plus voice/meeting apps that use a plain ongoing notification (Discord, Teams, Zoom, Meet, Slack…)
@@ -70,8 +77,14 @@ class NotificationParser(
             )
         val missed = n.category == CATEGORY_MISSED_CALL ||
             MISSED_WORDS.any { it in title.lowercase() || it in text.lowercase() }
-        val liveCall = ongoing || n.fullScreenIntent != null
-        if (!missed && liveCall && (n.category == Notification.CATEGORY_CALL || template.endsWith("CallStyle") || voiceLike)) {
+        val actionLabels = n.actions.orEmpty().mapNotNull { it.title?.toString()?.lowercase() }
+        val hasAnswer = actionLabels.any { l -> ANSWER_WORDS.any { it in l } }
+        val ringing = hasAnswer || RING_HINTS.any { it in channelLc }
+        // A live call: in progress, ringing full-screen, or offering an Answer button.
+        val liveCall = ongoing || n.fullScreenIntent != null || ringing || template.endsWith("CallStyle")
+        if (!missed && liveCall && (n.category == Notification.CATEGORY_CALL || template.endsWith("CallStyle") || voiceLike ||
+                (ringing && pkg in VOIP_APPS) || (ringing && pkg in com.galaxyisland.overlay.PHONE_APPS))
+        ) {
             return Parsed.Ongoing(parseCall(sbn, n, extras, title, text, appLabel))
         }
 
@@ -162,14 +175,15 @@ class NotificationParser(
         }
 
         // 6. Everything else may become a transient alert
-        if (!isNewPost || ongoing) return Parsed.Ignore
-        if ((n.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return Parsed.Ignore
-        if (pkg in config.excludedApps) return Parsed.Ignore
+        if (ongoing) return ignore("ongoing, not a recognised live activity")
+        if (!isNewPost) return ignore("update without new text")
+        if ((n.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return ignore("group summary")
+        if (pkg in config.excludedApps) return ignore("app muted on the island")
         if (ranking != null) {
-            if (ranking.importance < NotificationManager.IMPORTANCE_DEFAULT) return Parsed.Ignore
-            if (!ranking.matchesInterruptionFilter()) return Parsed.Ignore // respects Do Not Disturb
+            if (ranking.importance < NotificationManager.IMPORTANCE_DEFAULT) return ignore("silent / low importance")
+            if (!ranking.matchesInterruptionFilter()) return ignore("blocked by Do Not Disturb")
         }
-        if (title.isEmpty() && text.isEmpty()) return Parsed.Ignore
+        if (title.isEmpty() && text.isEmpty()) return ignore("no text")
         return Parsed.Alert(parseAlert(sbn, n, extras, title, text, appLabel, config))
     }
 
@@ -179,14 +193,15 @@ class NotificationParser(
     ): CallActivity {
         var caller = title
         var avatar: Bitmap? = null
-        var incoming = n.fullScreenIntent != null && !extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER)
+        val answerOffered = n.actions.orEmpty().any { a -> ANSWER_WORDS.any { it in a.title?.toString()?.lowercase().orEmpty() } }
+        var incoming = answerOffered || (n.fullScreenIntent != null && !extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
         if (Build.VERSION.SDK_INT >= 31) {
             val person = parcelable<Person>(extras, Notification.EXTRA_CALL_PERSON)
             person?.name?.toString()?.takeIf { it.isNotBlank() }?.let { caller = it }
             avatar = person?.icon?.loadBitmap(context, 128)
             val type = extras.getInt(Notification.EXTRA_CALL_TYPE, 0)
             if (type != 0) incoming = type == Notification.CallStyle.CALL_TYPE_INCOMING ||
-                type == Notification.CallStyle.CALL_TYPE_SCREENING
+                type == Notification.CallStyle.CALL_TYPE_SCREENING || answerOffered
         }
         if (avatar == null) avatar = n.getLargeIcon()?.loadBitmap(context, 128)
         val started = if (extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && n.`when` > 0) n.`when` else null
@@ -269,6 +284,8 @@ class NotificationParser(
     companion object {
         private const val CATEGORY_NAVIGATION = "navigation"
         private const val CATEGORY_MISSED_CALL = "missed_call"
+        private val ANSWER_WORDS = listOf("answer", "accept", "prijať", "prijat", "zdvihn", "přijmout", "annehmen", "join", "pripojiť")
+        private val RING_HINTS = listOf("incoming", "ring", "prichádz", "call_invite", "calls_high")
         private val MISSED_WORDS = listOf("missed", "zmeškan", "nepřijat", "neprijat", "verpasst", "nieodebran")
         // Android 16 Live Updates (constants spelled out so older SDKs compile).
         private const val EXTRA_REQUEST_PROMOTED = "android.requestPromotedOngoing"

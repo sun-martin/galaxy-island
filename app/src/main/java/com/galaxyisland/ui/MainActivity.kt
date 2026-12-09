@@ -63,7 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.galaxyisland.IslandApp
 
-enum class Screen { HOME, FEATURES, APPEARANCE, ANIMATION, TIMER, HANDSFREE, PERMISSIONS, BATTERY, ABOUT }
+enum class Screen { HOME, FEATURES, APPEARANCE, ANIMATION, TIMER, HANDSFREE, PERMISSIONS, BATTERY, ABOUT, LOG }
 
 /** Changes every time the activity resumes, so permission states are re-read. */
 val LocalResumeTick = compositionLocalOf { 0 }
@@ -142,6 +142,7 @@ private fun AppRoot(requested: Screen?, consumed: () -> Unit) {
             Screen.BATTERY -> BatteryScreen(back)
             Screen.ABOUT -> AboutScreen(back)
             Screen.HANDSFREE -> HandsFreeScreen(back)
+            Screen.LOG -> LogScreen(back)
         }
     }
 }
@@ -237,6 +238,8 @@ private fun HomeScreen(go: (Screen) -> Unit) {
             RowDivider()
             NavRow("Battery optimisation", if (perms.batteryUnrestricted) "Unrestricted" else "Recommended for Samsung",
                 Icons.Rounded.BatteryChargingFull, Color(0xFF34C759)) { go(Screen.BATTERY) }
+            RowDivider()
+            NavRow("Notification log", "Something didn't show? See why", Icons.Rounded.Info, Color(0xFFFF9F0A)) { go(Screen.LOG) }
             RowDivider()
             NavRow("About", "Version, limitations and privacy", Icons.Rounded.Info, Color(0xFF8E8E93)) { go(Screen.ABOUT) }
         }
