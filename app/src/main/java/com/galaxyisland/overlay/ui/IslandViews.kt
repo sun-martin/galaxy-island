@@ -145,22 +145,33 @@ fun IslandContent(
     }
 }
 
+/** Icon size in the compact pill (~iPhone proportions). */
+fun glyphSize(dims: IslandDims): Dp = dims.compactH * 0.64f
+
+/** Gap between content and the pill's side edge = gap to its top/bottom edge. */
+fun earInset(dims: IslandDims): Dp = (dims.compactH - glyphSize(dims)) / 2
+
 @Composable
 private fun SideFrame(
     dims: IslandDims,
     leading: @Composable RowScope.() -> Unit,
     trailing: @Composable RowScope.() -> Unit,
 ) {
-    val sideMax = 112.dp
-    Box(Modifier.fillMaxSize()) {
+    // Equal ears either side of the lens; content sits as far from the side edge as from the
+    // top and bottom, which is what makes the iPhone island look "concentric".
+    val inset = earInset(dims)
+    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.align(Alignment.CenterStart).padding(start = (dims.compactH * 0.22f).coerceAtLeast(7.dp)).widthIn(max = sideMax),
+            Modifier.weight(1f).padding(start = inset, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Start,
             content = leading,
         )
+        Spacer(Modifier.width(dims.cameraW + HoleGap * 2))
         Row(
-            Modifier.align(Alignment.CenterEnd).padding(end = (dims.compactH * 0.34f).coerceAtLeast(10.dp)).widthIn(max = sideMax),
+            Modifier.weight(1f).padding(end = inset, start = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End,
             content = trailing,
         )
     }
@@ -185,11 +196,11 @@ private fun T(
 
 @Composable
 private fun Compact(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent: Color, bands: FloatArray?) {
-    val glyph = dims.compactH - 12.dp
+    val glyph = glyphSize(dims)
     when (a) {
         is MediaActivity -> SideFrame(dims,
-            { Art(a.art, glyph, 7.dp, c) },
-            { Bars(a.isPlaying, accent, bands, Modifier.size(width = 24.dp, height = glyph * 0.8f)) })
+            { Art(a.art, glyph, glyph * 0.3f, c) },
+            { Bars(a.isPlaying, accent, bands, Modifier.size(width = glyph, height = glyph * 0.72f)) })
         is CallActivity -> SideFrame(dims,
             { Glyph(Icons.Rounded.Call, CallGreen, glyph) },
             { CallTime(a, CallGreen, 13) })
@@ -443,7 +454,7 @@ private fun Alert(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent: C
         }
         is ChargingActivity -> SideFrame(dims,
             {
-                Glyph(Icons.Rounded.Bolt, ChargeGreen, dims.compactH - 14.dp)
+                Glyph(Icons.Rounded.Bolt, ChargeGreen, glyphSize(dims) * 0.85f)
                 Spacer(Modifier.width(6.dp))
                 T(if (a.isFull) "Charged" else "Charging", c.fg, 13.sp, FontWeight.SemiBold)
             },
@@ -456,7 +467,7 @@ private fun Alert(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent: C
             val color = statusColor(a)
             SideFrame(dims,
                 {
-                    Glyph(statusIcon(a), color, dims.compactH - 14.dp)
+                    Glyph(statusIcon(a), color, glyphSize(dims) * 0.85f)
                     Spacer(Modifier.width(6.dp))
                     T(a.title, c.fg, 13.sp, FontWeight.SemiBold)
                 },
