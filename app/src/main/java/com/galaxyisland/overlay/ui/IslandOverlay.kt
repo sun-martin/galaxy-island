@@ -458,13 +458,14 @@ private fun backgroundBrush(config: IslandConfig, c: IslandColors): Brush =
     else Brush.verticalGradient(listOf(c.bg, c.bg))
 
 fun accentFor(a: LiveActivity?, fallback: Color): Color = when (a) {
-    is MediaActivity -> a.accentArgb?.let { Color(it) } ?: fallback
-    is CallActivity -> CallGreen
+    is MediaActivity -> a.accentArgb?.let { Color(it) } ?: AppThemes.of(a.packageName)?.accent ?: fallback
+    is CallActivity -> AppThemes.of(a.packageName)?.accent ?: CallGreen
     is TimerActivity -> TimerOrange
     is ChargingActivity -> ChargeGreen
     is RecordingActivity -> RecRed
-    is NavigationActivity -> NavBlue
-    is NotificationAlert -> a.accentArgb?.let { Color(it) } ?: fallback
+    is NavigationActivity -> AppThemes.of(a.packageName)?.accent ?: NavBlue
+    is com.galaxyisland.model.LiveUpdateActivity -> AppThemes.of(a.packageName)?.accent ?: fallback
+    is NotificationAlert -> AppThemes.of(a.packageName)?.accent ?: a.accentArgb?.let { Color(it) } ?: fallback
     is StatusAlert -> statusColor(a)
     else -> fallback
 }

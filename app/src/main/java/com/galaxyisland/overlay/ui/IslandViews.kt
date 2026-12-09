@@ -148,12 +148,17 @@ fun IslandContent(
     bands: FloatArray?,
     cb: IslandCallbacks,
 ) {
-    when (mode) {
-        Mode.HIDDEN, Mode.IDLE -> Unit
-        Mode.COMPACT -> Compact(a, dims, c, accent, bands)
-        Mode.EXPANDED -> Expanded(a, dims, c, accent, bands, cb)
-        Mode.ALERT -> Alert(a, dims, c, accent)
-        Mode.ALERT_EXPANDED -> if (a is NotificationAlert) NotificationExpanded(a, dims, c, accent, cb)
+    val theme = AppThemes.of(a?.packageName)
+    val washed = theme != null && a !is MediaActivity &&
+        (mode == Mode.EXPANDED || mode == Mode.ALERT_EXPANDED || (mode == Mode.ALERT && a is NotificationAlert))
+    Box(Modifier.fillMaxSize().then(if (washed) Modifier.appWash(theme!!) else Modifier)) {
+        when (mode) {
+            Mode.HIDDEN, Mode.IDLE -> Unit
+            Mode.COMPACT -> Compact(a, dims, c, accent, bands)
+            Mode.EXPANDED -> Expanded(a, dims, c, accent, bands, cb)
+            Mode.ALERT -> Alert(a, dims, c, accent)
+            Mode.ALERT_EXPANDED -> if (a is NotificationAlert) NotificationExpanded(a, dims, c, accent, cb)
+        }
     }
 }
 
@@ -214,8 +219,8 @@ private fun Compact(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent:
             { Art(a.art, glyph, glyph * 0.3f, c) },
             { Bars(a.isPlaying, accent, bands, Modifier.size(width = glyph, height = glyph * 0.72f)) })
         is CallActivity -> SideFrame(dims,
-            { Glyph(Icons.Rounded.Call, CallGreen, glyph) },
-            { CallTime(a, CallGreen, 13) })
+            { Glyph(Icons.Rounded.Call, accent, glyph) },
+            { CallTime(a, accent, 13) })
         is TimerActivity -> SideFrame(dims,
             {
                 val now = rememberWallClock(250)
@@ -440,13 +445,13 @@ private fun MediaExpanded(a: MediaActivity, dims: IslandDims, c: IslandColors, a
                         .size(60.dp)
                         .shadow(12.dp, CircleShape, spotColor = accent, ambientColor = accent)
                         .clip(CircleShape)
-                        .background(c.fg)
+                        .background(AppThemes.of(a.packageName)?.accent ?: c.fg)
                         .clickable { cb.mediaPlayPause(); cb.haptic(HapticKind.CLICK) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         if (a.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play or pause",
-                        tint = c.bg, modifier = Modifier.size(34.dp),
+                        tint = AppThemes.of(a.packageName)?.onAccent ?: c.bg, modifier = Modifier.size(34.dp),
                     )
                 }
                 RoundButton(Icons.Rounded.SkipNext, c.fg, 48.dp, 34.dp, enabled = a.canSkipNext) {
@@ -517,13 +522,14 @@ private fun SeekBar(fraction: Float?, c: IslandColors, accent: Color, modifier: 
 
 @Composable
 private fun CallExpanded(a: CallActivity, dims: IslandDims, c: IslandColors, cb: IslandCallbacks) {
-    ExpandedFrame(dims, c, a.appLabel, if (a.isIncoming) "Incoming" else "", CallGreen) {
+    val tint = AppThemes.of(a.packageName)?.accent ?: CallGreen
+    ExpandedFrame(dims, c, a.appLabel, if (a.isIncoming) "Incoming" else "", tint) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(a.avatar, a.caller, 46.dp, CallGreen)
+            Avatar(a.avatar, a.caller, 46.dp, tint)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 T(a.caller, c.fg, 17.sp, FontWeight.SemiBold)
-                if (a.startedAtWall != null) CallTime(a, CallGreen, 13) else T(a.status, c.dim, 13.sp)
+                if (a.startedAtWall != null) CallTime(a, tint, 13) else T(a.status, c.dim, 13.sp)
             }
         }
         if (a.isIncoming) {
@@ -550,10 +556,11 @@ private fun CallControls(a: CallActivity, c: IslandColors, cb: IslandCallbacks) 
     }
     val end = a.actions.firstOrNull { act -> com.galaxyisland.overlay.END_WORDS.any { it in act.label.lowercase() } }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        CallKey(if (audio.first) Icons.Rounded.MicOff else Icons.Rounded.Mic, "Mute", audio.first, c) {
+        val th = AppThemes.of(a.packageName)
+        CallKey(if (audio.first) Icons.Rounded.MicOff else Icons.Rounded.Mic, "Mute", audio.first, c, theme = th) {
             cb.callMute(a); cb.haptic(HapticKind.CLICK)
         }
-        CallKey(Icons.AutoMirrored.Rounded.VolumeUp, "Speaker", audio.second, c) {
+        CallKey(Icons.AutoMirrored.Rounded.VolumeUp, "Speaker", audio.second, c, theme = th) {
             cb.callSpeaker(a); cb.haptic(HapticKind.CLICK)
         }
         CallKey(Icons.Rounded.Dialpad, "Keypad", false, c) { cb.open(a) }
@@ -578,15 +585,20 @@ fun callExtras(a: CallActivity) = a.actions.filter { act ->
 }.take(2)
 
 @Composable
-private fun CallKey(icon: ImageVector, label: String, on: Boolean, c: IslandColors, danger: Boolean = false, onClick: () -> Unit) {
+private fun CallKey(
+    icon: ImageVector, label: String, on: Boolean, c: IslandColors, danger: Boolean = false,
+    theme: AppTheme? = null, onClick: () -> Unit,
+) {
+    val onBg = theme?.accent ?: c.fg
+    val onFg = theme?.onAccent ?: c.bg
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.size(48.dp).clip(CircleShape)
-                .background(when { danger -> RecRed; on -> c.fg; else -> c.track })
+                .background(when { danger -> RecRed; on -> onBg; else -> c.track })
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, label, tint = when { danger -> Color.White; on -> c.bg; else -> c.fg }, modifier = Modifier.size(24.dp))
+            Icon(icon, label, tint = when { danger -> Color.White; on -> onFg; else -> c.fg }, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.height(4.dp))
         T(label, c.dim, 11.sp)
@@ -717,7 +729,13 @@ private fun NotificationExpanded(a: NotificationAlert, dims: IslandDims, c: Isla
         Spacer(Modifier.weight(1f))
         Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             a.actions.take(2).forEach { act ->
-                Pill(if (act.needsTextInput) "${act.label} ↗" else act.label, accent.copy(alpha = 0.22f), c.fg, Modifier.weight(1f)) {
+                val th = AppThemes.of(a.packageName)
+                Pill(
+                    if (act.needsTextInput) "${act.label} ↗" else act.label,
+                    if (th != null) th.accent else accent.copy(alpha = 0.22f),
+                    th?.onAccent ?: c.fg, Modifier.weight(1f),
+                    corner = th?.corner ?: 18.dp, brush = th?.gradient?.let { th.buttonBrush() },
+                ) {
                     cb.action(a, act); cb.haptic(HapticKind.CLICK)
                 }
             }
@@ -923,10 +941,12 @@ private fun RoundButton(icon: ImageVector, tint: Color, box: Dp, iconSize: Dp, e
 @Composable
 private fun Pill(
     label: String, bg: Color, fg: Color, modifier: Modifier = Modifier,
-    icon: ImageVector? = null, onClick: () -> Unit,
+    icon: ImageVector? = null, corner: Dp = 18.dp, brush: Brush? = null, onClick: () -> Unit,
 ) {
     Row(
-        modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(bg).clickable(onClick = onClick).padding(horizontal = 10.dp),
+        modifier.height(36.dp).clip(RoundedCornerShape(corner))
+            .then(if (brush != null) Modifier.background(brush) else Modifier.background(bg))
+            .clickable(onClick = onClick).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -943,17 +963,42 @@ private val acceptWords = listOf("answer", "accept", "prijať", "prijat", "anneh
 
 @Composable
 private fun ActionRow(owner: LiveActivity, actions: List<IslandAction>, c: IslandColors, cb: IslandCallbacks) {
+    val th = AppThemes.of(owner.packageName)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        actions.take(3).forEach { act ->
+        actions.take(3).forEachIndexed { i, act ->
             val l = act.label.lowercase()
+            val decline = declineWords.any { it in l }
+            val accept = acceptWords.any { it in l }
+            // First button gets the app's signature style, the rest are quieter — like in the apps.
+            val primary = th != null && !decline && !accept && i == 0
             val (bg, fg) = when {
-                declineWords.any { it in l } -> RecRed to Color.White
-                acceptWords.any { it in l } -> CallGreen to Color.White
+                decline -> RecRed to Color.White
+                accept -> CallGreen to Color.White
+                primary -> th!!.accent to th.onAccent
+                th != null -> th.accent.copy(alpha = 0.2f) to c.fg
                 else -> c.track to c.fg
             }
-            Pill(act.label, bg, fg, Modifier.weight(1f), icon = if (bg == RecRed && owner is CallActivity) Icons.Rounded.Close else null) {
+            Pill(
+                act.label, bg, fg, Modifier.weight(1f),
+                icon = if (decline && owner is CallActivity) Icons.Rounded.Close else null,
+                corner = th?.corner ?: 18.dp,
+                brush = if (primary) th?.gradient?.let { th.buttonBrush() } else null,
+            ) {
                 cb.action(owner, act); cb.haptic(HapticKind.CLICK)
             }
         }
     }
+}
+
+
+/** Soft wash of the app's colours in the top-left corner (Discord blurple, WhatsApp green, Instagram gradient…). */
+private fun Modifier.appWash(theme: AppTheme): Modifier = drawBehind {
+    val colors = theme.gradient ?: listOf(theme.accent, theme.accent)
+    drawRect(
+        Brush.radialGradient(
+            listOf(colors.first().copy(alpha = 0.30f), colors.last().copy(alpha = 0.10f), Color.Transparent),
+            center = Offset(size.width * 0.1f, size.height * 0.2f),
+            radius = size.width * 0.9f,
+        )
+    )
 }
