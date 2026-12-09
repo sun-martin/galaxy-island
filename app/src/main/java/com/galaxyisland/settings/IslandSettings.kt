@@ -19,7 +19,7 @@ enum class Feature(val title: String, val description: String) {
     DEVICES("Bluetooth & headphones", "Headphones or Bluetooth audio connected / disconnected"),
     VOLUME("Volume", "Media volume level when you press the volume keys"),
     WIFI("Wi-Fi", "Wi-Fi connected / disconnected"),
-    HANDSFREE("Hands-free feedback", "Confirms voice and motion commands"),
+    HANDSFREE("Instagram Scroller feedback", "Confirms voice and motion commands"),
     BATTERY("Battery alerts", "Low battery warnings at 15% and 5%"),
 }
 

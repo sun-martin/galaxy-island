@@ -10,6 +10,8 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.media.AudioManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -44,6 +46,11 @@ class HandsFreeController(private val service: AccessibilityService) {
     private var currentApp: String? = null
     private var lastAction = 0L
     private var listening = false
+    private val audio = service.getSystemService(AudioManager::class.java)
+    /** True when the phone's silent on-device recogniser is in use (no beeps, no restarts). */
+    private var onDevice = false
+    private var onDeviceFailed = false
+    private val mutedStreams = mutableListOf<Int>()
 
     val isRunning get() = running
 
@@ -65,6 +72,7 @@ class HandsFreeController(private val service: AccessibilityService) {
         currentApp = null
         main.removeCallbacksAndMessages(null)
         stopVoice()
+        unmuteBeep()
         runCatching { sensors?.unregisterListener(motionListener) }
         runCatching { sensors?.unregisterListener(proximityListener) }
         HandsFreeService.stop(service)
@@ -95,7 +103,7 @@ class HandsFreeController(private val service: AccessibilityService) {
         }
         if (cfg.handsFreeVoice) {
             if (!hasMic()) {
-                feedback("Voice needs the microphone permission", "Open Galaxy Island → Hands-free")
+                feedback("Voice needs the microphone permission", "Open Galaxy Island → Instagram Scroller")
             } else if (!SpeechRecognizer.isRecognitionAvailable(service)) {
                 feedback("Voice unavailable", "No speech recognition app on this phone")
             } else {
@@ -104,7 +112,7 @@ class HandsFreeController(private val service: AccessibilityService) {
             }
         }
         val how = if (parts.isEmpty()) "nothing enabled" else parts.joinToString(" · ")
-        feedback("Hands-free on", if (fgs) how else "$how (limited in background)")
+        feedback("Instagram Scroller on", if (fgs) how else "$how (limited in background)")
     }
 
     private fun hasMic() =
@@ -191,10 +199,42 @@ class HandsFreeController(private val service: AccessibilityService) {
 
     private fun startVoice() {
         if (recognizer == null) {
-            recognizer = runCatching { SpeechRecognizer.createSpeechRecognizer(service) }.getOrNull()
+            // Android 13+: the on-device recogniser is silent and can listen continuously in one
+            // session, so there is no start beep and no restart every few seconds.
+            onDevice = !onDeviceFailed && Build.VERSION.SDK_INT >= 33 &&
+                runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(service) }.getOrDefault(false)
+            recognizer = runCatching {
+                if (onDevice && Build.VERSION.SDK_INT >= 33) SpeechRecognizer.createOnDeviceSpeechRecognizer(service)
+                else SpeechRecognizer.createSpeechRecognizer(service)
+            }.getOrNull()
             recognizer?.setRecognitionListener(voiceListener)
         }
         listen()
+    }
+
+    /**
+     * The classic recogniser plays a short tone each time it starts listening. Silence the system
+     * and notification streams for that moment only; media volume (Instagram's sound) is untouched.
+     */
+    private fun muteBeep() {
+        val am = audio ?: return
+        main.removeCallbacks(unmuteRunnable)
+        for (s in BEEP_STREAMS) {
+            if (s in mutedStreams) continue
+            val already = runCatching { am.isStreamMute(s) }.getOrDefault(true)
+            if (!already && runCatching { am.adjustStreamVolume(s, AudioManager.ADJUST_MUTE, 0) }.isSuccess) {
+                mutedStreams += s
+            }
+        }
+        main.postDelayed(unmuteRunnable, 1200)
+    }
+
+    private val unmuteRunnable = Runnable { unmuteBeep() }
+
+    private fun unmuteBeep() {
+        val am = audio ?: return
+        for (s in mutedStreams) runCatching { am.adjustStreamVolume(s, AudioManager.ADJUST_UNMUTE, 0) }
+        mutedStreams.clear()
     }
 
     private fun stopVoice() {
@@ -212,9 +252,20 @@ class HandsFreeController(private val service: AccessibilityService) {
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, service.packageName)
+            if (onDevice && Build.VERSION.SDK_INT >= 33) {
+                // One long session split into segments: no restarts, no tones.
+                putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 700L)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 30 * 60_000L)
+            } else {
+                // Longer sessions = fewer restarts.
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 8000L)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 8000L)
+            }
         }
         listening = true
         handledThisUtterance = false
+        if (!onDevice) muteBeep()
         runCatching { recognizer?.startListening(i) }
     }
 
@@ -241,7 +292,26 @@ class HandsFreeController(private val service: AccessibilityService) {
             relisten(150)
         }
 
+        override fun onSegmentResults(segmentResults: Bundle) {
+            segmentResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.let(::handleSpeech)
+            handledThisUtterance = false // next segment = next command
+        }
+
+        override fun onEndOfSegmentedSession() {
+            relisten(150)
+        }
+
         override fun onError(error: Int) {
+            if (onDevice && (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
+                    error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ||
+                    error == SpeechRecognizer.ERROR_SERVER_DISCONNECTED)
+            ) {
+                // No on-device model for this language: fall back to the classic recogniser (muted).
+                onDeviceFailed = true
+                stopVoice()
+                startVoice()
+                return
+            }
             when (error) {
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
                     feedback("Voice blocked", "Allow the microphone for Galaxy Island")
@@ -262,6 +332,7 @@ class HandsFreeController(private val service: AccessibilityService) {
 
     companion object {
         private const val FLICK = 4.2f
+        private val BEEP_STREAMS = intArrayOf(AudioManager.STREAM_SYSTEM, AudioManager.STREAM_NOTIFICATION)
         private val IGNORED = setOf("com.android.systemui", "android", "com.samsung.android.app.cocktailbarservice")
 
         val SUPPORTED_APPS = linkedMapOf(

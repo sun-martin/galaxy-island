@@ -225,7 +225,7 @@ private fun HomeScreen(go: (Screen) -> Unit) {
             RowDivider()
             NavRow("Timer & stopwatch", "Runs live in the island", Icons.Rounded.Timer, Color(0xFFFF9F0A)) { go(Screen.TIMER) }
             RowDivider()
-            NavRow("Hands-free scrolling", if (config.handsFree) "On · voice & movement" else "Scroll Instagram by voice or movement",
+            NavRow("Instagram Scroller", if (config.handsFree) "On · voice & movement" else "Scroll Instagram by voice or movement",
                 Icons.Rounded.Swipe, Color(0xFFBF5AF2)) { go(Screen.HANDSFREE) }
         }
         group("System") {

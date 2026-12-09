@@ -43,13 +43,13 @@ fun HandsFreeScreen(onBack: () -> Unit) {
     val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
 
     OneUiScreen(
-        "Hands-free scrolling",
+        "Instagram Scroller",
         if (active) "Listening now" else "Scroll Instagram by voice or movement",
         onBack,
     ) {
         group {
             SwitchRow(
-                "Hands-free scrolling",
+                "Instagram Scroller",
                 if (perms.accessibility) "Turns on by itself when a chosen app is open" else "Needs the accessibility host — see below",
                 checked = config.handsFree, enabled = perms.accessibility, icon = Icons.Rounded.Swipe, iconColor = Color(0xFFBF5AF2),
             ) { on -> app.settings.update { it.copy(handsFree = on) } }
@@ -99,9 +99,9 @@ fun HandsFreeScreen(onBack: () -> Unit) {
         }
         footnote(
             "Every action happens only when you give a command — nothing is liked or scrolled automatically. " +
-                "While it's on you'll see a \"Hands-free scrolling is on\" notification and Android's green microphone dot. " +
+                "While it's on you'll see an \"Instagram Scroller is on\" notification and Android's green microphone dot. " +
                 "Speech is recognised by your phone's speech service (offline when available); Galaxy Island never records or stores audio. " +
-                "Some phones play a short beep each time listening restarts."
+                "Silent: on Android 13+ the phone's built-in on-device recogniser listens without any tones; otherwise the start tone is muted (system sounds only — Instagram's sound stays on)."
         )
     }
 }

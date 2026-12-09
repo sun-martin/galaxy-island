@@ -27,7 +27,7 @@ class HandsFreeService : Service() {
         val voice = intent?.getBooleanExtra(EXTRA_VOICE, false) == true
         val nm = getSystemService(NotificationManager::class.java)
         nm?.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Hands-free scrolling", NotificationManager.IMPORTANCE_LOW).apply {
+            NotificationChannel(CHANNEL, "Instagram Scroller", NotificationManager.IMPORTANCE_LOW).apply {
                 description = "Shown while voice / motion control is listening"
             }
         )
@@ -39,7 +39,7 @@ class HandsFreeService : Service() {
         )
         val n = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Hands-free scrolling is on")
+            .setContentTitle("Instagram Scroller is on")
             .setContentText(if (voice) "Say \"next\", \"back\", \"like\" or \"pause\"" else "Flick or wave to scroll")
             .setOngoing(true)
             .setSilent(true)
