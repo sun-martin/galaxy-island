@@ -137,14 +137,14 @@ class HandsFreeController(private val service: AccessibilityService) {
         val m = service.resources.displayMetrics
         val w = m.widthPixels.toFloat()
         val h = m.heightPixels.toFloat()
-        val g = when (cmd) {
-            HandsFreeCommand.NEXT -> swipe(w / 2, h * 0.72f, w / 2, h * 0.26f)
-            HandsFreeCommand.PREVIOUS -> swipe(w / 2, h * 0.28f, w / 2, h * 0.74f)
-            HandsFreeCommand.PAUSE -> taps(w / 2, h * 0.45f, count = 1)
-            HandsFreeCommand.LIKE -> taps(w / 2, h * 0.45f, count = 2) // double-tap = like, on the post you're viewing
+        val ok = when (cmd) {
+            HandsFreeCommand.NEXT -> service.dispatchGesture(swipe(w / 2, h * 0.72f, w / 2, h * 0.26f), null, null)
+            HandsFreeCommand.PREVIOUS -> service.dispatchGesture(swipe(w / 2, h * 0.28f, w / 2, h * 0.74f), null, null)
+            HandsFreeCommand.PAUSE -> service.dispatchGesture(tap(w / 2, h * 0.45f), null, null)
+            HandsFreeCommand.LIKE -> doubleTap(w / 2, h * 0.45f) // double-tap = like the post you're viewing
         }
-        service.dispatchGesture(g, null, null)
-        feedback(cmd.label, source)
+        if (ok) feedback(cmd.label, source)
+        else feedback("Gesture blocked", "Turn the Galaxy Island accessibility service off and on")
     }
 
     private fun swipe(x1: Float, y1: Float, x2: Float, y2: Float): GestureDescription {
@@ -152,13 +152,21 @@ class HandsFreeController(private val service: AccessibilityService) {
         return GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(p, 0, 230)).build()
     }
 
-    private fun taps(x: Float, y: Float, count: Int): GestureDescription {
-        val b = GestureDescription.Builder()
-        repeat(count) { i ->
-            val p = Path().apply { moveTo(x, y) }
-            b.addStroke(GestureDescription.StrokeDescription(p, i * 130L, 40))
-        }
-        return b.build()
+    private fun tap(x: Float, y: Float): GestureDescription {
+        val p = Path().apply { moveTo(x, y) }
+        return GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(p, 0, 55)).build()
+    }
+
+    /**
+     * Two separate taps, the second sent as soon as the first has been delivered. Packing both into
+     * one GestureDescription is merged into a single tap on some devices, which pauses instead of liking.
+     */
+    private fun doubleTap(x: Float, y: Float): Boolean {
+        val second = Runnable { service.dispatchGesture(tap(x, y + 2f), null, null) }
+        return service.dispatchGesture(tap(x, y), object : AccessibilityService.GestureResultCallback() {
+            override fun onCompleted(gestureDescription: GestureDescription?) { main.postDelayed(second, 45) }
+            override fun onCancelled(gestureDescription: GestureDescription?) { main.postDelayed(second, 45) }
+        }, main)
     }
 
     private fun feedback(title: String, subtitle: String) {
@@ -378,7 +386,7 @@ class HandsFreeController(private val service: AccessibilityService) {
     companion object {
         private const val FLICK = 4.2f
         /** m/s² without gravity (≈ 1.4 g); with a raw accelerometer gravity is included, so it still needs a real shake. */
-        private const val SHAKE = 14f
+        private const val SHAKE = 11.5f
         private val BEEP_STREAMS = intArrayOf(AudioManager.STREAM_SYSTEM, AudioManager.STREAM_NOTIFICATION)
         private val IGNORED = setOf("com.android.systemui", "android", "com.samsung.android.app.cocktailbarservice")
 
