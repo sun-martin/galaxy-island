@@ -62,6 +62,10 @@ data class IslandConfig(
     val handsFreeMotion: Boolean = true,
     val handsFreeWave: Boolean = false,
     val handsFreeShake: Boolean = true,
+    /** 0..1, higher = reacts more readily. */
+    val voiceSensitivity: Float = 0.5f,
+    val flickSensitivity: Float = 0.5f,
+    val shakeSensitivity: Float = 0.5f,
     val handsFreeApps: Set<String> = com.galaxyisland.handsfree.HandsFreeController.SUPPORTED_APPS.keys.toSet(),
     val hideInLandscape: Boolean = true,
     val realVisualizer: Boolean = false,
@@ -128,6 +132,9 @@ class SettingsRepository(context: Context) {
             handsFreeMotion = prefs.getBoolean("hfMotion", d.handsFreeMotion),
             handsFreeWave = prefs.getBoolean("hfWave", d.handsFreeWave),
             handsFreeShake = prefs.getBoolean("hfShake", d.handsFreeShake),
+            voiceSensitivity = prefs.getFloat("sensVoice", d.voiceSensitivity),
+            flickSensitivity = prefs.getFloat("sensFlick", d.flickSensitivity),
+            shakeSensitivity = prefs.getFloat("sensShake", d.shakeSensitivity),
             // v2: all supported apps on by default (earlier builds only had Instagram).
             handsFreeApps = prefs.getStringSet("hfApps2", null)?.toSet() ?: d.handsFreeApps,
             hideInLandscape = prefs.getBoolean("hideLandscape", d.hideInLandscape),
@@ -168,6 +175,9 @@ class SettingsRepository(context: Context) {
             .putBoolean("hfMotion", c.handsFreeMotion)
             .putBoolean("hfWave", c.handsFreeWave)
             .putBoolean("hfShake", c.handsFreeShake)
+            .putFloat("sensVoice", c.voiceSensitivity)
+            .putFloat("sensFlick", c.flickSensitivity)
+            .putFloat("sensShake", c.shakeSensitivity)
             .putStringSet("hfApps2", c.handsFreeApps)
             .putBoolean("hideLandscape", c.hideInLandscape)
             .putBoolean("realViz", c.realVisualizer)

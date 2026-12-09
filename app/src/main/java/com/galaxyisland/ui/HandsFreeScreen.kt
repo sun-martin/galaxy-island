@@ -1,6 +1,22 @@
 package com.galaxyisland.ui
 
 import android.Manifest
+import android.hardware.Sensor
+import android.hardware.SensorManager
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import com.galaxyisland.handsfree.MotionDetector
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -86,6 +102,22 @@ fun HandsFreeScreen(onBack: () -> Unit) {
                 checked = config.handsFreeWave, icon = Icons.Rounded.WavingHand, iconColor = Color(0xFFFF9F0A),
             ) { on -> app.settings.update { it.copy(handsFreeWave = on) } }
         }
+        group("Sensitivity") {
+            SliderRow("Voice", sensLabel(config.voiceSensitivity), config.voiceSensitivity, 0f..1f, 3) { v ->
+                app.settings.update { it.copy(voiceSensitivity = v) }
+            }
+            InfoText("Low: waits until you finish the word and ignores unclear speech. High: reacts while you're speaking and accepts near-misses (in a noisy room this can trigger by mistake).")
+            RowDivider()
+            SliderRow("Wrist flick", sensLabel(config.flickSensitivity), config.flickSensitivity, 0f..1f, 9) { v ->
+                app.settings.update { it.copy(flickSensitivity = v) }
+            }
+            RowDivider()
+            SliderRow("Shake to like", sensLabel(config.shakeSensitivity), config.shakeSensitivity, 0f..1f, 9) { v ->
+                app.settings.update { it.copy(shakeSensitivity = v) }
+            }
+        }
+        item { MotionTester(config.flickSensitivity, config.shakeSensitivity) }
+        footnote("Try it here: move the phone and watch the bars. When a bar crosses the line, that movement counts. If normal scrolling or walking triggers it, lower the sensitivity; if your flick doesn't reach the line, raise it.")
         group("Voice commands") {
             Cmd("Next", "\"next\", \"ďalej\", \"ďalšie\", \"dole\"")
             RowDivider()
@@ -119,6 +151,80 @@ private fun Cmd(action: String, words: String) {
             modifier = Modifier.width(120.dp))
         Column(Modifier.weight(1f)) {
             Text(words, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+private fun sensLabel(v: Float) = when {
+    v < 0.2f -> "Very low"
+    v < 0.4f -> "Low"
+    v < 0.6f -> "Medium"
+    v < 0.8f -> "High"
+    else -> "Very high"
+}
+
+/** Live calibration: the same detector the Scroller uses, with meters and the last detected gesture. */
+@Composable
+private fun MotionTester(flickSens: Float, shakeSens: Float) {
+    val ctx = LocalContext.current
+    var flick by remember { mutableFloatStateOf(0f) }
+    var shake by remember { mutableFloatStateOf(0f) }
+    var last by remember { mutableStateOf("Move the phone to test") }
+    val fs by rememberUpdatedState(flickSens)
+    val ss by rememberUpdatedState(shakeSens)
+    DisposableEffect(Unit) {
+        val sm = ctx.getSystemService(SensorManager::class.java)
+        val detector = MotionDetector(
+            flickSensitivity = { fs }, shakeSensitivity = { ss },
+            onCommand = { cmd, src -> last = "Detected: ${cmd.label} ($src)" },
+            onLevels = { f, s ->
+                // Smooth decay so peaks stay visible.
+                flick = maxOf(f, flick * 0.92f)
+                shake = maxOf(s, shake * 0.92f)
+            },
+        )
+        sm?.getDefaultSensor(Sensor.TYPE_GYROSCOPE)?.let { sm.registerListener(detector.gyro, it, SensorManager.SENSOR_DELAY_GAME) }
+        (sm?.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION) ?: sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER))
+            ?.let { sm.registerListener(detector.accel, it, SensorManager.SENSOR_DELAY_GAME) }
+        onDispose {
+            detector.cancelPending()
+            sm?.unregisterListener(detector.gyro)
+            sm?.unregisterListener(detector.accel)
+        }
+    }
+    Column(
+        Modifier
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(20.dp),
+    ) {
+        Text("Test movement", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.height(12.dp))
+        Meter("Wrist flick", flick, Color(0xFF0A84FF))
+        Spacer(Modifier.height(10.dp))
+        Meter("Shake", shake, Color(0xFFFF2D55))
+        Spacer(Modifier.height(12.dp))
+        Text(last, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@Composable
+private fun Meter(label: String, level: Float, color: Color) {
+    // Scale: threshold sits at 2/3 of the bar.
+    val f = (level / 1.5f).coerceIn(0f, 1f)
+    val track = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f)
+    val line = MaterialTheme.colorScheme.onSurface
+    Column {
+        Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(4.dp))
+        Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+            val r = CornerRadius(size.height / 2, size.height / 2)
+            drawRoundRect(track, cornerRadius = r)
+            drawRoundRect(if (level >= 1f) color else color.copy(alpha = 0.55f), size = Size(size.width * f, size.height), cornerRadius = r)
+            val x = size.width / 1.5f
+            drawLine(line, Offset(x, -3f), Offset(x, size.height + 3f), strokeWidth = 2.5f)
         }
     }
 }

@@ -4,6 +4,7 @@ import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Path
 import android.hardware.Sensor
@@ -73,8 +74,8 @@ class HandsFreeController(private val service: AccessibilityService) {
         main.removeCallbacksAndMessages(null)
         stopVoice()
         unmuteBeep()
-        runCatching { sensors?.unregisterListener(motionListener) }
-        runCatching { sensors?.unregisterListener(shakeListener) }
+        pauseInputs()
+        runCatching { service.unregisterReceiver(screenReceiver) }
         runCatching { sensors?.unregisterListener(proximityListener) }
         HandsFreeService.stop(service)
         app.handsFreeActive.value = false
@@ -87,26 +88,39 @@ class HandsFreeController(private val service: AccessibilityService) {
         val cfg = app.settings.current
         // A foreground service keeps sensors and the microphone available while another app is in front.
         val fgs = HandsFreeService.start(service, voice = cfg.handsFreeVoice && hasMic())
+        // Battery: pause everything while the screen is off.
+        val f = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+        }
+        ContextCompat.registerReceiver(service, screenReceiver, f, ContextCompat.RECEIVER_NOT_EXPORTED)
+        val parts = startInputs()
+        val how = if (parts.isEmpty()) "nothing enabled" else parts.joinToString(" · ")
+        feedback("Instagram Scroller on", if (fgs) how else "$how (limited in background)")
+    }
+
+    private var inputsOn = false
+
+    private fun startInputs(): List<String> {
+        if (inputsOn) return emptyList()
+        inputsOn = true
+        val cfg = app.settings.current
         val parts = mutableListOf<String>()
         if (cfg.handsFreeMotion) {
-            val gyro = sensors?.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
-            if (gyro != null) {
-                sensors?.registerListener(motionListener, gyro, SensorManager.SENSOR_DELAY_GAME)
+            sensors?.getDefaultSensor(Sensor.TYPE_GYROSCOPE)?.let {
+                sensors?.registerListener(motion.gyro, it, SensorManager.SENSOR_DELAY_GAME)
                 parts += "flick"
             }
         }
         if (cfg.handsFreeShake) {
-            val acc = sensors?.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION)
-                ?: sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-            if (acc != null) {
-                sensors?.registerListener(shakeListener, acc, SensorManager.SENSOR_DELAY_GAME)
+            (sensors?.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION) ?: sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER))?.let {
+                sensors?.registerListener(motion.accel, it, SensorManager.SENSOR_DELAY_GAME)
                 parts += "shake"
             }
         }
         if (cfg.handsFreeWave) {
-            val prox = sensors?.getDefaultSensor(Sensor.TYPE_PROXIMITY)
-            if (prox != null) {
-                sensors?.registerListener(proximityListener, prox, SensorManager.SENSOR_DELAY_NORMAL)
+            sensors?.getDefaultSensor(Sensor.TYPE_PROXIMITY)?.let {
+                sensors?.registerListener(proximityListener, it, SensorManager.SENSOR_DELAY_NORMAL)
                 parts += "wave"
             }
         }
@@ -120,8 +134,24 @@ class HandsFreeController(private val service: AccessibilityService) {
                 startVoice()
             }
         }
-        val how = if (parts.isEmpty()) "nothing enabled" else parts.joinToString(" · ")
-        feedback("Instagram Scroller on", if (fgs) how else "$how (limited in background)")
+        return parts
+    }
+
+    private fun pauseInputs() {
+        inputsOn = false
+        motion.cancelPending()
+        runCatching { sensors?.unregisterListener(motion.gyro) }
+        runCatching { sensors?.unregisterListener(motion.accel) }
+        runCatching { sensors?.unregisterListener(proximityListener) }
+        stopVoice()
+        unmuteBeep()
+    }
+
+    private val screenReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context, i: Intent) {
+            if (!running) return
+            if (i.action == Intent.ACTION_SCREEN_OFF) pauseInputs() else startInputs()
+        }
     }
 
     private fun hasMic() =
@@ -178,56 +208,11 @@ class HandsFreeController(private val service: AccessibilityService) {
 
     // ------------------------------------------------------------------ motion
 
-    private var flickArmedAt = 0L
-    private val motionListener = object : SensorEventListener {
-        override fun onSensorChanged(e: SensorEvent) {
-            // values[0] = rotation rate around the phone's X axis (rad/s).
-            // Top edge tipping away from you is a negative rate.
-            val wx = e.values[0]
-            val now = SystemClock.elapsedRealtime()
-            if (now - flickArmedAt < 900 || now < shakeQuietUntil) return
-            val cmd = when {
-                wx < -FLICK -> HandsFreeCommand.NEXT
-                wx > FLICK -> HandsFreeCommand.PREVIOUS
-                else -> return
-            }
-            flickArmedAt = now
-            // Wait a moment: if this jolt is the start of a shake, the shake (like) wins.
-            main.removeCallbacks(pendingFlick)
-            pendingFlickCmd = cmd
-            main.postDelayed(pendingFlick, 220)
-        }
-
-        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
-    }
-
-    private var pendingFlickCmd = HandsFreeCommand.NEXT
-    private val pendingFlick = Runnable { perform(pendingFlickCmd, "wrist flick") }
-
-    // Shake = two strong jolts within 0.7 s (gravity removed). Likes the reel you're watching.
-    private var shakeQuietUntil = 0L
-    private var lastPeak = 0L
-    private var peaks = 0
-    private val shakeListener = object : SensorEventListener {
-        override fun onSensorChanged(e: SensorEvent) {
-            val (x, y, z) = Triple(e.values[0], e.values[1], e.values[2])
-            val g = kotlin.math.sqrt(x * x + y * y + z * z)
-            val lin = if (e.sensor.type == Sensor.TYPE_LINEAR_ACCELERATION) g else kotlin.math.abs(g - 9.81f)
-            if (lin < SHAKE) return
-            val now = SystemClock.elapsedRealtime()
-            main.removeCallbacks(pendingFlick) // it was a shake, not a flick
-            if (now - lastPeak < 120) return    // same jolt
-            peaks = if (now - lastPeak < 700) peaks + 1 else 1
-            lastPeak = now
-            if (peaks >= 2) {
-                peaks = 0
-                shakeQuietUntil = now + 1200
-                perform(HandsFreeCommand.LIKE, "shake")
-            }
-        }
-
-        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
-    }
+    private val motion = MotionDetector(
+        flickSensitivity = { app.settings.current.flickSensitivity },
+        shakeSensitivity = { app.settings.current.shakeSensitivity },
+        onCommand = { cmd, src -> perform(cmd, src) },
+    )
 
     private var nearSince = 0L
     private val proximityListener = object : SensorEventListener {
@@ -328,25 +313,43 @@ class HandsFreeController(private val service: AccessibilityService) {
 
     private var handledThisUtterance = false
 
-    private fun handleSpeech(texts: List<String>) {
+    /**
+     * Voice sensitivity (0..1):
+     *  low    – only finished phrases, recogniser must be fairly confident, exact words
+     *  medium – reacts while you're still speaking (faster), exact words
+     *  high   – reacts instantly and accepts near-misses ("nex", "lyke", "dalej")
+     */
+    private fun handleSpeech(texts: List<String>, final: Boolean, scores: FloatArray? = null) {
         if (handledThisUtterance) return
-        val cmd = texts.firstNotNullOfOrNull { parseCommand(it) } ?: return
+        val sens = app.settings.current.voiceSensitivity
+        if (!final && sens < 0.34f) return
+        val fuzzy = sens > 0.67f
+        val minConfidence = when { sens < 0.34f -> 0.5f; sens < 0.67f -> 0.25f; else -> 0f }
+        val candidates = texts.filterIndexed { i, _ ->
+            val c = scores?.getOrNull(i) ?: -1f
+            c <= 0f || c >= minConfidence // 0 / -1 = recogniser gives no score
+        }
+        val cmd = candidates.firstNotNullOfOrNull { parseCommand(it, fuzzy) } ?: return
         handledThisUtterance = true
         perform(cmd, "voice")
     }
 
     private val voiceListener = object : RecognitionListener {
         override fun onPartialResults(partial: Bundle?) {
-            partial?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.let(::handleSpeech)
+            partial?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.let { handleSpeech(it, final = false) }
         }
 
         override fun onResults(results: Bundle?) {
-            results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.let(::handleSpeech)
+            results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.let {
+                handleSpeech(it, final = true, results.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES))
+            }
             relisten(150)
         }
 
         override fun onSegmentResults(segmentResults: Bundle) {
-            segmentResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.let(::handleSpeech)
+            segmentResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.let {
+                handleSpeech(it, final = true, segmentResults.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES))
+            }
             handledThisUtterance = false // next segment = next command
         }
 
@@ -384,9 +387,6 @@ class HandsFreeController(private val service: AccessibilityService) {
     }
 
     companion object {
-        private const val FLICK = 4.2f
-        /** m/s² without gravity (≈ 1.4 g); with a raw accelerometer gravity is included, so it still needs a real shake. */
-        private const val SHAKE = 11.5f
         private val BEEP_STREAMS = intArrayOf(AudioManager.STREAM_SYSTEM, AudioManager.STREAM_NOTIFICATION)
         private val IGNORED = setOf("com.android.systemui", "android", "com.samsung.android.app.cocktailbarservice")
 
@@ -403,9 +403,13 @@ class HandsFreeController(private val service: AccessibilityService) {
         )
 
         /** English + Slovak/Czech keywords. Matches the last word spoken so phrases still work. */
-        fun parseCommand(text: String): HandsFreeCommand? {
+        fun parseCommand(text: String, fuzzy: Boolean = false): HandsFreeCommand? {
             val t = " " + text.lowercase(Locale.ROOT).trim() + " "
-            fun has(vararg w: String) = w.any { t.contains(" $it ") || t.endsWith(" $it") }
+            val words = t.trim().split(Regex("\\s+"))
+            fun has(vararg w: String) = w.any { k ->
+                t.contains(" $k ") || t.endsWith(" $k") ||
+                    (fuzzy && k.length >= 4 && words.any { it.length >= 3 && editDistance(it, k) <= 1 })
+            }
             return when {
                 has("next", "down", "skip", "ďalej", "dalej", "ďalšie", "dalsie", "ďalší", "dalsi", "dole", "dolu", "další") -> HandsFreeCommand.NEXT
                 has("back", "up", "previous", "späť", "spat", "naspäť", "naspat", "hore", "zpět", "zpet", "predchádzajúce") -> HandsFreeCommand.PREVIOUS
@@ -413,6 +417,20 @@ class HandsFreeController(private val service: AccessibilityService) {
                 has("pause", "play", "stop", "pauza", "stoj", "pusti", "pusť") -> HandsFreeCommand.PAUSE
                 else -> null
             }
+        }
+
+        private fun editDistance(a: String, b: String): Int {
+            val d = IntArray(b.length + 1) { it }
+            for (i in 1..a.length) {
+                var prev = d[0]
+                d[0] = i
+                for (j in 1..b.length) {
+                    val tmp = d[j]
+                    d[j] = minOf(d[j] + 1, d[j - 1] + 1, prev + if (a[i - 1] == b[j - 1]) 0 else 1)
+                    prev = tmp
+                }
+            }
+            return d[b.length]
         }
     }
 }
