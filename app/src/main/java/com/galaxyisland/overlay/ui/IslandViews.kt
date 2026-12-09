@@ -68,6 +68,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -326,47 +330,131 @@ private fun Expanded(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent
 private fun MediaExpanded(a: MediaActivity, dims: IslandDims, c: IslandColors, accent: Color, bands: FloatArray?, cb: IslandCallbacks) {
     val now = rememberElapsedClock(500)
     val pos = a.livePosition(now)
-    ExpandedFrame(dims, c, a.appLabel, if (a.isPlaying) "Playing" else "Paused") {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Art(a.art, 56.dp, 14.dp, c)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                T(a.title.ifEmpty { "Unknown title" }, c.fg, 16.sp, FontWeight.SemiBold)
-                T(a.artist.ifEmpty { a.album }, c.dim, 13.sp)
+    // Album-tinted backdrop, like One UI's media player: a soft wash of the artwork colour.
+    Box(
+        Modifier
+            .fillMaxSize()
+            .drawBehind {
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.10f), Color.Transparent),
+                        center = Offset(size.width * 0.12f, size.height * 0.35f),
+                        radius = size.width * 0.85f,
+                    )
+                )
             }
-            Spacer(Modifier.width(8.dp))
-            Bars(a.isPlaying, accent, bands, Modifier.size(width = 28.dp, height = 22.dp))
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            T(formatElapsed(pos), c.dim, 11.sp, tnum = true, modifier = Modifier.width(40.dp))
-            val frac = if (a.durationMs > 0) pos.toFloat() / a.durationMs else null
-            LinearBar(
-                frac, c.fg.copy(alpha = 0.9f), c.track,
-                Modifier
-                    .weight(1f)
-                    .height(16.dp)
-                    .pointerInput(a.durationMs) {
-                        detectTapGestures { o ->
-                            if (a.durationMs > 0) {
-                                cb.mediaSeek((o.x / size.width * a.durationMs).toLong())
-                                cb.haptic(HapticKind.TICK)
+    ) {
+        ExpandedFrame(dims, c, a.appLabel, if (a.isPlaying) "Now playing" else "Paused", accent) {
+            Row(
+                Modifier.clip(RoundedCornerShape(18.dp)).clickable { cb.open(a) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.shadow(10.dp, RoundedCornerShape(16.dp), spotColor = accent, ambientColor = accent)) {
+                    Art(a.art, 66.dp, 16.dp, c)
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    T(a.title.ifEmpty { "Unknown title" }, c.fg, 18.sp, FontWeight.SemiBold)
+                    Spacer(Modifier.height(2.dp))
+                    T(a.artist.ifEmpty { a.album }, c.dim, 14.sp)
+                }
+                Spacer(Modifier.width(8.dp))
+                Bars(a.isPlaying, accent, bands, Modifier.size(width = 30.dp, height = 24.dp))
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                T(formatElapsed(pos), c.dim, 11.sp, tnum = true, modifier = Modifier.width(40.dp))
+                val frac = if (a.durationMs > 0) (pos.toFloat() / a.durationMs).coerceIn(0f, 1f) else null
+                SeekBar(
+                    frac, c, accent,
+                    Modifier
+                        .weight(1f)
+                        .height(20.dp)
+                        .pointerInput(a.durationMs) {
+                            detectTapGestures { o ->
+                                if (a.durationMs > 0) {
+                                    cb.mediaSeek((o.x / size.width * a.durationMs).toLong())
+                                    cb.haptic(HapticKind.TICK)
+                                }
                             }
-                        }
-                    },
-                barHeight = 4.dp,
-            )
-            Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterEnd) {
-                T(if (a.durationMs > 0) "-" + formatElapsed(a.durationMs - pos) else "", c.dim, 11.sp, tnum = true)
+                        },
+                )
+                Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterEnd) {
+                    T(if (a.durationMs > 0) "-" + formatElapsed(a.durationMs - pos) else "", c.dim, 11.sp, tnum = true)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val left = a.customActions.getOrNull(0)
+                val right = a.customActions.getOrNull(1)
+                CustomActionButton(left, c) { left?.let { cb.mediaCustom(it.action); cb.haptic(HapticKind.TICK) } }
+                RoundButton(Icons.Rounded.SkipPrevious, c.fg, 48.dp, 34.dp, enabled = a.canSkipPrevious) {
+                    cb.mediaPrevious(); cb.haptic(HapticKind.TICK)
+                }
+                // Signature play button: solid disc, like Samsung's premium media controls.
+                Box(
+                    Modifier
+                        .size(60.dp)
+                        .shadow(12.dp, CircleShape, spotColor = accent, ambientColor = accent)
+                        .clip(CircleShape)
+                        .background(c.fg)
+                        .clickable { cb.mediaPlayPause(); cb.haptic(HapticKind.CLICK) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        if (a.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play or pause",
+                        tint = c.bg, modifier = Modifier.size(34.dp),
+                    )
+                }
+                RoundButton(Icons.Rounded.SkipNext, c.fg, 48.dp, 34.dp, enabled = a.canSkipNext) {
+                    cb.mediaNext(); cb.haptic(HapticKind.TICK)
+                }
+                CustomActionButton(right, c) { right?.let { cb.mediaCustom(it.action); cb.haptic(HapticKind.TICK) } }
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            RoundButton(Icons.Rounded.SkipPrevious, c.fg, 44.dp, 30.dp, enabled = a.canSkipPrevious) { cb.mediaPrevious(); cb.haptic(HapticKind.TICK) }
-            RoundButton(if (a.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, c.fg, 52.dp, 40.dp) {
-                cb.mediaPlayPause(); cb.haptic(HapticKind.CLICK)
-            }
-            RoundButton(Icons.Rounded.SkipNext, c.fg, 44.dp, 30.dp, enabled = a.canSkipNext) { cb.mediaNext(); cb.haptic(HapticKind.TICK) }
+    }
+}
+
+/** App-provided media button (like, shuffle, repeat…). Keeps its slot even when absent, for balance. */
+@Composable
+private fun CustomActionButton(action: com.galaxyisland.model.MediaCustomAction?, c: IslandColors, onClick: () -> Unit) {
+    if (action == null) {
+        Spacer(Modifier.size(40.dp))
+        return
+    }
+    val img = remember(action.icon) { action.icon?.asImageBitmap() }
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (img != null) {
+            Image(img, action.label, colorFilter = ColorFilter.tint(c.fg.copy(alpha = 0.85f)), modifier = Modifier.size(22.dp))
+        } else {
+            T(action.label.take(1).uppercase(), c.fg, 15.sp, FontWeight.SemiBold)
+        }
+    }
+}
+
+/** Thicker seek bar with a thumb; the played part glows in the artwork colour. */
+@Composable
+private fun SeekBar(fraction: Float?, c: IslandColors, accent: Color, modifier: Modifier) {
+    val f by animateFloatAsState(fraction ?: 0f, tween(300), label = "seek")
+    Canvas(modifier) {
+        val h = 5.dp.toPx()
+        val top = (size.height - h) / 2
+        val r = CornerRadius(h / 2, h / 2)
+        drawRoundRect(c.track, Offset(0f, top), Size(size.width, h), r)
+        if (fraction != null) {
+            val w = size.width * f
+            drawRoundRect(
+                Brush.horizontalGradient(listOf(accent.copy(alpha = 0.7f), c.fg), startX = 0f, endX = w.coerceAtLeast(1f)),
+                Offset(0f, top), Size(w, h), r,
+            )
+            drawCircle(c.fg, 6.dp.toPx(), Offset(w.coerceIn(6.dp.toPx(), size.width - 6.dp.toPx()), size.height / 2))
         }
     }
 }

@@ -12,6 +12,8 @@ import android.os.Looper
 import android.os.SystemClock
 import com.galaxyisland.core.ActivityHub
 import com.galaxyisland.model.MediaActivity
+import com.galaxyisland.model.MediaCustomAction
+import com.galaxyisland.util.toBitmap
 import com.galaxyisland.util.AppInfoCache
 import com.galaxyisland.util.shrinkTo
 import com.galaxyisland.util.vividColor
@@ -35,6 +37,7 @@ class MediaTracker(
     private var artCacheKey: Any? = null
     private var artCache: Pair<Bitmap?, Int?> = null to null
     private val lingerRunnable = Runnable { recompute() }
+    private val iconCache = HashMap<String, Bitmap?>()
 
     /** The controller currently shown, so the island's buttons control the right app. */
     var active: MediaController? = null
@@ -146,7 +149,27 @@ class MediaTracker(
             canSkipPrevious = actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L || st == null,
             packageName = c.packageName,
             contentIntent = c.sessionActivity,
+            customActions = customActionsOf(c, st),
         )
+    }
+
+    /** The app's own extra buttons (like, shuffle, repeat, add to library…), with the app's icons. */
+    private fun customActionsOf(c: MediaController, st: PlaybackState?): List<MediaCustomAction> {
+        val list = st?.customActions ?: return emptyList()
+        if (list.isEmpty()) return emptyList()
+        val res = runCatching { context.packageManager.getResourcesForApplication(c.packageName) }.getOrNull()
+        return list.take(2).map { ca ->
+            val key = c.packageName + ":" + ca.icon
+            val icon = iconCache.getOrPut(key) {
+                if (res == null || ca.icon == 0) null
+                else runCatching { res.getDrawable(ca.icon, null)?.toBitmap(72) }.getOrNull()
+            }
+            MediaCustomAction(ca.action, ca.name?.toString().orEmpty(), icon)
+        }
+    }
+
+    fun custom(action: String) {
+        active?.transportControls?.sendCustomAction(action, null)
     }
 
     fun playPause() {

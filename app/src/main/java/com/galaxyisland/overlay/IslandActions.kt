@@ -19,6 +19,7 @@ interface IslandCallbacks {
     fun mediaNext()
     fun mediaPrevious()
     fun mediaSeek(ms: Long)
+    fun mediaCustom(action: String)
     fun timerToggle()
     fun timerAdd(ms: Long)
     fun timerCancel()
@@ -35,6 +36,7 @@ object NoopCallbacks : IslandCallbacks {
     override fun mediaNext() {}
     override fun mediaPrevious() {}
     override fun mediaSeek(ms: Long) {}
+    override fun mediaCustom(action: String) {}
     override fun timerToggle() {}
     override fun timerAdd(ms: Long) {}
     override fun timerCancel() {}
@@ -69,6 +71,7 @@ class IslandActions(private val context: Context) : IslandCallbacks {
     override fun mediaNext() { app.mediaTracker?.next() }
     override fun mediaPrevious() { app.mediaTracker?.previous() }
     override fun mediaSeek(ms: Long) { app.mediaTracker?.seekTo(ms) }
+    override fun mediaCustom(action: String) { app.mediaTracker?.custom(action) }
 
     override fun timerToggle() = app.timer.toggle()
     override fun timerAdd(ms: Long) = app.timer.addMillis(ms)

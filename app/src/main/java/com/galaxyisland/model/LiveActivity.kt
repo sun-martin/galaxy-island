@@ -4,6 +4,9 @@ import android.app.PendingIntent
 import android.graphics.Bitmap
 import com.galaxyisland.settings.Feature
 
+/** An app-defined media button (e.g. YouTube Music "Like", Spotify "Add to library"). */
+data class MediaCustomAction(val action: String, val label: String, val icon: Bitmap?)
+
 /** A button taken from a real notification action. Tapping it fires the app's own PendingIntent. */
 data class IslandAction(
     val label: String,
@@ -37,6 +40,7 @@ data class MediaActivity(
     val canSkipPrevious: Boolean,
     override val packageName: String,
     override val contentIntent: PendingIntent?,
+    val customActions: List<MediaCustomAction> = emptyList(),
 ) : LiveActivity {
     override val key = KEY
     override val feature = Feature.MEDIA

@@ -52,6 +52,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
 import com.galaxyisland.core.ActivityHub
 import com.galaxyisland.core.IslandSnapshot
 import com.galaxyisland.model.CallActivity
@@ -163,7 +179,7 @@ private val DpSizeConverter: TwoWayConverter<DpSize, AnimationVector2D> = TwoWay
 )
 
 private val BubbleGap = 6.dp
-private val Margin = 14.dp
+private val Margin = 22.dp
 
 /**
  * The island and its satellite bubble. Shared by the overlay and the in-app live preview.
@@ -185,6 +201,7 @@ fun IslandScene(
     var alertExpanded by remember { mutableStateOf(false) }
     var selectedKey by remember { mutableStateOf<String?>(null) }
     var interaction by remember { mutableIntStateOf(0) }
+    var pulse by remember { mutableIntStateOf(0) }
 
     val activities = snapshot.activities
     val transient = snapshot.transient
@@ -276,12 +293,18 @@ fun IslandScene(
 
     // Gesture handlers always see the latest state.
     val state by rememberUpdatedState(Triple(mode, item, activities))
+    val cfgNow by rememberUpdatedState(config)
     val onTap: () -> Unit = {
         val (m, it, _) = state
         interaction++
         callbacks.haptic(HapticKind.TICK)
         when (m) {
-            Mode.COMPACT, Mode.EXPANDED, Mode.ALERT_EXPANDED -> it?.let { a -> callbacks.open(a); expanded = false }
+            Mode.COMPACT -> if (cfgNow.tapToExpand) {
+                expanded = true
+                pulse++
+                callbacks.haptic(HapticKind.CLICK)
+            } else it?.let { a -> callbacks.open(a) }
+            Mode.EXPANDED, Mode.ALERT_EXPANDED -> it?.let { a -> callbacks.open(a); expanded = false }
             Mode.ALERT -> when {
                 it is StatusAlert && it.contentIntent == null -> callbacks.dismissTransient()
                 it != null -> callbacks.open(it)
@@ -295,7 +318,7 @@ fun IslandScene(
         interaction++
         callbacks.haptic(HapticKind.HEAVY)
         when (m) {
-            Mode.COMPACT -> expanded = true
+            Mode.COMPACT -> if (cfgNow.tapToExpand) it?.let { a -> callbacks.open(a) } else { expanded = true; pulse++ }
             Mode.EXPANDED -> expanded = false
             Mode.ALERT -> if (it is NotificationAlert) { alertExpanded = true; callbacks.holdTransient() }
             Mode.ALERT_EXPANDED -> alertExpanded = false
@@ -333,13 +356,14 @@ fun IslandScene(
     Box(modifier.fillMaxSize()) {
         val pillTop = dims.pillTop + topExtra
 
-        if (config.style == IslandStyle.GLOW && mode != Mode.HIDDEN && mode != Mode.IDLE) {
+        val luxuryHalo = config.edgeLighting && mode == Mode.EXPANDED && item is MediaActivity
+        if ((config.style == IslandStyle.GLOW && mode != Mode.HIDDEN && mode != Mode.IDLE) || luxuryHalo) {
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = pillTop)
                     .size(size)
-                    .graphicsLayer { this.alpha = alpha * 0.75f }
+                    .graphicsLayer { this.alpha = alpha * (if (luxuryHalo && config.style != IslandStyle.GLOW) 0.45f else 0.75f) }
                     .blur(14.dp, BlurredEdgeTreatment.Unbounded)
                     .background(accent.copy(alpha = 0.85f), shape)
             )
@@ -386,6 +410,23 @@ fun IslandScene(
                 ) {
                     IslandContent(m, a, dims, colors, accentFor(a, colors.accent), bands, callbacks)
                 }
+            }
+        }
+
+        // Samsung-style effects: a light ripple when the island opens, then edge lighting
+        // running around the rim while it's expanded (faster while music plays).
+        if (config.edgeLighting) {
+            LaunchedEffect(mode == Mode.EXPANDED) { if (mode == Mode.EXPANDED) pulse++ }
+            OpenRipple(
+                trigger = pulse, color = accent, pillSize = size, corner = corner,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = pillTop),
+            )
+            if (mode == Mode.EXPANDED || mode == Mode.ALERT_EXPANDED) {
+                EdgeLight(
+                    color = accent, pillSize = size, corner = corner,
+                    fast = item is MediaActivity && item.isPlaying,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = pillTop).graphicsLayer { this.alpha = alpha },
+                )
             }
         }
 
@@ -472,7 +513,7 @@ private fun compactWidth(a: LiveActivity?): Float = when (a) {
 }
 
 private fun expandedBody(a: LiveActivity?): Dp = when (a) {
-    is MediaActivity -> 148.dp
+    is MediaActivity -> 182.dp
     is CallActivity -> 108.dp
     is TimerActivity -> if (a.isOwn) 112.dp else 78.dp
     is NavigationActivity -> 86.dp
@@ -552,6 +593,73 @@ fun Modifier.islandGestures(
                 if (total.getDistance() > slop * 2) onSwipe(total.x, total.y)
             }
             else -> Unit
+        }
+    }
+}
+
+
+/** Light ring that expands from the rim and fades, like a Samsung edge-lighting pulse. */
+@Composable
+private fun OpenRipple(trigger: Int, color: Color, pillSize: DpSize, corner: Dp, modifier: Modifier) {
+    val p = remember { Animatable(1f) }
+    LaunchedEffect(trigger) {
+        if (trigger > 0) {
+            p.snapTo(0f)
+            p.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
+        }
+    }
+    Canvas(modifier.size(pillSize)) {
+        val t = p.value
+        if (t >= 1f) return@Canvas
+        // Two staggered rings for depth.
+        for (k in 0..1) {
+            val lag = k * 0.22f
+            val tt = ((t - lag) / (1f - lag)).coerceIn(0f, 1f)
+            if (tt <= 0f || tt >= 1f) continue
+            val grow = 20.dp.toPx() * tt
+            val cr = corner.toPx().coerceAtMost(size.minDimension / 2) + grow
+            drawRoundRect(
+                color = (if (k == 0) color else Color.White).copy(alpha = (1f - tt) * (if (k == 0) 0.9f else 0.5f)),
+                topLeft = Offset(-grow, -grow),
+                size = Size(size.width + grow * 2, size.height + grow * 2),
+                cornerRadius = CornerRadius(cr, cr),
+                style = Stroke(width = (3.5f * (1f - tt) + 0.8f) * density),
+            )
+        }
+    }
+}
+
+/** A comet of light travelling around the island's rim (Samsung "edge lighting"). */
+@Composable
+private fun EdgeLight(color: Color, pillSize: DpSize, corner: Dp, fast: Boolean, modifier: Modifier) {
+    val t = rememberInfiniteTransition(label = "edge")
+    val angle by t.animateFloat(
+        0f, 360f, infiniteRepeatable(tween(if (fast) 2400 else 4800, easing = LinearEasing)), label = "edgeAngle",
+    )
+    val breathe by t.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "breathe")
+    Canvas(modifier.size(pillSize)) {
+        val s = 1.8.dp.toPx()
+        val r = corner.toPx().coerceAtMost(size.minDimension / 2)
+        val outer = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r, r))) }
+        val inner = Path().apply {
+            val ri = (r - s).coerceAtLeast(0f)
+            addRoundRect(RoundRect(s, s, size.width - s, size.height - s, CornerRadius(ri, ri)))
+        }
+        val ring = Path().apply { op(outer, inner, PathOperation.Difference) }
+        val c = center
+        val brush = Brush.sweepGradient(
+            0f to Color.Transparent,
+            0.55f to Color.Transparent,
+            0.78f to color.copy(alpha = 0.55f * breathe),
+            0.93f to color.copy(alpha = breathe),
+            0.985f to Color.White.copy(alpha = breathe),
+            1f to Color.Transparent,
+            center = c,
+        )
+        // Faint full rim so the shape reads as lit glass, plus the travelling highlight.
+        drawPath(ring, color.copy(alpha = 0.18f))
+        clipPath(ring) {
+            rotate(angle, c) { drawCircle(brush, radius = size.maxDimension, center = c) }
         }
     }
 }

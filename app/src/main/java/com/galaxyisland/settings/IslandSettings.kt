@@ -51,6 +51,10 @@ data class IslandConfig(
     val showNotificationContent: Boolean = true,
     val hideContentWhenLocked: Boolean = true,
     val haptics: Boolean = true,
+    /** Tap opens the big island (long-press opens the app). Off = iPhone behaviour. */
+    val tapToExpand: Boolean = true,
+    /** Samsung-style edge lighting and ripple when the island opens. */
+    val edgeLighting: Boolean = true,
     val hideInLandscape: Boolean = true,
     val realVisualizer: Boolean = false,
     val chargingPersistent: Boolean = false,
@@ -109,6 +113,8 @@ class SettingsRepository(context: Context) {
             showNotificationContent = prefs.getBoolean("notifContent", d.showNotificationContent),
             hideContentWhenLocked = prefs.getBoolean("hideLocked", d.hideContentWhenLocked),
             haptics = prefs.getBoolean("haptics", d.haptics),
+            tapToExpand = prefs.getBoolean("tapExpand", d.tapToExpand),
+            edgeLighting = prefs.getBoolean("edgeLight", d.edgeLighting),
             hideInLandscape = prefs.getBoolean("hideLandscape", d.hideInLandscape),
             realVisualizer = prefs.getBoolean("realViz", d.realVisualizer),
             chargingPersistent = prefs.getBoolean("chargePersist", d.chargingPersistent),
@@ -140,6 +146,8 @@ class SettingsRepository(context: Context) {
             .putBoolean("notifContent", c.showNotificationContent)
             .putBoolean("hideLocked", c.hideContentWhenLocked)
             .putBoolean("haptics", c.haptics)
+            .putBoolean("tapExpand", c.tapToExpand)
+            .putBoolean("edgeLight", c.edgeLighting)
             .putBoolean("hideLandscape", c.hideInLandscape)
             .putBoolean("realViz", c.realVisualizer)
             .putBoolean("chargePersist", c.chargingPersistent)

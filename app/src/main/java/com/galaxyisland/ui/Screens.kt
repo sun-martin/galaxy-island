@@ -281,14 +281,24 @@ fun AnimationScreen(onBack: () -> Unit) {
                 app.settings.update { it.copy(autoCollapseSec = v.roundToInt()) }
             }
         }
+        group("Samsung effects") {
+            SwitchRow("Edge lighting", "Light ripple when the island opens and a glow running around its edge",
+                checked = config.edgeLighting) { on -> app.settings.update { it.copy(edgeLighting = on) } }
+            RowDivider()
+            SwitchRow("Tap to open big island", "Tap shows controls (play, skip, like…). Long-press opens the app. Off = iPhone behaviour",
+                checked = config.tapToExpand) { on -> app.settings.update { it.copy(tapToExpand = on) } }
+        }
         group("Feedback") {
             SwitchRow("Haptic feedback", "Subtle vibration on taps, expand and alerts", checked = config.haptics,
                 icon = Icons.Rounded.Vibration) { on -> app.settings.update { it.copy(haptics = on) } }
         }
         group("Gestures") {
-            GestureRow("Tap", "Open the app behind the activity")
+            GestureRow("Tap", if (config.tapToExpand) "Open the big island with controls; tap it again to open the app" else "Open the app behind the activity")
             RowDivider()
-            GestureRow("Long-press or swipe down", "Expand for controls (play/pause, timer, call buttons…)")
+            GestureRow(if (config.tapToExpand) "Long-press" else "Long-press or swipe down",
+                if (config.tapToExpand) "Open the app directly" else "Expand for controls (play/pause, timer, call buttons…)")
+            RowDivider()
+            GestureRow("Swipe down", "Expand for controls")
             RowDivider()
             GestureRow("Swipe left / right", "Switch between running activities")
             RowDivider()
