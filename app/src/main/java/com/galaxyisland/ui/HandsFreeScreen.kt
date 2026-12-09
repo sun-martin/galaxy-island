@@ -88,12 +88,12 @@ fun HandsFreeScreen(onBack: () -> Unit) {
             }
             RowDivider()
             SwitchRow(
-                "Wrist flick", "Flick the top of the phone away = next, towards you = back",
+                "Wrist flick", "Tip the top of the phone away = next, towards you = back (instant)",
                 checked = config.handsFreeMotion, icon = Icons.Rounded.Sensors, iconColor = Color(0xFF0A84FF),
             ) { on -> app.settings.update { it.copy(handsFreeMotion = on) } }
             RowDivider()
             SwitchRow(
-                "Shake to like", "Shake the phone twice quickly = like the reel you're watching",
+                "Shake to like", "Shake the phone sideways (left-right) = like the reel you're watching",
                 checked = config.handsFreeShake, icon = Icons.Rounded.Vibration, iconColor = Color(0xFFFF2D55),
             ) { on -> app.settings.update { it.copy(handsFreeShake = on) } }
             RowDivider()
@@ -204,7 +204,7 @@ private fun MotionTester(flickSens: Float, shakeSens: Float) {
         Spacer(Modifier.height(12.dp))
         Meter("Wrist flick", flick, Color(0xFF0A84FF))
         Spacer(Modifier.height(10.dp))
-        Meter("Shake", shake, Color(0xFFFF2D55))
+        Meter("Sideways shake", shake, Color(0xFFFF2D55))
         Spacer(Modifier.height(12.dp))
         Text(last, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
     }

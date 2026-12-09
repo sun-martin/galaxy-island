@@ -162,7 +162,7 @@ class HandsFreeController(private val service: AccessibilityService) {
     fun perform(cmd: HandsFreeCommand, source: String) {
         if (!running) return
         val now = SystemClock.elapsedRealtime()
-        if (now - lastAction < 650) return // one command at a time
+        if (now - lastAction < 420) return // one command at a time
         lastAction = now
         val m = service.resources.displayMetrics
         val w = m.widthPixels.toFloat()
@@ -179,7 +179,7 @@ class HandsFreeController(private val service: AccessibilityService) {
 
     private fun swipe(x1: Float, y1: Float, x2: Float, y2: Float): GestureDescription {
         val p = Path().apply { moveTo(x1, y1); lineTo(x2, y2) }
-        return GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(p, 0, 230)).build()
+        return GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(p, 0, 160)).build()
     }
 
     private fun tap(x: Float, y: Float): GestureDescription {
