@@ -23,6 +23,7 @@ data class PermissionState(
     val exactAlarms: Boolean,
     val microphone: Boolean,
     val batteryUnrestricted: Boolean,
+    val phoneCalls: Boolean,
 ) {
     /** The island can appear at all. */
     val canRun get() = notificationAccess && (accessibility || overlay)
@@ -44,6 +45,7 @@ data class PermissionState(
                 exactAlarms = Build.VERSION.SDK_INT < 31 || am?.canScheduleExactAlarms() == true,
                 microphone = ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
                 batteryUnrestricted = pm?.isIgnoringBatteryOptimizations(pkg) == true,
+                phoneCalls = ctx.checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED,
             )
         }
     }

@@ -31,6 +31,9 @@ class IslandApp : Application() {
     /** Set by the notification listener while it can control media sessions. */
     var mediaTracker: com.galaxyisland.media.MediaTracker? = null
 
+    /** The connected notification listener, used to clear a notification from the island. */
+    var listener: com.galaxyisland.service.IslandNotificationListener? = null
+
     /** True while the accessibility host is connected; it takes over from the overlay host. */
     val accessibilityHostActive = MutableStateFlow(false)
     /** True while the notification listener is connected. */

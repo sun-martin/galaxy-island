@@ -207,7 +207,8 @@ fun IslandScene(
     val transient = snapshot.transient
     val primary = activities.firstOrNull { it.key == selectedKey } ?: activities.firstOrNull()
     val secondary = activities.firstOrNull { it.key != primary?.key }
-    val incomingCall = primary is CallActivity && primary.isIncoming
+    var collapsedIncoming by remember { mutableStateOf<String?>(null) }
+    val incomingCall = primary is CallActivity && primary.isIncoming && collapsedIncoming != primary.key
     val hidden = suspended || !config.enabled || (dims.landscape && config.hideInLandscape)
 
     val mode = when {
@@ -319,7 +320,7 @@ fun IslandScene(
         callbacks.haptic(HapticKind.HEAVY)
         when (m) {
             Mode.COMPACT -> if (cfgNow.tapToExpand) it?.let { a -> callbacks.open(a) } else { expanded = true; pulse++ }
-            Mode.EXPANDED -> expanded = false
+            Mode.EXPANDED -> { expanded = false; collapsedIncoming = it?.key }
             Mode.ALERT -> if (it is NotificationAlert) { alertExpanded = true; callbacks.holdTransient() }
             Mode.ALERT_EXPANDED -> alertExpanded = false
             else -> Unit
@@ -341,7 +342,7 @@ fun IslandScene(
         } else if (dy < 0) { // swipe up: dismiss / collapse
             when (m) {
                 Mode.ALERT, Mode.ALERT_EXPANDED -> callbacks.dismissTransient()
-                else -> expanded = false
+                else -> { expanded = false; collapsedIncoming = it?.key }
             }
         } else { // swipe down: expand
             when (m) {

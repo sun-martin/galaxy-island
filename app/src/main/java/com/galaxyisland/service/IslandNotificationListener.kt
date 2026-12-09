@@ -47,6 +47,7 @@ class IslandNotificationListener : NotificationListenerService() {
         media = MediaTracker(this, ComponentName(this, IslandNotificationListener::class.java), app.hub, app.appInfo)
             .also { it.start() }
         app.mediaTracker = media
+        app.listener = this
 
         // Pick up calls/navigation/downloads that were already running before we connected.
         runCatching { activeNotifications }.getOrNull()?.forEach { handle(it, isNewPost = false) }
@@ -81,6 +82,7 @@ class IslandNotificationListener : NotificationListenerService() {
         media?.stop()
         media = null
         if (app.mediaTracker != null) app.mediaTracker = null
+        if (app.listener === this) app.listener = null
         app.hub.removeWhere { it.packageName != null && it.key != IslandApp.OWN_TIMER_KEY }
         app.signals.release()
         app.listenerConnected.value = false

@@ -33,6 +33,8 @@ class ActivityHub(
     private val config: StateFlow<IslandConfig>,
 ) {
     private val persistent = MutableStateFlow<Map<String, LiveActivity>>(emptyMap())
+    private val hidden = HashMap<String, String>()
+    private val hiddenKeys = MutableStateFlow<Set<String>>(emptySet())
     private val transient = MutableStateFlow<Pair<LiveActivity, Int>?>(null)
     private val queue = ArrayDeque<Pair<LiveActivity, Long>>()
     private var transientJob: Job? = null
@@ -40,19 +42,41 @@ class ActivityHub(
 
 
     val snapshot: StateFlow<IslandSnapshot> =
-        combine(persistent, transient, config) { map, tr, cfg ->
+        combine(persistent, transient, config, hiddenKeys) { map, tr, cfg, _ ->
             val visible = map.values
+                .filter { it.key !in hiddenKeys.value }
                 .filter { cfg.has(it.feature) && (it.packageName == null || it.packageName !in cfg.excludedApps) }
                 .sortedByDescending { it.priority }
             IslandSnapshot(visible, tr?.first?.takeIf { cfg.has(it.feature) }, tr?.second ?: 0)
         }.stateIn(scope, SharingStarted.Eagerly, IslandSnapshot())
 
     fun upsert(activity: LiveActivity) {
+        // Something new happened (next song, new status): show it again after an X.
+        hidden[activity.key]?.let { sig -> if (sig != signature(activity)) unhide(activity.key) }
         persistent.value = persistent.value + (activity.key to activity)
     }
 
     fun remove(key: String) {
+        unhide(key)
         if (key in persistent.value) persistent.value = persistent.value - key
+    }
+
+    /** User closed this activity with X: keep it off the island until it changes or ends. */
+    fun hide(key: String) {
+        val a = persistent.value[key] ?: return
+        hidden[key] = signature(a)
+        hiddenKeys.value = hidden.keys.toSet()
+    }
+
+    private fun unhide(key: String) {
+        if (hidden.remove(key) != null) hiddenKeys.value = hidden.keys.toSet()
+    }
+
+    private fun signature(a: LiveActivity): String = when (a) {
+        is com.galaxyisland.model.MediaActivity -> a.title + "|" + a.artist
+        is com.galaxyisland.model.NavigationActivity -> a.instruction
+        is com.galaxyisland.model.LiveUpdateActivity -> a.title
+        else -> a.key
     }
 
     fun removeWhere(predicate: (LiveActivity) -> Boolean) {

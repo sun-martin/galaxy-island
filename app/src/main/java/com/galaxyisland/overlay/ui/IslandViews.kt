@@ -159,6 +159,9 @@ fun IslandContent(
             Mode.ALERT -> Alert(a, dims, c, accent)
             Mode.ALERT_EXPANDED -> if (a is NotificationAlert) NotificationExpanded(a, dims, c, accent, cb)
         }
+        if (a != null && (mode == Mode.EXPANDED || mode == Mode.ALERT_EXPANDED)) {
+            CloseButton(dims, c, Modifier.align(Alignment.TopEnd)) { cb.hide(a); cb.haptic(HapticKind.TICK) }
+        }
     }
 }
 
@@ -292,7 +295,8 @@ private fun ExpandedFrame(
         Row(Modifier.fillMaxWidth().height(dims.compactH), verticalAlignment = Alignment.CenterVertically) {
             T(left, c.dim, 11.sp, FontWeight.Medium, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(dims.cameraW + 28.dp))
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            // Leave room for the X button in the corner.
+            Box(Modifier.weight(1f).padding(end = 26.dp), contentAlignment = Alignment.CenterEnd) {
                 T(right, rightColor, 11.sp, FontWeight.Medium, tnum = true)
             }
         }
@@ -554,19 +558,26 @@ private fun CallControls(a: CallActivity, c: IslandColors, cb: IslandCallbacks) 
             delay(600)
         }
     }
-    val end = a.actions.firstOrNull { act -> com.galaxyisland.overlay.END_WORDS.any { it in act.label.lowercase() } }
+    val l = { words: List<String> -> a.actions.firstOrNull { act -> words.any { it in act.label.lowercase() } } }
+    val isPhone = a.packageName in com.galaxyisland.overlay.PHONE_APPS
+    val canSpeaker = isPhone || l(com.galaxyisland.overlay.SPEAKER_WORDS) != null
+    val canEnd = l(com.galaxyisland.overlay.END_WORDS) != null || (isPhone && com.galaxyisland.util.PhoneControl.allowed(ctx))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         val th = AppThemes.of(a.packageName)
         CallKey(if (audio.first) Icons.Rounded.MicOff else Icons.Rounded.Mic, "Mute", audio.first, c, theme = th) {
             cb.callMute(a); cb.haptic(HapticKind.CLICK)
         }
-        CallKey(Icons.AutoMirrored.Rounded.VolumeUp, "Speaker", audio.second, c, theme = th) {
-            cb.callSpeaker(a); cb.haptic(HapticKind.CLICK)
+        if (canSpeaker) {
+            CallKey(Icons.AutoMirrored.Rounded.VolumeUp, "Speaker", audio.second, c, theme = th) {
+                cb.callSpeaker(a); cb.haptic(HapticKind.CLICK)
+            }
         }
-        CallKey(Icons.Rounded.Dialpad, "Keypad", false, c) { cb.open(a) }
-        CallKey(Icons.Rounded.CallEnd, "End", false, c, danger = true) {
-            if (end != null) cb.action(a, end) else cb.open(a)
-            cb.haptic(HapticKind.HEAVY)
+        if (isPhone) CallKey(Icons.Rounded.Dialpad, "Keypad", false, c) { cb.open(a) }
+        else CallKey(Icons.Rounded.OpenInFull, "Open", false, c) { cb.open(a) }
+        if (canEnd) {
+            CallKey(Icons.Rounded.CallEnd, "End", false, c, danger = true) {
+                cb.callEnd(a); cb.haptic(HapticKind.HEAVY)
+            }
         }
     }
     // The call app's other buttons (Discord "Deafen", Teams "Raise hand", video…)
@@ -709,7 +720,7 @@ private fun NotificationHeader(a: NotificationAlert, dims: IslandDims, c: Island
                 T(a.appLabel, c.dim, 11.sp, FontWeight.Medium)
             }
             Spacer(Modifier.width(dims.cameraW + 24.dp))
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { T("now", c.dim, 11.sp) }
+            Box(Modifier.weight(1f).padding(end = 26.dp), contentAlignment = Alignment.CenterEnd) { T("now", c.dim, 11.sp) }
         }
         body()
     }
@@ -739,8 +750,13 @@ private fun NotificationExpanded(a: NotificationAlert, dims: IslandDims, c: Isla
                     cb.action(a, act); cb.haptic(HapticKind.CLICK)
                 }
             }
-            Pill("Mute app", c.track, c.dim, Modifier.weight(1f), icon = Icons.Rounded.NotificationsOff) {
-                cb.muteApp(a.packageName); cb.haptic(HapticKind.CLICK)
+            Pill("Clear", c.track, c.fg, Modifier.weight(1f), icon = Icons.Rounded.Close) {
+                cb.clearNotification(a); cb.haptic(HapticKind.CLICK)
+            }
+            if (a.actions.size < 2) {
+                Pill("Mute app", c.track, c.dim, Modifier.weight(1f), icon = Icons.Rounded.NotificationsOff) {
+                    cb.muteApp(a.packageName); cb.haptic(HapticKind.CLICK)
+                }
             }
         }
     }
@@ -1001,4 +1017,21 @@ private fun Modifier.appWash(theme: AppTheme): Modifier = drawBehind {
             radius = size.width * 0.9f,
         )
     )
+}
+
+
+/** Small X in the top-right corner: closes this item on the island (until something new happens). */
+@Composable
+private fun CloseButton(dims: IslandDims, c: IslandColors, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .padding(top = (dims.compactH - 26.dp) / 2, end = 12.dp)
+            .size(26.dp)
+            .clip(CircleShape)
+            .background(c.track)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Rounded.Close, "Close", tint = c.fg, modifier = Modifier.size(15.dp))
+    }
 }

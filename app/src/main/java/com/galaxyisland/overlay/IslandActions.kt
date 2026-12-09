@@ -18,6 +18,12 @@ enum class HapticKind { TICK, CLICK, HEAVY }
 
 val MUTE_WORDS = listOf("mute", "unmute", "stlm", "mikrof", "ztlum", "stumm")
 val SPEAKER_WORDS = listOf("speaker", "reproduk", "hlasit", "lautsprecher")
+/** System phone apps: hang-up via TelecomManager works for these calls. */
+val PHONE_APPS = setOf(
+    "com.samsung.android.dialer", "com.samsung.android.incallui", "com.google.android.dialer",
+    "com.android.dialer", "com.android.server.telecom", "com.android.incallui",
+)
+
 val END_WORDS = listOf("end", "hang", "ukonč", "ukonc", "zložiť", "zavesiť", "auflegen", "decline", "odmiet", "disconnect", "leave", "odpoj", "opustiť")
 
 /** Everything the island UI can do. Real implementation below; the settings preview uses a no-op. */
@@ -31,6 +37,9 @@ interface IslandCallbacks {
     fun mediaCustom(action: String)
     fun mediaSkipBy(ms: Long)
     fun callMute(call: CallActivity)
+    fun callEnd(call: CallActivity)
+    fun hide(activity: LiveActivity)
+    fun clearNotification(alert: NotificationAlert)
     fun callSpeaker(call: CallActivity)
     fun timerToggle()
     fun timerAdd(ms: Long)
@@ -51,6 +60,30 @@ object NoopCallbacks : IslandCallbacks {
     override fun mediaCustom(action: String) {}
     override fun mediaSkipBy(ms: Long) {}
     override fun callMute(call: CallActivity) {}
+    override fun callEnd(call: CallActivity) {}
+    override fun hide(activity: LiveActivity) {}
+    override fun clearNotification(alert: NotificationAlert) {}
+    /** App's own hang-up button; for normal phone calls Android's TelecomManager.endCall(). */
+    override fun callEnd(call: CallActivity) {
+        val own = call.actions.firstOrNull { a -> END_WORDS.any { it in a.label.lowercase() } }
+        if (own?.intent != null) { own.intent.sendSafely(context); return }
+        if (call.packageName in PHONE_APPS && PhoneControl.endCall(context)) return
+        info("Can't hang up from the island", "${call.appLabel} doesn't allow it — opening the call")
+        open(call)
+    }
+
+    override fun hide(activity: LiveActivity) {
+        if (activity.key == app.hub.snapshot.value.transient?.key) app.hub.dismissTransient()
+        else app.hub.hide(activity.key)
+    }
+
+    /** Removes the notification itself (like swiping it away in the panel). */
+    override fun clearNotification(alert: NotificationAlert) {
+        val sbnKey = alert.key.removePrefix("notif:")
+        app.listener?.let { l -> runCatching { l.cancelNotification(sbnKey) } }
+        app.hub.removeTransient(alert.key)
+    }
+
     override fun callSpeaker(call: CallActivity) {}
     override fun timerToggle() {}
     override fun timerAdd(ms: Long) {}

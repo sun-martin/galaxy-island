@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Accessibility
 import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.Check
@@ -445,6 +446,7 @@ fun PermissionsScreen(onBack: () -> Unit) {
     val p = remember(tick, refresh) { PermissionState.read(ctx) }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
     val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
+    val phoneLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
 
     OneUiScreen("Permissions", "What each one is for — nothing is bypassed", onBack) {
         group("Required") {
@@ -477,6 +479,11 @@ fun PermissionsScreen(onBack: () -> Unit) {
                 ) { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
                 RowDivider()
             }
+            PermissionRow(
+                Icons.Rounded.Call, Color(0xFF34C759), "Phone calls", p.phoneCalls,
+                "Lets the island's red End button hang up normal phone calls. Galaxy Island never makes calls or reads your call log.",
+            ) { phoneLauncher.launch(Manifest.permission.ANSWER_PHONE_CALLS) }
+            RowDivider()
             PermissionRow(
                 Icons.Rounded.Alarm, Color(0xFFFF9F0A), "Alarms & reminders", p.exactAlarms,
                 "Makes timers end exactly on time while the phone sleeps. Without it Android may deliver the alarm a little late.",

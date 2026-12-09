@@ -68,7 +68,10 @@ class NotificationParser(
         val voiceLike = pkg in VOIP_APPS && ongoing && (
             CALL_HINTS.any { it in channelLc } || CALL_HINTS.any { it in title.lowercase() } || CALL_HINTS.any { it in text.lowercase() }
             )
-        if (n.category == Notification.CATEGORY_CALL || template.endsWith("CallStyle") || voiceLike) {
+        val missed = n.category == CATEGORY_MISSED_CALL ||
+            MISSED_WORDS.any { it in title.lowercase() || it in text.lowercase() }
+        val liveCall = ongoing || n.fullScreenIntent != null
+        if (!missed && liveCall && (n.category == Notification.CATEGORY_CALL || template.endsWith("CallStyle") || voiceLike)) {
             return Parsed.Ongoing(parseCall(sbn, n, extras, title, text, appLabel))
         }
 
@@ -265,6 +268,8 @@ class NotificationParser(
 
     companion object {
         private const val CATEGORY_NAVIGATION = "navigation"
+        private const val CATEGORY_MISSED_CALL = "missed_call"
+        private val MISSED_WORDS = listOf("missed", "zmeškan", "nepřijat", "neprijat", "verpasst", "nieodebran")
         // Android 16 Live Updates (constants spelled out so older SDKs compile).
         private const val EXTRA_REQUEST_PROMOTED = "android.requestPromotedOngoing"
         private const val EXTRA_SHORT_CRITICAL_TEXT = "android.shortCriticalText"
