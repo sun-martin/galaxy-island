@@ -11,7 +11,6 @@ import com.galaxyisland.model.StatusKind
 import com.galaxyisland.settings.Feature
 import com.galaxyisland.util.CallAudio
 import com.galaxyisland.util.PhoneControl
-import com.galaxyisland.model.NotificationAlert
 import com.galaxyisland.util.Haptics
 import com.galaxyisland.util.launchApp
 import com.galaxyisland.util.sendSafely
