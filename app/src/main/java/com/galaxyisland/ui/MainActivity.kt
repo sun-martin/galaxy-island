@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Widgets
@@ -62,7 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.galaxyisland.IslandApp
 
-enum class Screen { HOME, FEATURES, APPEARANCE, ANIMATION, TIMER, PERMISSIONS, BATTERY, ABOUT }
+enum class Screen { HOME, FEATURES, APPEARANCE, ANIMATION, TIMER, HANDSFREE, PERMISSIONS, BATTERY, ABOUT }
 
 /** Changes every time the activity resumes, so permission states are re-read. */
 val LocalResumeTick = compositionLocalOf { 0 }
@@ -98,6 +99,7 @@ class MainActivity : ComponentActivity() {
     private fun screenFrom(i: Intent?): Screen? = when (i?.getStringExtra(EXTRA_SCREEN)) {
         "timer" -> Screen.TIMER
         "permissions" -> Screen.PERMISSIONS
+        "handsfree" -> Screen.HANDSFREE
         else -> null
     }
 
@@ -139,6 +141,7 @@ private fun AppRoot(requested: Screen?, consumed: () -> Unit) {
             Screen.PERMISSIONS -> PermissionsScreen(back)
             Screen.BATTERY -> BatteryScreen(back)
             Screen.ABOUT -> AboutScreen(back)
+            Screen.HANDSFREE -> HandsFreeScreen(back)
         }
     }
 }
@@ -221,6 +224,9 @@ private fun HomeScreen(go: (Screen) -> Unit) {
             NavRow("Animation & gestures", "Speed, bounce, auto-collapse, haptics", Icons.Rounded.Tune, Color(0xFF0A84FF)) { go(Screen.ANIMATION) }
             RowDivider()
             NavRow("Timer & stopwatch", "Runs live in the island", Icons.Rounded.Timer, Color(0xFFFF9F0A)) { go(Screen.TIMER) }
+            RowDivider()
+            NavRow("Hands-free scrolling", if (config.handsFree) "On · voice & movement" else "Scroll Instagram by voice or movement",
+                Icons.Rounded.Swipe, Color(0xFFBF5AF2)) { go(Screen.HANDSFREE) }
         }
         group("System") {
             NavRow(

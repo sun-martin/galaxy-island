@@ -53,6 +53,7 @@ import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PowerOff
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Timer
@@ -621,6 +622,7 @@ private fun statusIcon(s: StatusAlert): ImageVector = when (s.kind) {
     StatusKind.BATTERY_FULL -> Icons.Rounded.BatteryFull
     StatusKind.CHARGER -> Icons.Rounded.PowerOff
     StatusKind.TIMER_DONE -> Icons.Rounded.Alarm
+    StatusKind.HANDSFREE -> Icons.Rounded.RecordVoiceOver
     StatusKind.INFO -> Icons.Rounded.Notifications
 }
 

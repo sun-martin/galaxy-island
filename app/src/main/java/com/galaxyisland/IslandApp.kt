@@ -38,6 +38,9 @@ class IslandApp : Application() {
     /** True while the camera locator is open, so the island doesn't cover the lens. */
     val suspendIsland = MutableStateFlow(false)
 
+    /** True while hands-free scrolling is listening in a feed app. */
+    val handsFreeActive = MutableStateFlow(false)
+
     /** Bumped by the UI after the user returns from a permission screen, so hosts re-check. */
     val hostRefresh = MutableStateFlow(0)
     /** True while some host has the island window on screen. */

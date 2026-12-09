@@ -84,7 +84,7 @@ fun FeaturesScreen(onBack: () -> Unit) {
     }
     OneUiScreen("Live activities", "Choose what the island shows", onBack) {
         group {
-            Feature.entries.forEachIndexed { i, f ->
+            Feature.entries.filter { it != Feature.HANDSFREE }.forEachIndexed { i, f ->
                 if (i > 0) RowDivider()
                 SwitchRow(f.title, f.description, checked = config.has(f)) { on ->
                     app.settings.update { c -> c.copy(features = if (on) c.features + f else c.features - f) }

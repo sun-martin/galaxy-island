@@ -19,6 +19,7 @@ enum class Feature(val title: String, val description: String) {
     DEVICES("Bluetooth & headphones", "Headphones or Bluetooth audio connected / disconnected"),
     VOLUME("Volume", "Media volume level when you press the volume keys"),
     WIFI("Wi-Fi", "Wi-Fi connected / disconnected"),
+    HANDSFREE("Hands-free feedback", "Confirms voice and motion commands"),
     BATTERY("Battery alerts", "Low battery warnings at 15% and 5%"),
 }
 
@@ -55,6 +56,12 @@ data class IslandConfig(
     val tapToExpand: Boolean = true,
     /** Samsung-style edge lighting and ripple when the island opens. */
     val edgeLighting: Boolean = true,
+    /** Hands-free scrolling in feed apps. */
+    val handsFree: Boolean = false,
+    val handsFreeVoice: Boolean = true,
+    val handsFreeMotion: Boolean = true,
+    val handsFreeWave: Boolean = false,
+    val handsFreeApps: Set<String> = setOf("com.instagram.android"),
     val hideInLandscape: Boolean = true,
     val realVisualizer: Boolean = false,
     val chargingPersistent: Boolean = false,
@@ -68,7 +75,7 @@ data class IslandConfig(
 ) {
     val hasManualCamera get() = camX >= 0 && camY >= 0 && camD > 0 && camRefW > 0
 
-    fun has(feature: Feature) = feature in features
+    fun has(feature: Feature) = feature == Feature.HANDSFREE || feature in features
 }
 
 class SettingsRepository(context: Context) {
@@ -115,6 +122,11 @@ class SettingsRepository(context: Context) {
             haptics = prefs.getBoolean("haptics", d.haptics),
             tapToExpand = prefs.getBoolean("tapExpand", d.tapToExpand),
             edgeLighting = prefs.getBoolean("edgeLight", d.edgeLighting),
+            handsFree = prefs.getBoolean("hf", d.handsFree),
+            handsFreeVoice = prefs.getBoolean("hfVoice", d.handsFreeVoice),
+            handsFreeMotion = prefs.getBoolean("hfMotion", d.handsFreeMotion),
+            handsFreeWave = prefs.getBoolean("hfWave", d.handsFreeWave),
+            handsFreeApps = prefs.getStringSet("hfApps", null)?.toSet() ?: d.handsFreeApps,
             hideInLandscape = prefs.getBoolean("hideLandscape", d.hideInLandscape),
             realVisualizer = prefs.getBoolean("realViz", d.realVisualizer),
             chargingPersistent = prefs.getBoolean("chargePersist", d.chargingPersistent),
@@ -148,6 +160,11 @@ class SettingsRepository(context: Context) {
             .putBoolean("haptics", c.haptics)
             .putBoolean("tapExpand", c.tapToExpand)
             .putBoolean("edgeLight", c.edgeLighting)
+            .putBoolean("hf", c.handsFree)
+            .putBoolean("hfVoice", c.handsFreeVoice)
+            .putBoolean("hfMotion", c.handsFreeMotion)
+            .putBoolean("hfWave", c.handsFreeWave)
+            .putStringSet("hfApps", c.handsFreeApps)
             .putBoolean("hideLandscape", c.hideInLandscape)
             .putBoolean("realViz", c.realVisualizer)
             .putBoolean("chargePersist", c.chargingPersistent)

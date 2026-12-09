@@ -175,7 +175,7 @@ data class NotificationAlert(
     override val priority = 60
 }
 
-enum class StatusKind { HEADPHONES, BLUETOOTH, WIFI, VOLUME, BATTERY_LOW, BATTERY_FULL, CHARGER, TIMER_DONE, INFO }
+enum class StatusKind { HEADPHONES, BLUETOOTH, WIFI, VOLUME, BATTERY_LOW, BATTERY_FULL, CHARGER, TIMER_DONE, HANDSFREE, INFO }
 
 /** Short system feedback (volume, Bluetooth, Wi-Fi…). Always transient. */
 data class StatusAlert(

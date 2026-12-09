@@ -28,6 +28,7 @@ class IslandAccessibilityService : AccessibilityService() {
     private var window: IslandWindow? = null
     private var scope: CoroutineScope? = null
     private var active = false
+    private var handsFree: com.galaxyisland.handsfree.HandsFreeController? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -38,8 +39,14 @@ class IslandAccessibilityService : AccessibilityService() {
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, "accessibility",
         )
         window = w
+        handsFree = com.galaxyisland.handsfree.HandsFreeController(this)
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = s
+        s.launch {
+            app.settings.config.map { it.handsFree to it.handsFreeApps }.distinctUntilChanged().collect { (on, _) ->
+                if (!on) handsFree?.stop()
+            }
+        }
         s.launch {
             app.settings.config.map { it.enabled }.distinctUntilChanged().collect { enabled ->
                 if (enabled) {
@@ -52,7 +59,15 @@ class IslandAccessibilityService : AccessibilityService() {
         }
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    /**
+     * Only the package name of the app in front is used (to switch hands-free mode on in
+     * Instagram/TikTok and off elsewhere). Window content is never read.
+     */
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        val pkg = event.packageName?.toString() ?: return
+        handsFree?.onForegroundApp(pkg)
+    }
     override fun onInterrupt() = Unit
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -77,6 +92,8 @@ class IslandAccessibilityService : AccessibilityService() {
         scope = null
         window?.hide()
         window = null
+        handsFree?.stop()
+        handsFree = null
         app.accessibilityHostActive.value = false
         app.signals.release()
     }

@@ -2,5 +2,5 @@
     <string name="app_name">Galaxy Island</string>
     <string name="listener_label">Galaxy Island live activities</string>
     <string name="a11y_label">Galaxy Island overlay</string>
-    <string name="a11y_description">Galaxy Island uses this service only to draw the island above the status bar so it can be tapped around the camera. It does not read screen content, observe what you type, or perform actions for you.</string>
+    <string name="a11y_description">Galaxy Island uses this service to draw the island above the status bar, and — only if you turn on Hands-free scrolling — to perform a single swipe or tap when you say a command or flick the phone in Instagram, TikTok or YouTube. It only sees which app is open, never screen content or what you type, and it never acts on its own.</string>
 </resources>
