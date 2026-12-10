@@ -196,6 +196,8 @@ class NotificationParser(
         }
 
         // 6. Everything else may become a transient alert
+        // Clock apps' stopwatch/timer status is a live activity, never a message (no duplicate pop-up).
+        if (pkg in CLOCK_APPS && n.category != Notification.CATEGORY_ALARM) return ignore("clock status (shown as stopwatch/timer)")
         if (ongoing) return ignore("ongoing, not a recognised live activity")
         if (!isNewPost) return ignore("update without new text")
         if ((n.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return ignore("group summary")
@@ -335,11 +337,23 @@ class NotificationParser(
             "com.global.foodpanda.android", "com.deliveroo.orderapp", "com.lyft.android", "com.bolt.food",
             "sk.foodora", "com.google.android.apps.fitness", "com.strava", "com.flightradar24free",
             "com.sec.android.app.shealth", "com.nike.plusgps", "com.runtastic.android",
+            // live sports scores
+            "com.fotmob.android", "com.sofascore.results", "de.motain.iliga", "com.espn.score_center",
+            "com.livescore", "com.flashscore.android",
+            // e-scooters & bikes
+            "com.limebike", "com.tier.app", "com.bird", "ee.mtakso.scooters", "com.dott.app",
+            // travel & tickets
+            "com.ryanair.cheapflights", "com.wizzair.WizzAirApp", "com.booking", "com.airbnb.android",
+            "com.idos.idos", "sk.ims.mhd", "com.google.android.apps.walletnfcrel",
+            // parcels & food
+            "cz.packeta.app", "com.dpd.mobile", "com.bolt.courier", "com.mcdonalds.app",
         )
         val VOIP_APPS = setOf(
             "com.discord", "com.microsoft.teams", "us.zoom.videomeetings", "com.google.android.apps.meetings",
             "com.google.android.apps.tachyon", "com.Slack", "com.skype.raider", "org.telegram.messenger",
             "com.whatsapp", "com.facebook.orca", "org.thoughtcrime.securesms", "com.viber.voip",
+            "com.instagram.android", "com.snapchat.android", "com.facebook.katana", "jp.naver.line.android",
+            "com.kakao.talk", "com.whatsapp.w4b", "com.microsoft.teams2", "com.webex.meetings", "com.gotomeeting",
         )
         private val CALL_HINTS = listOf("call", "voice", "meeting", "huddle", "hovor", "hlas", "stage")
         val NAV_PACKAGES = setOf(
@@ -350,6 +364,7 @@ class NotificationParser(
             "net.osmand.plus",
             "com.sygic.aura",
             "cz.seznam.mapy",
+            "com.tomtom.gplay.navapp", "com.mapfactor.navigator", "com.citymapper.app.release", "com.yandex.yandexnavi",
         )
     }
 }

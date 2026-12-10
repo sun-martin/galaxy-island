@@ -110,6 +110,12 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AppRoot(requested: Screen?, consumed: () -> Unit) {
+    val ctx = LocalContext.current
+    var onboarding by remember { mutableStateOf(!Onboarding.done(ctx)) }
+    if (onboarding) {
+        OnboardingScreen { onboarding = false }
+        return
+    }
     var stack by remember { mutableStateOf(listOf(Screen.HOME)) }
     LaunchedEffect(requested) {
         if (requested != null) {
@@ -170,6 +176,7 @@ private fun HomeScreen(go: (Screen) -> Unit) {
     }
 
     OneUiScreen(title = "Galaxy Island", subtitle = status.first) {
+        item { UpdateCard() }
         item {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
                 val snap = if (sample == Sample.LIVE) live else sampleSnapshot(sample)
@@ -238,6 +245,11 @@ private fun HomeScreen(go: (Screen) -> Unit) {
             RowDivider()
             NavRow("Battery optimisation", if (perms.batteryUnrestricted) "Unrestricted" else "Recommended for Samsung",
                 Icons.Rounded.BatteryChargingFull, Color(0xFF34C759)) { go(Screen.BATTERY) }
+            RowDivider()
+            NavRow("Setup guide", "Walk through the setup again", Icons.Rounded.AutoAwesome, Color(0xFF3E91FF)) {
+                Onboarding.setDone(ctx, false)
+                (ctx as? android.app.Activity)?.recreate()
+            }
             RowDivider()
             NavRow("Notification log", "Something didn't show? See why", Icons.Rounded.Info, Color(0xFFFF9F0A)) { go(Screen.LOG) }
             RowDivider()

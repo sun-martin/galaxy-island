@@ -68,6 +68,7 @@ import com.galaxyisland.timer.TimerMode
 import com.galaxyisland.timer.formatDuration
 import com.galaxyisland.timer.formatElapsed
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private val app get() = IslandApp.instance
 
@@ -104,7 +105,7 @@ fun FeaturesScreen(onBack: () -> Unit) {
             }
         }
         footnote("Do Not Disturb and each app's notification importance are respected: silent notifications never pop up on the island.")
-        group("Messages only on the island") {
+        group("Pop-ups only on the island") {
             InfoText(
                 "Android doesn't allow one app to switch off another app's pop-up. The only workaround is deleting the notification right after it arrives, and then you'd lose it from your notification panel. Instead, switch off the pop-up for each app below. The message still appears on the island, plays its sound and stays in your notification panel."
             )
@@ -114,7 +115,7 @@ fun FeaturesScreen(onBack: () -> Unit) {
             if (installed.isEmpty()) InfoText("No supported messaging apps found.")
             installed.forEach { (pkg, name) ->
                 RowDivider()
-                NavRow(name, "Notification categories → Messages → turn off \"Pop up\"", trailing = "Open") {
+                NavRow(name, "Turn off \"Pop up\" (or \"Show as pop-up\")", trailing = "Open") {
                     runCatching {
                         ctx.startActivity(
                             android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -173,6 +174,8 @@ private val MESSAGING_APPS = listOf(
     "com.google.android.apps.messaging" to "Google Messages",
     "com.microsoft.teams" to "Teams",
     "com.google.android.gm" to "Gmail",
+    "com.sec.android.app.clockpackage" to "Clock (stopwatch & timer)",
+    "com.google.android.deskclock" to "Google Clock",
 )
 
 // ------------------------------------------------------------------ appearance
@@ -601,8 +604,16 @@ fun AboutScreen(onBack: () -> Unit) {
             RowDivider()
             Limit("Navigation & screen recording", "Detected from the apps' ongoing notifications (Google Maps, Waze, HERE, OsmAnd, Sygic, Mapy.cz, Samsung/Android screen recorders). What's shown is what those apps put in their notification.")
         }
+        group("Updates") {
+            UpdateCard(autoCheck = false)
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val ctx = LocalContext.current
+            NavRow("Check for updates", "Installs over this version, settings are kept") {
+                scope.launch { com.galaxyisland.update.Updater.check(ctx, force = true) }
+            }
+        }
         group("Privacy") {
-            InfoText("Everything happens on your phone. Galaxy Island has no internet permission, no analytics and no accounts. Notification content is only kept in memory while it is on screen.")
+            InfoText("Everything happens on your phone. No analytics, no ads, no accounts. The only internet use is checking GitHub for a new version and downloading it when you tap Update. Notification content is only kept in memory while it is on screen.")
         }
         group("Built with") {
             InfoText("Kotlin · Jetpack Compose · NotificationListenerService · MediaSession · DisplayCutout · WindowManager overlays · AudioDeviceCallback · ConnectivityManager · BatteryManager · AlarmManager")

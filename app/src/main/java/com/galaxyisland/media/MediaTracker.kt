@@ -200,6 +200,9 @@ class MediaTracker(
             "com.disney.disneyplus", "com.wbd.stream", "com.hbo.hbonow", "com.samsung.android.video",
             "org.videolan.vlc", "com.mxtech.videoplayer.ad", "com.google.android.apps.youtube.creator",
             "com.sec.android.app.sbrowser", "com.android.chrome", "org.mozilla.firefox", "com.vimeo.android.videoapp",
+            "com.zhiliaoapp.musically", "com.instagram.android", "com.facebook.katana", "com.plexapp.android",
+            "com.google.android.videos", "com.skyshowtime.skyshowtime.google", "com.voyo.android", "com.markiza.voyo",
+            "com.apple.atve.androidtv.appletv", "com.crunchyroll.crunchyroid", "com.brave.browser", "com.opera.browser",
         )
     }
 }
