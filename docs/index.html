@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Galaxy Island – Dynamic Island for Samsung Galaxy</title>
+<meta name="description" content="Galaxy Island brings a Dynamic Island–style live-activity bar to Samsung Galaxy phones: music, calls, timers, charging, navigation and notifications around your camera.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='30 36 48 36'%3E%3Cpath d='M38,44 L70,44 A10,10 0 0 1 70,64 L38,64 A10,10 0 0 1 38,44 Z' fill='%23000' stroke='%233E91FF' stroke-width='1.5'/%3E%3Ccircle cx='54' cy='54' r='5' fill='%231E2633'/%3E%3Ccircle cx='39' cy='54' r='3' fill='%2334C759'/%3E%3Cpath fill='%233E91FF' d='M66,50h2v8h-2zM70,52h2v4h-2z'/%3E%3Cpath fill='%237FB6FF' d='M62,52h2v4h-2z'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #17171A;
+    --surface-2: #232327;
+    --on-bg: #FFFFFF;
+    --muted: #A1A1A8;
+    --accent: #3E91FF;
+    --accent-soft: #7FB6FF;
+    --green: #30D158;
+    --call: #34C759;
+    --orange: #FF9F0A;
+    --red: #FF453A;
+    --blue: #0A84FF;
+    --indigo: #5E5CE6;
+    --purple: #BF5AF2;
+    --cyan: #64D2FF;
+    --pink: #FF375F;
+    --radius: 26px;
+    --font: "SamsungOne", "One UI Sans", "Samsung Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--bg); color: var(--on-bg); font-family: var(--font);
+    line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+
+  /* ---------- Compact top bar (One UI style: appears after the tall title scrolls away) ---------- */
+  .topbar {
+    position: fixed; inset: 0 0 auto 0; height: 56px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 max(20px, env(safe-area-inset-left));
+    background: transparent; transition: background .25s;
+  }
+  .topbar.solid { background: rgba(0,0,0,.92); }
+  .topbar .brand {
+    display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; color: var(--on-bg);
+    opacity: 0; transition: opacity .25s;
+  }
+  .topbar.solid .brand { opacity: 1; }
+  .topbar .brand:hover { text-decoration: none; }
+  .topbar nav { display: flex; gap: 6px; }
+  .topbar nav a {
+    color: var(--muted); font-size: 14px; font-weight: 500; padding: 8px 12px; border-radius: 999px;
+  }
+  .topbar nav a:hover { color: var(--on-bg); background: var(--surface); text-decoration: none; }
+  @media (max-width: 620px) { .topbar nav a:not(.cta) { display: none; } }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
+
+  /* ---------- Hero: One UI tall title area ---------- */
+  .hero {
+    min-height: 100vh; min-height: 100svh;
+    display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; gap: 40px;
+    padding-top: 90px; padding-bottom: 60px;
+  }
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; text-align: center; gap: 48px; }
+    .hero .actions { justify-content: center; }
+  }
+  .eyebrow { color: var(--accent); font-size: 14px; font-weight: 600; letter-spacing: .02em; margin-bottom: 14px; }
+  h1 { font-size: clamp(42px, 7vw, 68px); font-weight: 600; line-height: 1.05; letter-spacing: -.02em; }
+  .lead { color: var(--muted); font-size: clamp(16px, 2vw, 19px); margin-top: 18px; max-width: 520px; }
+  @media (max-width: 860px) { .lead { margin-left: auto; margin-right: auto; } }
+  .actions { display: flex; gap: 12px; margin-top: 30px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 24px; border-radius: 999px;
+    font-size: 16px; font-weight: 600; border: 0; cursor: pointer; font-family: inherit;
+  }
+  .btn:hover { text-decoration: none; filter: brightness(1.08); }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.ghost { background: var(--surface); color: var(--on-bg); }
+  .fine { color: var(--muted); font-size: 13px; margin-top: 14px; }
+
+  /* ---------- Phone mockup ---------- */
+  .phone-stage { display: flex; justify-content: center; }
+  .phone {
+    position: relative; width: min(330px, 82vw); aspect-ratio: 9 / 19.5;
+    border-radius: 46px; padding: 10px; background: #1b1b1f;
+    box-shadow: 0 0 0 1px #2c2c31, 0 40px 120px -30px rgba(62,145,255,.45);
+  }
+  .screen {
+    position: relative; width: 100%; height: 100%; border-radius: 37px; overflow: hidden;
+    background:
+      radial-gradient(120% 60% at 20% 10%, rgba(62,145,255,.35), transparent 60%),
+      radial-gradient(90% 50% at 90% 80%, rgba(191,90,242,.25), transparent 60%),
+      linear-gradient(180deg, #2B3A67 0%, #0F1426 55%, #05060A 100%);
+  }
+  .statusbar {
+    transition: opacity .25s;
+    position: absolute; top: 14px; left: 26px; right: 22px; display: flex; justify-content: space-between;
+    font-size: 13px; font-weight: 600; color: #fff;
+  }
+  .statusbar .icons { display: flex; gap: 5px; align-items: center; }
+  .statusbar .icons i { display: block; background: #fff; border-radius: 2px; }
+  .lock {
+    position: absolute; top: 36%; width: 100%; text-align: center; color: #fff;
+  }
+  .lock .time { font-size: 64px; font-weight: 300; line-height: 1; letter-spacing: -.02em; }
+  .lock .date { font-size: 15px; font-weight: 500; opacity: .85; margin-top: 8px; }
+  .hint {
+    position: absolute; bottom: 26px; width: 100%; text-align: center; font-size: 12px; color: rgba(255,255,255,.65);
+  }
+  .dots { position: absolute; bottom: 50px; width: 100%; display: flex; justify-content: center; gap: 6px; }
+  .dots button {
+    width: 7px; height: 7px; border-radius: 50%; border: 0; padding: 0; background: rgba(255,255,255,.35); cursor: pointer;
+  }
+  .dots button[aria-pressed="true"] { background: #fff; }
+
+  /* ---------- The island ---------- */
+  .island {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    width: 128px; height: 34px; border-radius: 999px; background: #000;
+    box-shadow: 0 6px 22px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06);
+    transition: width .5s cubic-bezier(.2,.9,.25,1.15), height .5s cubic-bezier(.2,.9,.25,1.15), border-radius .5s;
+    cursor: pointer; overflow: hidden; color: #fff; border: 0; touch-action: none; user-select: none; font-family: inherit; text-align: left;
+    z-index: 5;
+  }
+  .island.wide { width: min(210px, 64%); }
+  .screen.busy .statusbar { opacity: 0; }
+  .island.expanded { width: calc(100% - 20px); height: 168px; border-radius: 40px; }
+  .island .camera {
+    position: absolute; top: 7px; left: 50%; transform: translateX(-50%);
+    width: 20px; height: 20px; border-radius: 50%; background: #0B0D12; box-shadow: inset 0 0 0 3px #1E2633;
+    transition: opacity .3s;
+  }
+  .island.expanded .camera { opacity: 0; }
+  .compact {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; transition: opacity .25s;
+  }
+  .island.expanded .compact { opacity: 0; pointer-events: none; }
+  .compact .l, .compact .r { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; min-width: 0; }
+  .full {
+    position: absolute; inset: 0; padding: 20px 22px; opacity: 0; transition: opacity .25s .1s;
+    pointer-events: none;
+  }
+  .island.expanded .full { opacity: 1; }
+
+  .art { width: 20px; height: 20px; border-radius: 6px; flex: none; }
+  .art.big { width: 56px; height: 56px; border-radius: 14px; }
+  .bars { display: flex; gap: 2px; align-items: center; height: 14px; }
+  .bars span { width: 3px; border-radius: 2px; background: var(--c, var(--accent)); animation: eq 1s ease-in-out infinite; }
+  .bars span:nth-child(2) { animation-delay: -.3s; }
+  .bars span:nth-child(3) { animation-delay: -.6s; }
+  .bars span:nth-child(4) { animation-delay: -.15s; }
+  @keyframes eq { 0%,100% { height: 4px; } 50% { height: 14px; } }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+  .pulse { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+
+  .row { display: flex; align-items: center; gap: 14px; }
+  .t1 { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t2 { font-size: 13px; color: #9A9AA2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grow { flex: 1; min-width: 0; }
+  .track { height: 4px; border-radius: 2px; background: rgba(255,255,255,.18); margin-top: 18px; overflow: hidden; }
+  .track i { display: block; height: 100%; background: #fff; border-radius: 2px; }
+  .times { display: flex; justify-content: space-between; font-size: 11px; color: #9A9AA2; margin-top: 6px; }
+  .ctrls { display: flex; justify-content: center; gap: 30px; margin-top: 8px; font-size: 20px; }
+  .pillbtn {
+    width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; flex: none;
+  }
+  .big-num { font-size: 40px; font-weight: 300; font-variant-numeric: tabular-nums; }
+
+  /* ---------- Sections ---------- */
+  section { padding: 80px 0; }
+  .sec-title { text-align: center; margin-bottom: 40px; }
+  .sec-title h2 { font-size: clamp(30px, 4.5vw, 44px); font-weight: 600; letter-spacing: -.01em; line-height: 1.15; }
+  .sec-title p { color: var(--muted); font-size: 17px; margin-top: 10px; }
+  .group-label { color: var(--accent); font-size: 13px; font-weight: 600; margin: 0 0 8px 20px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .card { background: var(--surface); border-radius: var(--radius); padding: 24px; }
+  .card h3 { font-size: 18px; font-weight: 600; margin: 16px 0 6px; }
+  .card p { color: var(--muted); font-size: 15px; }
+  .card .api { font-size: 12px; color: var(--accent-soft); margin-top: 12px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .badge {
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--c);
+  }
+  .badge svg { width: 22px; height: 22px; fill: #fff; }
+
+  /* One UI list group */
+  .list { background: var(--surface); border-radius: var(--radius); overflow: hidden; }
+  .list-row { display: flex; align-items: center; gap: 16px; padding: 16px 20px; }
+  .list-row + .list-row { border-top: .5px solid rgba(161,161,168,.18); }
+  .list-row .badge { width: 34px; height: 34px; }
+  .list-row .badge svg { width: 19px; height: 19px; }
+  .list-row b { font-weight: 500; font-size: 16px; display: block; }
+  .list-row span { color: var(--muted); font-size: 14px; }
+  .list-row .num {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff;
+    display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none;
+  }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+
+  .gesture { display: flex; align-items: center; gap: 16px; }
+  .gesture kbd {
+    font-family: inherit; font-size: 13px; font-weight: 600; background: var(--surface-2); color: var(--on-bg);
+    padding: 6px 12px; border-radius: 999px; white-space: nowrap; min-width: 120px; text-align: center;
+  }
+
+  .apps { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 10px; border-radius: 999px;
+    background: var(--surface); font-size: 14px; font-weight: 500;
+  }
+  .chip i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); display: block; }
+
+  .note { background: var(--surface); border-radius: var(--radius); padding: 20px 24px; color: var(--muted); font-size: 15px; }
+  .note b { color: var(--on-bg); font-weight: 600; }
+
+  .cta-band {
+    text-align: center; border-radius: 36px; padding: 56px 24px;
+    background: radial-gradient(80% 120% at 50% 0%, rgba(62,145,255,.28), transparent 70%), var(--surface);
+  }
+  .cta-band .actions { justify-content: center; }
+
+  footer { padding: 40px 0 60px; color: var(--muted); font-size: 13px; text-align: center; }
+  footer p + p { margin-top: 6px; }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s, transform .6s; }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    html { scroll-behavior: auto; }
+    .reveal { opacity: 1; transform: none; }
+  }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></symbol>
+  <symbol id="i-call" viewBox="0 0 24 24"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.96 8.96 0 0 0 12 4a9 9 0 1 0 9 9c0-2.12-.74-4.07-1.97-5.61zM12 20a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4zM11 20v-5.5H9L13 7v5.5h2L11 20z"/></symbol>
+  <symbol id="i-nav" viewBox="0 0 24 24"><path d="M12 2 4.5 20.29l.71.71L12 18l6.79 3 .71-.71L12 2z"/></symbol>
+  <symbol id="i-rec" viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></symbol>
+  <symbol id="i-head" viewBox="0 0 24 24"><path d="M12 1a9 9 0 0 0-9 9v7a3 3 0 0 0 3 3h3v-8H5v-2a7 7 0 0 1 14 0v2h-4v8h3a3 3 0 0 0 3-3v-7a9 9 0 0 0-9-9z"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M13 24c-3.26 0-6.19-1.99-7.4-5.02l-3.03-7.61a1 1 0 0 1 1.42-1.24l.79.4c.56.28.98.78 1.15 1.38L7 15h1V3.5a1.5 1.5 0 0 1 3 0V11h1V1.5a1.5 1.5 0 0 1 3 0V11h1V2.5a1.5 1.5 0 0 1 3 0V11h1V5.5a1.5 1.5 0 0 1 3 0V16c0 4.42-3.58 8-8 8z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0v2z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m11.99 18.54-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z"/></symbol>
+  <symbol id="i-batt" viewBox="0 0 24 24"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></symbol>
+  <symbol id="i-gh" viewBox="0 0 24 24"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3"/></symbol>
+</svg>
+
+<header class="topbar" id="topbar">
+  <a class="brand" href="#top" aria-label="Galaxy Island, back to top">
+    <svg width="34" height="22" viewBox="30 40 48 28" aria-hidden="true"><path d="M38,44 L70,44 A10,10 0 0 1 70,64 L38,64 A10,10 0 0 1 38,44 Z" fill="#000" stroke="#3E91FF" stroke-width="1.5"/><circle cx="54" cy="54" r="5" fill="#1E2633"/><circle cx="39" cy="54" r="3" fill="#34C759"/><path fill="#3E91FF" d="M66,50h2v8h-2zM70,52h2v4h-2z"/><path fill="#7FB6FF" d="M62,52h2v4h-2z"/></svg>
+    Galaxy Island
+  </a>
+  <nav aria-label="Sections">
+    <a href="#features">Features</a>
+    <a href="#gestures">Gestures</a>
+    <a href="#install">Install</a>
+    <a href="#privacy">Privacy</a>
+    <a class="cta" href="#download" style="color:#fff;background:var(--accent)">Download</a>
+  </nav>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <div>
+      <p class="eyebrow">For Samsung Galaxy · Android 11+</p>
+      <h1>Your camera,<br>now alive.</h1>
+      <p class="lead">Galaxy Island turns the punch-hole camera into a Dynamic Island–style live-activity bar. Music, calls, timers, charging, navigation and notifications — right where your eyes already are.</p>
+      <div class="actions">
+        <a class="btn primary" href="#download"><svg width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-dl"/></svg>Get the APK</a>
+        <a class="btn ghost" href="#features">See what it does</a>
+      </div>
+      <p class="fine">Free · No ads · No accounts · Built for One UI on S23, S24, S25 and S26</p>
+    </div>
+
+    <div class="phone-stage">
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar" aria-hidden="true">
+            <span id="sbTime">12:45</span>
+            <span class="icons"><i style="width:14px;height:9px"></i><i style="width:20px;height:9px;border-radius:3px"></i></span>
+          </div>
+          <button class="island" id="island" aria-expanded="false" aria-label="Galaxy Island demo. Activate to expand or collapse.">
+            <span class="camera" aria-hidden="true"></span>
+            <span class="compact" id="compact"></span>
+            <span class="full" id="full"></span>
+          </button>
+          <div class="lock" aria-hidden="true">
+            <div class="time" id="lockTime">12:45</div>
+            <div class="date" id="lockDate">Friday, 11 December</div>
+          </div>
+          <div class="dots" id="dots" role="group" aria-label="Choose demo activity"></div>
+          <div class="hint">Tap the island · swipe ← → to switch</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section id="features" class="wrap">
+    <div class="sec-title reveal">
+      <h2>Everything live, in one pill.</h2>
+      <p>Real Android APIs only — no hacks, no root.</p>
+    </div>
+    <div class="grid">
+      <article class="card reveal">
+        <div class="badge" style="--c:#7A5CFA"><svg><use href="#i-music"/></svg></div>
+        <h3>Music</h3>
+        <p>Album art, title, artist, progress with seek, play/pause/next/previous and a live visualizer. Works with Spotify, Samsung Music, YouTube Music and any media app.</p>
+        <p class="api">MediaSessionManager · MediaController</p>
+      </article>
+      <article class="card reveal">
+        <div class="badge" style="--c:var(--indigo)"><svg><use href="#i-bell"/></svg></div>
+        <h3>Notifications</h3>
+        <p>WhatsApp, Instagram, Messenger, Telegram and more — themed in each app's colours, with their actions. Respects Do Not Disturb, importance and private/secret visibility.</p>
+        <p class="api">NotificationListenerService · MessagingStyle</p>
+      </article>
+      <article class="card reveal">
+        <div class="badge" style="--c:var(--call)"><svg><use href="#i-call"/></svg></div>
+        <h3>Calls</h3>
+        <p>Caller name and avatar, live call duration, and answer, decline or hang up straight from the island.</p>
+        <p class="api">CallStyle · CATEGORY_CALL</p>
+      </article>
+      <article class="card reveal">
+        <div class="badge" style="--c:var(--orange)"><svg><use href="#i-timer"/></svg></div>
+        <h3>Timer &amp; stopwatch</h3>
+        <p>A built-in timer and stopwatch, plus running timers from your clock app.</p>
+        <p class="api">TimerController · AlarmManager</p>
+      </article>
+      <article class="card reveal">
+        <div class="badge" style="--c:var(--green)"><svg><use href="#i-bolt"/></svg></div>
+        <h3>Charging</h3>
+        <p>Charging animation, battery %, temperature, time to full, fully-charged and low-battery alerts.</p>
+        <p class="api">ACTION_BATTERY_CHANGED · BatteryManager</p>
+      </article>
+      <article class="card reveal">
+        <div class="badge" style="--c:var(--blue)"><svg><use href="#i-nav"/></svg></div>
+        <h3>Navigation</h3>
+        <p>Turn-by-turn from Google Maps and Waze, always in view while you drive or walk.</p>
+        <p class="api">Ongoing navigation notifications</p>
+      </article>
+      <article class="card reveal">
+        <div class="badge" style="--c:var(--red)"><svg><use href="#i-rec"/></svg></div>
+        <h3>Recording &amp; progress</h3>
+        <p>Screen recording, downloads and app installs show their progress around the camera.</p>
+        <p class="api">Ongoing / progress notifications</p>
+      </article>
+      <article class="card reveal">
+        <div class="badge" style="--c:var(--cyan)"><svg><use href="#i-head"/></svg></div>
+        <h3>Devices &amp; system</h3>
+        <p>Headphones and Bluetooth audio connecting, Wi-Fi changes and volume — a quick glance, then gone.</p>
+        <p class="api">AudioDeviceCallback · NetworkCallback</p>
+      </article>
+      <article class="card reveal">
+        <div class="badge" style="--c:var(--purple)"><svg><use href="#i-hand"/></svg></div>
+        <h3>Instagram Scroller</h3>
+        <p>Optional hands-free mode: say a command or flick the phone to scroll Reels, TikTok, YouTube Shorts and more. Off until you turn it on.</p>
+        <p class="api">Accessibility gesture · motion sensors</p>
+      </article>
+    </div>
+
+    <div style="margin-top:48px" class="reveal">
+      <p class="group-label" style="text-align:center;margin-left:0">Themed for the apps you use</p>
+      <div class="apps">
+        <span class="chip"><i style="--c:#25D366"></i>WhatsApp</span>
+        <span class="chip"><i style="background:linear-gradient(45deg,#FEDA75,#FA7E1E,#D62976,#962FBF,#4F5BD5)"></i>Instagram</span>
+        <span class="chip"><i style="background:linear-gradient(45deg,#0099FF,#A033FF,#FF5280)"></i>Messenger</span>
+        <span class="chip"><i style="--c:#2AABEE"></i>Telegram</span>
+        <span class="chip"><i style="--c:#1DB954"></i>Spotify</span>
+        <span class="chip"><i style="--c:#FF0033"></i>YouTube</span>
+        <span class="chip"><i style="--c:#5865F2"></i>Discord</span>
+        <span class="chip"><i style="--c:#FFFC00"></i>Snapchat</span>
+        <span class="chip"><i style="--c:#1A73E8"></i>Google Maps</span>
+        <span class="chip"><i style="--c:#33CCFF"></i>Waze</span>
+        <span class="chip"><i style="--c:#7A5CFA"></i>Samsung Music</span>
+        <span class="chip"><i style="--c:#3E91FF"></i>Samsung Messages</span>
+        <span class="chip"><i style="--c:#FC4C02"></i>Strava</span>
+        <span class="chip"><i style="--c:#009DE0"></i>Wolt</span>
+        <span class="chip" style="color:var(--muted)">+ many more</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="gestures" class="wrap">
+    <div class="two">
+      <div class="reveal">
+        <div class="sec-title" style="text-align:left">
+          <h2>Made for one hand.</h2>
+          <p>The same gestures you'd expect — try them on the phone above.</p>
+        </div>
+      </div>
+      <div class="reveal">
+        <p class="group-label">Gestures</p>
+        <div class="list">
+          <div class="list-row gesture"><kbd>Tap</kbd><span>Open the app</span></div>
+          <div class="list-row gesture"><kbd>Long-press / swipe ↓</kbd><span>Expand</span></div>
+          <div class="list-row gesture"><kbd>Swipe ← →</kbd><span>Switch activity</span></div>
+          <div class="list-row gesture"><kbd>Swipe ↑</kbd><span>Dismiss</span></div>
+          <div class="list-row gesture"><kbd>Tap outside</kbd><span>Collapse</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install" class="wrap">
+    <div class="sec-title reveal">
+      <h2>Set up in about a minute.</h2>
+      <p>The in-app setup wizard walks you through every switch.</p>
+    </div>
+    <div class="two">
+      <div class="reveal">
+        <p class="group-label">Install</p>
+        <div class="list">
+          <div class="list-row"><span class="num">1</span><div><b>Download the APK</b><span>Get the latest release on your phone.</span></div></div>
+          <div class="list-row"><span class="num">2</span><div><b>Open it</b><span>If asked, allow your browser or My Files to install unknown apps.</span></div></div>
+          <div class="list-row"><span class="num">3</span><div><b>Open Galaxy Island</b><span>Tap <em>Open setup</em> and follow the steps.</span></div></div>
+          <div class="list-row"><span class="num">4</span><div><b>Keep it running</b><span>Battery → <em>Unrestricted</em>, and add it to <em>Never auto sleeping apps</em>.</span></div></div>
+        </div>
+      </div>
+      <div class="reveal">
+        <p class="group-label">Permissions</p>
+        <div class="list">
+          <div class="list-row"><div class="badge" style="--c:var(--indigo)"><svg><use href="#i-bell"/></svg></div><div><b>Notification access</b><span>Required — this is how live activities appear.</span></div></div>
+          <div class="list-row"><div class="badge" style="--c:var(--blue)"><svg><use href="#i-layers"/></svg></div><div><b>Accessibility host</b><span>Recommended — lets the island sit above the status bar so you can tap it.</span></div></div>
+          <div class="list-row"><div class="badge" style="--c:var(--cyan)"><svg><use href="#i-layers"/></svg></div><div><b>Display over other apps</b><span>Simple mode, if you'd rather not use the accessibility host.</span></div></div>
+          <div class="list-row"><div class="badge" style="--c:var(--green)"><svg><use href="#i-batt"/></svg></div><div><b>Unrestricted battery</b><span>Stops One UI from putting the island to sleep.</span></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="note reveal" style="margin-top:14px">
+      <b>Switch greyed out?</b> On Android 13+ go to <em>App info → ⋮ → Allow restricted settings</em>, then try again. <b>Updating?</b> Just install the newer APK over the old one — your settings are kept.
+    </div>
+  </section>
+
+  <section id="privacy" class="wrap">
+    <div class="two">
+      <div class="reveal">
+        <div class="sec-title" style="text-align:left">
+          <h2>Stays on your phone.</h2>
+          <p>No analytics, no ads, no accounts. The only internet use is checking GitHub for a new version and downloading it when you tap Update. Notification content is only kept in memory while it's on screen.</p>
+        </div>
+      </div>
+      <div class="reveal">
+        <p class="group-label">Honest about Android's limits</p>
+        <div class="list">
+          <div class="list-row"><div><b>Clipboard</b><span>Background apps can't read it since Android 10 — Android 13+ shows its own copy toast.</span></div></div>
+          <div class="list-row"><div><b>Mute / speaker in calls</b><span>Only the default dialer can; the island shows the call app's own actions.</span></div></div>
+          <div class="list-row"><div><b>Inline reply</b><span>"Reply" opens the conversation instead.</span></div></div>
+          <div class="list-row"><div><b>Always On Display</b><span>Third-party apps can't draw on AOD.</span></div></div>
+          <div class="list-row"><div><b>Backdrop blur</b><span>Overlays can't blur other apps; shadows and glow are used instead.</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download" class="wrap">
+    <div class="cta-band reveal">
+      <h2 style="font-size:clamp(30px,4.5vw,44px);font-weight:600;line-height:1.15">Give your camera something to do.</h2>
+      <p style="color:var(--muted);margin-top:10px;font-size:17px">Signed release APK · Android 11 or newer · Galaxy phones with a punch-hole camera</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/sun-martin/galaxy-island/releases/latest/download/GalaxyIsland.apk"><svg width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-dl"/></svg>Download GalaxyIsland.apk</a>
+        <a class="btn ghost" href="https://github.com/sun-martin/galaxy-island"><svg width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-gh"/></svg>View on GitHub</a>
+      </div>
+      <p class="fine">Or build it yourself: open the project in Android Studio and press Run.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Galaxy Island · Kotlin · Jetpack Compose</p>
+  <p>Not affiliated with Samsung or Apple. Galaxy is a trademark of Samsung Electronics; Dynamic Island is a trademark of Apple Inc.</p>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Demo activities (colours match the app's overlay palette) ----------
+  var ACTIVITIES = [
+    {
+      name: "Music", wide: false,
+      compact: '<span class="l"><span class="art" style="background:linear-gradient(135deg,#1DB954,#0b5e2a)"></span></span>' +
+               '<span class="r"><span class="bars" style="--c:#1DB954"><span></span><span></span><span></span><span></span></span></span>',
+      full: '<div class="row"><span class="art big" style="background:linear-gradient(135deg,#1DB954,#0b5e2a)"></span>' +
+            '<div class="grow"><div class="t1">Midnight Drive</div><div class="t2">Neon Coast · Spotify</div></div>' +
+            '<span class="bars" style="--c:#1DB954"><span></span><span></span><span></span><span></span></span></div>' +
+            '<div class="track"><i style="width:42%"></i></div><div class="times"><span>1:24</span><span>−1:58</span></div>' +
+            '<div class="ctrls" aria-hidden="true"><span>⏮</span><span>⏸</span><span>⏭</span></div>'
+    },
+    {
+      name: "Call", wide: true,
+      compact: '<span class="l"><span class="dot" style="--c:#34C759"></span><span style="color:#34C759">Mom</span></span>' +
+               '<span class="r" style="color:#34C759" data-tick="call">0:12</span>',
+      full: '<div class="row" style="height:100%"><span class="art big" style="border-radius:50%;background:linear-gradient(135deg,#FF9F0A,#FF375F)"></span>' +
+            '<div class="grow"><div class="t2">Mobile</div><div class="t1">Mom</div><div class="t2" data-tick="call">0:12</div></div>' +
+            '<span class="pillbtn" style="background:#FF453A">✕</span><span class="pillbtn" style="background:#34C759">✓</span></div>'
+    },
+    {
+      name: "Timer", wide: false,
+      compact: '<span class="l" style="color:#FF9F0A"><svg width="16" height="16" fill="#FF9F0A" aria-hidden="true"><use href="#i-timer"/></svg></span>' +
+               '<span class="r" style="color:#FF9F0A;font-variant-numeric:tabular-nums" data-tick="timer">4:59</span>',
+      full: '<div class="row" style="height:100%"><div class="grow"><div class="t2">Timer · Pasta</div>' +
+            '<div class="big-num" style="color:#FF9F0A" data-tick="timer">4:59</div></div>' +
+            '<span class="pillbtn" style="background:rgba(255,159,10,.2);color:#FF9F0A">⏸</span>' +
+            '<span class="pillbtn" style="background:#1A1A1E">✕</span></div>'
+    },
+    {
+      name: "Charging", wide: true,
+      compact: '<span class="l" style="color:#30D158">Charging</span>' +
+               '<span class="r" style="color:#30D158"><svg width="16" height="16" fill="#30D158" aria-hidden="true"><use href="#i-bolt"/></svg>78%</span>',
+      full: '<div class="row" style="height:100%"><svg width="52" height="52" fill="#30D158" aria-hidden="true"><use href="#i-bolt"/></svg>' +
+            '<div class="grow"><div class="big-num" style="color:#30D158">78%</div><div class="t2">Full in 24 min · 31 °C</div></div></div>'
+    },
+    {
+      name: "Navigation", wide: true,
+      compact: '<span class="l" style="color:#0A84FF"><svg width="16" height="16" fill="#0A84FF" aria-hidden="true"><use href="#i-nav"/></svg>250 m</span>' +
+               '<span class="r" style="color:#9A9AA2">Maps</span>',
+      full: '<div class="row" style="height:100%"><span class="pillbtn" style="background:#0A84FF;width:56px;height:56px;border-radius:16px;font-size:28px">↱</span>' +
+            '<div class="grow"><div class="t1">In 250 m turn right</div><div class="t2">Hlavná ulica · ETA 12:58</div></div></div>'
+    },
+    {
+      name: "Message", wide: true,
+      compact: '<span class="l"><span class="art" style="border-radius:50%;background:#25D366"></span>Ema</span>' +
+               '<span class="r"><span class="dot" style="--c:#25D366"></span></span>',
+      full: '<div class="row"><span class="art big" style="border-radius:50%;background:#25D366"></span>' +
+            '<div class="grow"><div class="t2" style="color:#25D366">WhatsApp</div><div class="t1">Ema</div>' +
+            '<div class="t2" style="white-space:normal">Are we still on for tonight? 🍕</div></div></div>' +
+            '<div class="row" style="margin-top:14px;gap:8px"><span class="pillbtn" style="flex:1;height:36px;border-radius:18px;font-size:14px;font-weight:600;background:#1A1A1E">Reply</span>' +
+            '<span class="pillbtn" style="flex:1;height:36px;border-radius:18px;font-size:14px;font-weight:600;background:#1A1A1E">Mark read</span></div>'
+    }
+  ];
+
+  var island = document.getElementById("island");
+  var compactEl = document.getElementById("compact");
+  var fullEl = document.getElementById("full");
+  var dotsEl = document.getElementById("dots");
+  var current = 0;
+  var expanded = false;
+  var autoTimer = null;
+  var callSecs = 12;
+  var timerSecs = 299;
+
+  function fmt(s) {
+    var m = Math.floor(s / 60), r = s % 60;
+    return m + ":" + (r < 10 ? "0" : "") + r;
+  }
+
+  ACTIVITIES.forEach(function (a, i) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-label", "Show " + a.name);
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", function (e) { e.stopPropagation(); show(i); restartAuto(); });
+    dotsEl.appendChild(b);
+  });
+
+  function show(i) {
+    current = (i + ACTIVITIES.length) % ACTIVITIES.length;
+    var a = ACTIVITIES[current];
+    compactEl.innerHTML = a.compact;
+    fullEl.innerHTML = a.full;
+    island.classList.toggle("wide", a.wide);
+    island.parentNode.classList.toggle("busy", a.wide || expanded);
+    island.setAttribute("aria-label", "Galaxy Island demo: " + a.name + ". Activate to " + (expanded ? "collapse" : "expand") + ".");
+    Array.prototype.forEach.call(dotsEl.children, function (d, k) {
+      d.setAttribute("aria-pressed", k === current ? "true" : "false");
+    });
+    tick(false);
+  }
+
+  function setExpanded(v) {
+    expanded = v;
+    island.classList.toggle("expanded", v);
+    island.setAttribute("aria-expanded", v ? "true" : "false");
+    show(current);
+  }
+
+  function tick(advance) {
+    if (advance) {
+      callSecs += 1;
+      timerSecs = timerSecs > 0 ? timerSecs - 1 : 299;
+    }
+    document.querySelectorAll('[data-tick="call"]').forEach(function (el) { el.textContent = fmt(callSecs); });
+    document.querySelectorAll('[data-tick="timer"]').forEach(function (el) { el.textContent = fmt(timerSecs); });
+  }
+  setInterval(function () { tick(true); }, 1000);
+
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function restartAuto() {
+    if (autoTimer) clearInterval(autoTimer);
+    if (reduceMotion) return;
+    autoTimer = setInterval(function () { if (!expanded) show(current + 1); }, 3500);
+  }
+
+  // Tap = expand / collapse (on the real phone, tap opens the app and long-press expands).
+  var suppressClick = false;
+  island.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (suppressClick) { suppressClick = false; return; }
+    setExpanded(!expanded);
+    restartAuto();
+  });
+  // Tap outside the island collapses it.
+  document.querySelector(".screen").addEventListener("click", function () { if (expanded) setExpanded(false); });
+
+  // Swipes on the island: ← → switch, ↓ expand, ↑ dismiss (collapse).
+  var sx = 0, sy = 0, tracking = false;
+  island.addEventListener("pointerdown", function (e) { sx = e.clientX; sy = e.clientY; tracking = true; suppressClick = false; });
+  island.addEventListener("pointerup", function (e) {
+    if (!tracking) return;
+    tracking = false;
+    var dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    suppressClick = true;
+    if (Math.abs(dx) > Math.abs(dy)) show(current + (dx < 0 ? 1 : -1));
+    else setExpanded(dy > 0);
+    restartAuto();
+  });
+  island.addEventListener("pointercancel", function () { tracking = false; });
+  island.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") { show(current + 1); restartAuto(); e.preventDefault(); }
+    else if (e.key === "ArrowLeft") { show(current - 1); restartAuto(); e.preventDefault(); }
+    else if (e.key === "Escape" && expanded) { setExpanded(false); }
+  });
+
+  // ---------- Live clock on the mock lock screen ----------
+  function clock() {
+    var d = new Date();
+    var hm = d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes();
+    document.getElementById("lockTime").textContent = hm;
+    document.getElementById("sbTime").textContent = hm;
+    try {
+      document.getElementById("lockDate").textContent =
+        d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+    } catch (err) { /* keep static date */ }
+  }
+  clock();
+  setInterval(clock, 15000);
+
+  // ---------- One UI top bar: solid once the tall title has scrolled away ----------
+  var topbar = document.getElementById("topbar");
+  function onScroll() { topbar.classList.toggle("solid", window.scrollY > 260); }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  // ---------- Reveal on scroll ----------
+  var reveals = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window && !reduceMotion) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.12 });
+    reveals.forEach(function (el) { io.observe(el); });
+  } else {
+    reveals.forEach(function (el) { el.classList.add("in"); });
+  }
+
+  show(0);
+  restartAuto();
+})();
+</script>
+</body>
+</html>
