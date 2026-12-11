@@ -158,7 +158,7 @@ class TimerController(
     private fun createChannel() {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         val ch = NotificationChannel(CHANNEL, "Timer finished", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Alerts when a Galaxy Island timer ends"
+            description = "Alerts when a Universe Island timer ends"
             setSound(
                 RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),

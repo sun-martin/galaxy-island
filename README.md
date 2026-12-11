@@ -1,14 +1,14 @@
-# Galaxy Island
+# Universe Island
 
 A Dynamic Island–style live-activity bar for Samsung Galaxy phones (S23 / S24 / S25 / S26 and other Android 11+ devices with a punch-hole camera). Kotlin + Jetpack Compose, real Android APIs only.
 
 ## Install
 
-1. Open the latest release on GitHub (**Releases → GalaxyIsland-v1.0.x.apk**) on your phone and download the APK.
+1. Open the latest release on GitHub (**Releases → UniverseIsland-v1.0.x.apk**) on your phone and download the APK.
 2. Open it. If asked, allow your browser / My Files to **Install unknown apps**.
-3. Open **Galaxy Island** and tap **Open setup**:
-   - **Notification access** → turn on *Galaxy Island*. (Required.)
-   - **Accessibility host (recommended)** → Settings → Accessibility → Installed apps → *Galaxy Island overlay* → on.
+3. Open **Universe Island** and tap **Open setup**:
+   - **Notification access** → turn on *Universe Island*. (Required.)
+   - **Accessibility host (recommended)** → Settings → Accessibility → Installed apps → *Universe Island overlay* → on.
      This is what lets the island sit *above* the status bar so it can be tapped.
    - *or* **Display over other apps** if you don't want the accessibility host.
    - If a switch is greyed out: *App info → ⋮ → Allow restricted settings* (Android 13+ rule for APKs), then try again.

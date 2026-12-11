@@ -81,18 +81,18 @@ fun OnboardingScreen(onFinish: () -> Unit) {
         AnimatedContent(step, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "step", modifier = Modifier.weight(1f)) { s ->
             when (s) {
                 0 -> Page(
-                    Icons.Rounded.AutoAwesome, Color(0xFF3E91FF), "Welcome to Galaxy Island",
+                    Icons.Rounded.AutoAwesome, Color(0xFF3E91FF), "Welcome to Universe Island",
                     "Your front camera becomes a small live display. Music, calls, timers, messages and charging show up right around it. Tap it to see more.\n\nSetup takes about a minute.",
                 )
                 1 -> Page(
                     Icons.Rounded.NotificationsActive, Color(0xFF5E5CE6), "Step 1: Let it see notifications",
-                    "This is how the island knows a song is playing, someone is calling or a message arrived. Everything stays on your phone.\n\nTap the button, find Galaxy Island and switch it on.",
+                    "This is how the island knows a song is playing, someone is calling or a message arrived. Everything stays on your phone.\n\nTap the button, find Universe Island and switch it on.",
                     done = p.notificationAccess,
                     hint = "Switch is grey? Go back, tap \"App info\" below, then ⋮ (top right) → Allow restricted settings.",
                 )
                 2 -> Page(
                     Icons.Rounded.Layers, Color(0xFF0A84FF), "Step 2: Put it around the camera",
-                    "Open Installed apps (or Downloaded apps) → Galaxy Island overlay → switch it on → Allow.\n\nThis lets the island sit over the status bar so you can tap it. It can't read your screen or what you type.",
+                    "Open Installed apps (or Downloaded apps) → Universe Island overlay → switch it on → Allow.\n\nThis lets the island sit over the status bar so you can tap it. It can't read your screen or what you type.",
                     done = p.accessibility,
                     hint = "Switch is grey? Same fix: App info → ⋮ → Allow restricted settings.",
                 )

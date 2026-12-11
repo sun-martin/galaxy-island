@@ -70,7 +70,8 @@ object Updater {
                 var url = ""
                 if (assets != null) for (i in 0 until assets.length()) {
                     val a = assets.getJSONObject(i)
-                    if (a.optString("name") == "GalaxyIsland.apk") url = a.optString("browser_download_url")
+                    val name = a.optString("name")
+                    if (name == "UniverseIsland.apk" || (url.isEmpty() && name == "GalaxyIsland.apk")) url = a.optString("browser_download_url")
                 }
                 prefs.edit().putLong("last", now).putLong("latestNumber", number)
                     .putString("latestVersion", tag.removePrefix("v")).putString("latestUrl", url).apply()
@@ -89,7 +90,7 @@ object Updater {
             try {
                 val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
                 dir.listFiles()?.forEach { it.delete() }
-                val out = File(dir, "GalaxyIsland-${a.version}.apk")
+                val out = File(dir, "UniverseIsland-${a.version}.apk")
                 val c = (URL(a.apkUrl).openConnection() as HttpURLConnection).apply {
                     instanceFollowRedirects = true; connectTimeout = 15_000; readTimeout = 30_000
                 }
@@ -114,7 +115,7 @@ object Updater {
         }
     }
 
-    /** @return false if the user first has to allow installing from Galaxy Island (settings opened). */
+    /** @return false if the user first has to allow installing from Universe Island (settings opened). */
     fun install(ctx: Context, file: File): Boolean {
         if (!ctx.packageManager.canRequestPackageInstalls()) {
             runCatching {

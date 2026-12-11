@@ -138,7 +138,7 @@ fun HandsFreeScreen(onBack: () -> Unit) {
         footnote(
             "Every action happens only when you give a command — nothing is liked or scrolled automatically. " +
                 "While it's on you'll see an \"Instagram Scroller is on\" notification and Android's green microphone dot. " +
-                "Speech is recognised by your phone's speech service (offline when available); Galaxy Island never records or stores audio. " +
+                "Speech is recognised by your phone's speech service (offline when available); Universe Island never records or stores audio. " +
                 "Silent: on Android 13+ the phone's built-in on-device recogniser listens without any tones; otherwise the start tone is muted (system sounds only — Instagram's sound stays on)."
         )
     }

@@ -136,7 +136,7 @@ class HandsFreeController(private val service: AccessibilityService) {
         }
         if (cfg.handsFreeVoice) {
             if (!hasMic()) {
-                feedback("Voice needs the microphone permission", "Open Galaxy Island → Instagram Scroller")
+                feedback("Voice needs the microphone permission", "Open Universe Island → Instagram Scroller")
             } else if (!SpeechRecognizer.isRecognitionAvailable(service)) {
                 feedback("Voice unavailable", "No speech recognition app on this phone")
             } else {
@@ -184,7 +184,7 @@ class HandsFreeController(private val service: AccessibilityService) {
             HandsFreeCommand.LIKE -> doubleTap(w / 2, h * 0.45f) // double-tap = like the post you're viewing
         }
         if (ok) feedback(cmd.label, source)
-        else feedback("Gesture blocked", "Turn the Galaxy Island accessibility service off and on")
+        else feedback("Gesture blocked", "Turn the Universe Island accessibility service off and on")
     }
 
     private fun swipe(x1: Float, y1: Float, x2: Float, y2: Float): GestureDescription {
@@ -380,7 +380,7 @@ class HandsFreeController(private val service: AccessibilityService) {
             }
             when (error) {
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
-                    feedback("Voice blocked", "Allow the microphone for Galaxy Island")
+                    feedback("Voice blocked", "Allow the microphone for Universe Island")
                     stopVoice()
                 }
                 SpeechRecognizer.ERROR_RECOGNIZER_BUSY, SpeechRecognizer.ERROR_CLIENT -> relisten(1200)

@@ -57,7 +57,7 @@ class NotificationParser(
         lastReason = ""
         val n = sbn.notification ?: return ignore("empty notification")
         val pkg = sbn.packageName
-        if (pkg == context.packageName) return ignore("Galaxy Island itself")
+        if (pkg == context.packageName) return ignore("Universe Island itself")
         val extras = n.extras ?: Bundle()
         val template = extras.getString(Notification.EXTRA_TEMPLATE) ?: ""
         val ongoing = sbn.isOngoing || (n.flags and Notification.FLAG_FOREGROUND_SERVICE) != 0

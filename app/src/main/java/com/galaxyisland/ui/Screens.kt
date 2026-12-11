@@ -435,7 +435,7 @@ fun TimerScreen(onBack: () -> Unit) {
                 }
             }
         }
-        footnote("When a timer ends you get a sound, a vibration and an alert on the island — even if Galaxy Island was closed. For to-the-second accuracy allow \"Alarms & reminders\" in Permissions.\n\nRunning timers and stopwatches from clock apps that show a live counter in their notification appear on the island automatically.")
+        footnote("When a timer ends you get a sound, a vibration and an alert on the island — even if Universe Island was closed. For to-the-second accuracy allow \"Alarms & reminders\" in Permissions.\n\nRunning timers and stopwatches from clock apps that show a live counter in their notification appear on the island automatically.")
     }
 }
 
@@ -462,7 +462,7 @@ fun PermissionsScreen(onBack: () -> Unit) {
             PermissionRow(
                 Icons.Rounded.Accessibility, Color(0xFF0A84FF), "Accessibility host (recommended)", p.accessibility,
                 "The only way Android lets an app draw above the status bar — where the camera is — so the island can be tapped. The service cannot read the screen, see what you type or act for you.",
-                buttonLabel = "Open Accessibility → Installed apps → Galaxy Island",
+                buttonLabel = "Open Accessibility → Installed apps → Universe Island",
             ) { SystemScreens.accessibility(ctx) }
             RowDivider()
             PermissionRow(
@@ -484,7 +484,7 @@ fun PermissionsScreen(onBack: () -> Unit) {
             }
             PermissionRow(
                 Icons.Rounded.Call, Color(0xFF34C759), "Phone calls", p.phoneCalls,
-                "Lets the island's red End button hang up normal phone calls. Galaxy Island never makes calls or reads your call log.",
+                "Lets the island's red End button hang up normal phone calls. Universe Island never makes calls or reads your call log.",
             ) { phoneLauncher.launch(Manifest.permission.ANSWER_PHONE_CALLS) }
             RowDivider()
             PermissionRow(
@@ -499,7 +499,7 @@ fun PermissionsScreen(onBack: () -> Unit) {
             RowDivider()
             PermissionRow(
                 Icons.Rounded.BatteryChargingFull, Color(0xFF30D158), "Unrestricted battery", p.batteryUnrestricted,
-                "Stops One UI from putting the island to sleep. Galaxy Island has no polling loops; it reacts to system events only.",
+                "Stops One UI from putting the island to sleep. Universe Island has no polling loops; it reacts to system events only.",
             ) { SystemScreens.ignoreBatteryOptimizations(ctx) }
         }
     }
@@ -541,13 +541,13 @@ fun BatteryScreen(onBack: () -> Unit) {
         group {
             Column(Modifier.padding(20.dp)) {
                 Text(
-                    if (p.batteryUnrestricted) "Galaxy Island is unrestricted ✓" else "Galaxy Island may be put to sleep",
+                    if (p.batteryUnrestricted) "Universe Island is unrestricted ✓" else "Universe Island may be put to sleep",
                     fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                     color = if (p.batteryUnrestricted) Color(0xFF30D158) else MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "One UI aggressively stops background apps. If the island disappears after a while, allow the steps below. Galaxy Island itself uses no wake locks, no polling and no foreground service: it only reacts to events Android already sends.",
+                    "One UI aggressively stops background apps. If the island disappears after a while, allow the steps below. Universe Island itself uses no wake locks, no polling and no foreground service: it only reacts to events Android already sends.",
                     fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (!p.batteryUnrestricted) {
@@ -557,13 +557,13 @@ fun BatteryScreen(onBack: () -> Unit) {
             }
         }
         group("On your Galaxy (One UI 6–8)") {
-            Step(1, "Settings → Apps → Galaxy Island → Battery → choose \"Unrestricted\".")
+            Step(1, "Settings → Apps → Universe Island → Battery → choose \"Unrestricted\".")
             RowDivider()
-            Step(2, "Settings → Battery → Background usage limits → Never auto sleeping apps → + → add Galaxy Island.")
+            Step(2, "Settings → Battery → Background usage limits → Never auto sleeping apps → + → add Universe Island.")
             RowDivider()
-            Step(3, "Make sure Galaxy Island is NOT in \"Sleeping apps\" or \"Deep sleeping apps\".")
+            Step(3, "Make sure Universe Island is NOT in \"Sleeping apps\" or \"Deep sleeping apps\".")
             RowDivider()
-            Step(4, "Optional: open Recents, tap the Galaxy Island icon → \"Keep open\" (lock) so clearing recents doesn't stop it.")
+            Step(4, "Optional: open Recents, tap the Universe Island icon → \"Keep open\" (lock) so clearing recents doesn't stop it.")
         }
         item {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -590,7 +590,7 @@ private fun Step(n: Int, text: String) {
 
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
-    OneUiScreen("About", "Galaxy Island ${BuildConfigShim.versionName(LocalContext.current)}", onBack) {
+    OneUiScreen("About", "Universe Island ${BuildConfigShim.versionName(LocalContext.current)}", onBack) {
         group("What Android does not allow — and what we do instead") {
             Limit("Copy to clipboard feedback", "Since Android 10 only the app in front can read the clipboard, so a background island can't detect copies. Android 13+ already shows its own copy confirmation.")
             RowDivider()

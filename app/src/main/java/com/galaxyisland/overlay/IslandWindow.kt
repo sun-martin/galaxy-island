@@ -93,7 +93,7 @@ class IslandWindow(
         gravity = Gravity.TOP or Gravity.START
         layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         setFitInsetsTypes(0)
-        title = "GalaxyIsland"
+        title = "UniverseIsland"
         x = 0
         y = 0
     }

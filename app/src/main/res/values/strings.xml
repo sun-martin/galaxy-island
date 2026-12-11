@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">Galaxy Island</string>
-    <string name="listener_label">Galaxy Island live activities</string>
-    <string name="a11y_label">Galaxy Island overlay</string>
-    <string name="a11y_description">Galaxy Island uses this service to draw the island above the status bar, and — only if you turn on Instagram Scroller — to perform a single swipe or tap when you say a command or flick the phone in Instagram, TikTok or YouTube. It only sees which app is open, never screen content or what you type, and it never acts on its own.</string>
+    <string name="app_name">Universe Island</string>
+    <string name="listener_label">Universe Island live activities</string>
+    <string name="a11y_label">Universe Island overlay</string>
+    <string name="a11y_description">Universe Island uses this service to draw the island above the status bar, and — only if you turn on Instagram Scroller — to perform a single swipe or tap when you say a command or flick the phone in Instagram, TikTok or YouTube. It only sees which app is open, never screen content or what you type, and it never acts on its own.</string>
 </resources>

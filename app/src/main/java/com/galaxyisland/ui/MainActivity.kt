@@ -175,7 +175,7 @@ private fun HomeScreen(go: (Screen) -> Unit) {
         else -> "Waiting for the system to start the service" to Color(0xFFFF9F0A)
     }
 
-    OneUiScreen(title = "Galaxy Island", subtitle = status.first) {
+    OneUiScreen(title = "Universe Island", subtitle = status.first) {
         item { UpdateCard() }
         item {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
@@ -204,7 +204,7 @@ private fun HomeScreen(go: (Screen) -> Unit) {
         }
         group {
             SwitchRow(
-                "Galaxy Island", if (perms.canRun) "Show the island around the camera" else "Finish setup to turn it on",
+                "Universe Island", if (perms.canRun) "Show the island around the camera" else "Finish setup to turn it on",
                 checked = config.enabled, enabled = true, icon = Icons.Rounded.AutoAwesome, iconColor = Color(0xFF3E91FF),
             ) { on -> app.settings.update { it.copy(enabled = on) } }
             RowDivider()

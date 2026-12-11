@@ -46,19 +46,21 @@ jobs:
 
       - name: Rename APK
         run: |
-          cp app/build/outputs/apk/release/app-release.apk "GalaxyIsland-v1.0.${{ github.run_number }}.apk"
-          # Fixed name so .../releases/latest/download/GalaxyIsland.apk always points to the newest build
+          cp app/build/outputs/apk/release/app-release.apk "UniverseIsland-v1.0.${{ github.run_number }}.apk"
+          # Fixed name so .../releases/latest/download/UniverseIsland.apk always points to the newest build
+          cp app/build/outputs/apk/release/app-release.apk UniverseIsland.apk
+          # Old name kept so copies installed before the rename can still update themselves
           cp app/build/outputs/apk/release/app-release.apk GalaxyIsland.apk
 
       - uses: actions/upload-artifact@v5
         with:
-          name: GalaxyIsland-apk
-          path: GalaxyIsland-*.apk
+          name: UniverseIsland-apk
+          path: UniverseIsland-*.apk
 
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" GalaxyIsland-*.apk GalaxyIsland.apk --latest \
-            --title "Galaxy Island 1.0.${{ github.run_number }}" \
+          gh release create "v1.0.${{ github.run_number }}" UniverseIsland-*.apk UniverseIsland.apk GalaxyIsland.apk --latest \
+            --title "Universe Island 1.0.${{ github.run_number }}" \
             --notes "Signed release APK built from ${GITHUB_SHA::7}. Install on your Galaxy phone and follow the in-app setup."
