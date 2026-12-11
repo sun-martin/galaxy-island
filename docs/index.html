@@ -240,6 +240,39 @@
     html { scroll-behavior: auto; }
     .reveal { opacity: 1; transform: none; }
   }
+  /* Ad slots: space reserved up front so nothing jumps when an ad loads later */
+  .ad-wrap { padding: 8px 0; }
+  .ad-label { display: block; text-align: center; color: var(--muted); font-size: 11px; margin-bottom: 6px; }
+  .ad-slot {
+    display: grid; place-items: center; margin: 0 auto; width: 100%; border-radius: 18px;
+    border: 1.5px dashed rgba(161,161,168,.35); color: var(--muted); font-size: 13px; text-align: center; padding: 12px;
+  }
+  .ad-slot.leaderboard { max-width: 728px; min-height: 90px; }
+  .ad-slot.rectangle { max-width: 336px; min-height: 280px; }
+  .ad-slot.filled { border: 0; padding: 0; }
+
+  /* Support: One UI expandable rows */
+  .faq details + details { border-top: .5px solid rgba(161,161,168,.18); }
+  .faq summary {
+    list-style: none; cursor: pointer; padding: 16px 20px; font-size: 16px; font-weight: 500;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px;
+  }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "\203A"; color: var(--muted); font-size: 22px; transition: transform .2s; flex: none; }
+  .faq details[open] summary::after { transform: rotate(90deg); }
+  .faq details p { padding: 0 20px 18px; color: var(--muted); font-size: 15px; }
+
+  /* Contact cards */
+  .contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .contact { display: flex; align-items: center; gap: 16px; color: var(--on-bg); min-height: 76px; }
+  .contact:hover { text-decoration: none; background: var(--surface-2); }
+  .contact b { display: block; font-weight: 500; font-size: 16px; }
+  .contact span { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+  .contact.unset { background: transparent; border: 1.5px dashed rgba(161,161,168,.35); pointer-events: none; }
+  .foot-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-bottom: 14px; }
+  .foot-links a { color: var(--muted); }
+  .foot-links a:hover { color: var(--on-bg); }
+
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
@@ -259,6 +292,10 @@
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m11.99 18.54-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z"/></symbol>
   <symbol id="i-batt" viewBox="0 0 24 24"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></symbol>
   <symbol id="i-dl" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M16 1H8a2.5 2.5 0 0 0-2.5 2.5v17A2.5 2.5 0 0 0 8 23h8a2.5 2.5 0 0 0 2.5-2.5v-17A2.5 2.5 0 0 0 16 1zm-4 21a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm4.5-4h-9V4h9v14z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2v2zm2.07-7.75-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26A1.99 1.99 0 0 0 12 7a2 2 0 0 0-2 2H8a4 4 0 1 1 8 0c0 .88-.36 1.68-.93 2.25z"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><path d="M20 8h-2.81a5.99 5.99 0 0 0-1.82-1.96L17 4.41 15.59 3l-2.17 2.17a6 6 0 0 0-2.83 0L8.41 3 7 4.41l1.62 1.63A6 6 0 0 0 6.81 8H4v2h2.09c-.05.33-.09.66-.09 1v1H4v2h2v1c0 .34.04.67.09 1H4v2h2.81A6 6 0 0 0 12 21a6 6 0 0 0 5.19-3H20v-2h-2.09c.05-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.04-.67-.09-1H20V8zm-6 8h-4v-2h4v2zm0-4h-4v-2h4v2z"/></symbol>
   <symbol id="i-gh" viewBox="0 0 24 24"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3"/></symbol>
 </svg>
 
@@ -271,7 +308,8 @@
     <a href="#features">Features</a>
     <a href="#gestures">Gestures</a>
     <a href="#install">Install</a>
-    <a href="#privacy">Privacy</a>
+    <a href="#support">Support</a>
+    <a href="#contact">Contact</a>
     <a class="cta" href="#download" style="color:#fff;background:var(--accent)">Download</a>
   </nav>
 </header>
@@ -396,6 +434,11 @@
     </div>
   </section>
 
+  <div class="wrap ad-wrap" aria-label="Advertisement">
+    <span class="ad-label">Advertisement</span>
+    <div class="ad-slot leaderboard" data-ad-slot="after-features">Ad space</div>
+  </div>
+
   <section id="gestures" class="wrap">
     <div class="two">
       <div class="reveal">
@@ -447,6 +490,11 @@
     </div>
   </section>
 
+  <div class="wrap ad-wrap" aria-label="Advertisement">
+    <span class="ad-label">Advertisement</span>
+    <div class="ad-slot leaderboard" data-ad-slot="after-install">Ad space</div>
+  </div>
+
   <section id="privacy" class="wrap">
     <div class="two">
       <div class="reveal">
@@ -468,6 +516,37 @@
     </div>
   </section>
 
+  <section id="support" class="wrap">
+    <div class="sec-title reveal">
+      <h2>Need a hand?</h2>
+      <p>Quick fixes for the most common questions — and a real person if those don't help.</p>
+    </div>
+    <div class="two">
+      <div class="reveal">
+        <p class="group-label">Common questions</p>
+        <div class="list faq">
+          <details><summary>The island doesn't show up</summary><p>Open Galaxy Island and check that <em>Notification access</em> is on, and that either the <em>Accessibility host</em> or <em>Display over other apps</em> is allowed. The in-app setup shows a green "Allowed" next to each one that's done.</p></details>
+          <details><summary>A switch is greyed out</summary><p>Android 13+ blocks some settings for apps installed from an APK. Go to <em>App info → ⋮ → Allow restricted settings</em>, then turn the switch on again.</p></details>
+          <details><summary>It stops working after a while</summary><p>One UI puts apps to sleep to save battery. Set Galaxy Island's battery use to <em>Unrestricted</em> and add it to <em>Never auto sleeping apps</em>.</p></details>
+          <details><summary>How do I update?</summary><p>Tap <em>Update</em> in the app when a new version is found, or install the newer APK over the old one. Your settings are kept.</p></details>
+          <details><summary>Which phones are supported?</summary><p>Samsung Galaxy S23, S24, S25 and S26, and other phones with Android 11 or newer and a punch-hole camera.</p></details>
+          <details><summary>Can I reply or mute calls from the island?</summary><p>Not directly — Android doesn't allow it for third-party apps. "Reply" opens the conversation, and calls show the call app's own buttons.</p></details>
+        </div>
+      </div>
+      <div class="reveal">
+        <p class="group-label">Still stuck?</p>
+        <div class="list">
+          <a class="list-row contact" href="https://github.com/sun-martin/galaxy-island/issues/new"><div class="badge" style="--c:var(--red)"><svg><use href="#i-bug"/></svg></div><div><b>Report a bug</b><span>Open an issue on GitHub — include your phone model and Android version.</span></div></a>
+          <a class="list-row contact" href="#contact"><div class="badge" style="--c:var(--accent)"><svg><use href="#i-help"/></svg></div><div><b>Contact support</b><span>Email or call us — details below.</span></div></a>
+        </div>
+        <div style="margin-top:24px">
+          <span class="ad-label">Advertisement</span>
+          <div class="ad-slot rectangle" data-ad-slot="support-side" aria-label="Advertisement">Ad space</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="download" class="wrap">
     <div class="cta-band reveal">
       <h2 style="font-size:clamp(30px,4.5vw,44px);font-weight:600;line-height:1.15">Give your camera something to do.</h2>
@@ -479,9 +558,25 @@
       <p class="fine">Or build it yourself: open the project in Android Studio and press Run.</p>
     </div>
   </section>
+
+  <section id="contact" class="wrap">
+    <div class="sec-title reveal">
+      <h2>Get in touch.</h2>
+      <p>Questions, ideas or business enquiries — we'd love to hear from you.</p>
+    </div>
+    <div class="contact-grid reveal" id="contactGrid">
+      <a class="card contact" id="cEmail" href="#"><div class="badge" style="--c:var(--indigo)"><svg><use href="#i-mail"/></svg></div><div><b>Email</b><span data-v>Email address goes here</span></div></a>
+      <a class="card contact" id="cPhone" href="#"><div class="badge" style="--c:var(--call)"><svg><use href="#i-phone"/></svg></div><div><b>Phone</b><span data-v>Phone number goes here</span></div></a>
+      <a class="card contact" href="https://github.com/sun-martin/galaxy-island"><div class="badge" style="--c:#24292F"><svg><use href="#i-gh"/></svg></div><div><b>GitHub</b><span>sun-martin/galaxy-island</span></div></a>
+    </div>
+  </section>
 </main>
 
 <footer class="wrap">
+  <nav class="foot-links" aria-label="Footer">
+    <a href="#features">Features</a><a href="#install">Install</a><a href="#support">Support</a><a href="#privacy">Privacy</a><a href="#contact">Contact</a>
+    <a id="fEmail" href="#contact" hidden></a><a id="fPhone" href="#contact" hidden></a>
+  </nav>
   <p>Galaxy Island · Kotlin · Jetpack Compose</p>
   <p>Not affiliated with Samsung or Apple. Galaxy is a trademark of Samsung Electronics; Dynamic Island is a trademark of Apple Inc.</p>
 </footer>
@@ -489,6 +584,26 @@
 <script>
 (function () {
   "use strict";
+
+  // ---------- Contact details: fill these in and every email/phone link on the page updates ----------
+  var CONTACT = {
+    email: "",   // e.g. "support@example.com"
+    phone: ""    // e.g. "+421 900 123 456"
+  };
+
+  function setContact(cardId, footId, value, href) {
+    var card = document.getElementById(cardId), foot = document.getElementById(footId);
+    if (value) {
+      card.href = href;
+      card.querySelector("[data-v]").textContent = value;
+      foot.href = href; foot.textContent = value; foot.hidden = false;
+    } else {
+      card.classList.add("unset");
+      card.removeAttribute("href");
+    }
+  }
+  setContact("cEmail", "fEmail", CONTACT.email, "mailto:" + CONTACT.email);
+  setContact("cPhone", "fPhone", CONTACT.phone, "tel:" + CONTACT.phone.replace(/[^+\d]/g, ""));
 
   // ---------- Demo activities (colours match the app's overlay palette) ----------
   var ACTIVITIES = [
