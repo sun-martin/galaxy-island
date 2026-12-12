@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Only for one-tap updates from GitHub Releases. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Optional: your position on the navigation mini map. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Timer-finished alert. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

@@ -535,7 +535,9 @@ private fun expandedBody(a: LiveActivity?): Dp = when (a) {
     is CallActivity -> if (a.isIncoming) 108.dp else 140.dp + (if (callExtras(a).isNotEmpty()) 46.dp else 0.dp)
     is com.galaxyisland.model.LiveUpdateActivity -> 64.dp + (if (a.progress != null) 16.dp else 0.dp) + (if (a.actions.isNotEmpty()) 50.dp else 0.dp)
     is TimerActivity -> if (a.isOwn || a.actions.isNotEmpty()) 112.dp else 78.dp
-    is NavigationActivity -> 86.dp + (if (a.actions.isNotEmpty()) 48.dp else 0.dp)
+    is NavigationActivity -> 90.dp + (if (a.actions.isNotEmpty()) 48.dp else 0.dp) +
+        (if (a.lines.isNotEmpty()) 8.dp + 20.dp * minOf(a.lines.size, NAV_LINES) else 0.dp) +
+        (if (com.galaxyisland.IslandApp.instance.settings.current.navMiniMap) NAV_MAP_H + 10.dp else 0.dp)
     is ChargingActivity -> 84.dp
     is ProgressActivity -> 76.dp
     is com.galaxyisland.model.FlashlightActivity -> 64.dp

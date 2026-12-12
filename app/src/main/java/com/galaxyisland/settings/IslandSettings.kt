@@ -57,6 +57,8 @@ data class IslandConfig(
     val tapToExpand: Boolean = true,
     /** Tap the idle island for flashlight, screenshot, camera, sound mode, timer. */
     val quickActions: Boolean = true,
+    /** Live OpenStreetMap mini map of your position in the expanded navigation island. */
+    val navMiniMap: Boolean = false,
     /** Samsung-style edge lighting and ripple when the island opens. */
     val edgeLighting: Boolean = true,
     /** Hands-free scrolling in feed apps. */
@@ -130,6 +132,7 @@ class SettingsRepository(context: Context) {
             haptics = prefs.getBoolean("haptics", d.haptics),
             tapToExpand = prefs.getBoolean("tapExpand", d.tapToExpand),
             quickActions = prefs.getBoolean("quick", d.quickActions),
+            navMiniMap = prefs.getBoolean("navMap", d.navMiniMap),
             edgeLighting = prefs.getBoolean("edgeLight", d.edgeLighting),
             handsFree = prefs.getBoolean("hf", d.handsFree),
             handsFreeVoice = prefs.getBoolean("hfVoice", d.handsFreeVoice),
@@ -175,6 +178,7 @@ class SettingsRepository(context: Context) {
             .putBoolean("haptics", c.haptics)
             .putBoolean("tapExpand", c.tapToExpand)
             .putBoolean("quick", c.quickActions)
+            .putBoolean("navMap", c.navMiniMap)
             .putBoolean("edgeLight", c.edgeLighting)
             .putBoolean("hf", c.handsFree)
             .putBoolean("hfVoice", c.handsFreeVoice)

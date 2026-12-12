@@ -73,4 +73,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.savedstate:savedstate-ktx:1.2.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.1")
+    // Mini map in the navigation island (OpenStreetMap tiles, no API key).
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
 }

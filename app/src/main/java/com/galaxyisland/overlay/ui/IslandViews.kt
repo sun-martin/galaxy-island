@@ -42,6 +42,18 @@ import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BluetoothDisabled
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.DirectionsBus
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.ForkRight
+import androidx.compose.material.icons.rounded.RoundaboutRight
+import androidx.compose.material.icons.rounded.UTurnLeft
+import androidx.compose.material.icons.rounded.Straight
+import androidx.compose.material.icons.rounded.TurnSharpRight
+import androidx.compose.material.icons.rounded.TurnSharpLeft
+import androidx.compose.material.icons.rounded.TurnSlightRight
+import androidx.compose.material.icons.rounded.TurnSlightLeft
+import androidx.compose.material.icons.rounded.TurnRight
+import androidx.compose.material.icons.rounded.TurnLeft
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Timelapse
@@ -247,8 +259,11 @@ private fun Compact(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent:
                 )
             })
         is NavigationActivity -> SideFrame(dims,
-            { NavIcon(a.icon, glyph) },
-            { T(a.instruction, c.fg, 13.sp, FontWeight.SemiBold) })
+            { ManeuverIcon(a, glyph, accent) },
+            {
+                val short = a.stops?.let { "$it ${stopsWord(it)}" } ?: a.distance.ifEmpty { a.instruction }
+                T(short, c.fg, 13.sp, FontWeight.SemiBold, tnum = true)
+            })
         is ChargingActivity -> SideFrame(dims,
             { Glyph(Icons.Rounded.Bolt, ChargeGreen, glyph) },
             { T("${a.level}%", ChargeGreen, 14.sp, FontWeight.SemiBold, tnum = true) })
@@ -325,14 +340,39 @@ private fun Expanded(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent
         is MediaActivity -> MediaExpanded(a, dims, c, accent, bands, cb)
         is CallActivity -> CallExpanded(a, dims, c, cb)
         is TimerActivity -> TimerExpanded(a, dims, c, cb)
-        is NavigationActivity -> ExpandedFrame(dims, c, a.appLabel, a.eta, NavBlue) {
+        is NavigationActivity -> ExpandedFrame(dims, c, a.appLabel, a.eta, accent) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                NavIcon(a.icon, 52.dp)
+                ManeuverIcon(a, 56.dp, accent)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    T(a.instruction, c.fg, 20.sp, FontWeight.SemiBold, lines = 2)
-                    if (a.detail.isNotEmpty()) T(a.detail, c.dim, 13.sp)
+                    // Big: "in 200 m" or "3 stops"; small: what to do there.
+                    val headline = a.stops?.let { "$it ${stopsWord(it)}" } ?: a.distance
+                    if (headline.isNotEmpty()) {
+                        T(headline, c.fg, 26.sp, FontWeight.Bold, tnum = true)
+                        T(a.instruction, c.fg.copy(alpha = 0.85f), 14.sp, lines = 2)
+                    } else {
+                        T(a.instruction, c.fg, 20.sp, FontWeight.SemiBold, lines = 2)
+                    }
+                    if (a.detail.isNotEmpty() && a.detail != a.instruction) T(a.detail, c.dim, 12.sp)
                 }
+            }
+            // Next stops / extra lines the map app provides.
+            if (a.lines.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                a.lines.take(NAV_LINES).forEach { line ->
+                    Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(accent))
+                        Spacer(Modifier.width(8.dp))
+                        T(line, c.dim, 13.sp)
+                    }
+                }
+            }
+            if (com.galaxyisland.IslandApp.instance.settings.current.navMiniMap) {
+                Spacer(Modifier.height(10.dp))
+                com.galaxyisland.nav.MiniMap(
+                    dark = c.bg == Color.Black,
+                    modifier = Modifier.fillMaxWidth().height(NAV_MAP_H).clip(RoundedCornerShape(18.dp)),
+                )
             }
             if (a.actions.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
@@ -1111,4 +1151,36 @@ private fun QuickKey(icon: ImageVector, label: String, on: Boolean, onColor: Col
         Spacer(Modifier.height(4.dp))
         T(label, c.dim, 10.sp)
     }
+}
+
+
+const val NAV_LINES = 4
+val NAV_MAP_H = 126.dp
+
+fun stopsWord(n: Int) = if (n == 1) "stop" else "stops"
+
+/** The map app's own arrow when it provides one, otherwise our arrow for the detected turn. */
+@Composable
+private fun ManeuverIcon(a: NavigationActivity, size: Dp, tint: Color) {
+    if (a.icon != null && a.maneuver != com.galaxyisland.nav.Maneuver.TRANSIT) {
+        NavIcon(a.icon, size)
+        return
+    }
+    val M = com.galaxyisland.nav.Maneuver
+    val icon = when (a.maneuver) {
+        M.LEFT -> Icons.Rounded.TurnLeft
+        M.RIGHT -> Icons.Rounded.TurnRight
+        M.SLIGHT_LEFT -> Icons.Rounded.TurnSlightLeft
+        M.SLIGHT_RIGHT -> Icons.Rounded.TurnSlightRight
+        M.SHARP_LEFT -> Icons.Rounded.TurnSharpLeft
+        M.SHARP_RIGHT -> Icons.Rounded.TurnSharpRight
+        M.STRAIGHT -> Icons.Rounded.Straight
+        M.UTURN -> Icons.Rounded.UTurnLeft
+        M.ROUNDABOUT -> Icons.Rounded.RoundaboutRight
+        M.EXIT -> Icons.Rounded.ForkRight
+        M.ARRIVE -> Icons.Rounded.Flag
+        M.TRANSIT -> Icons.Rounded.DirectionsBus
+        M.UNKNOWN -> Icons.Rounded.Navigation
+    }
+    Icon(icon, null, tint = tint, modifier = Modifier.size(size))
 }

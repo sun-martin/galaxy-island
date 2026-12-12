@@ -127,6 +127,21 @@ fun FeaturesScreen(onBack: () -> Unit) {
             }
         }
         footnote("On One UI: open the app, tap Notification categories (or the message category), and switch off \"Pop up\". Leave \"Show as pop-up\" off and \"Alert\" on. On the island, messages then show for the time set above (increase it if you like).")
+        group("Navigation (Google Maps, Mapy.cz, Waze…)") {
+            val locLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+                if (ok) app.settings.update { it.copy(navMiniMap = true) }
+            }
+            SwitchRow(
+                "Mini map",
+                if (com.galaxyisland.nav.hasLocation(ctx)) "Your live position on a small map when you open the navigation island"
+                else "Shows your live position — needs location permission",
+                checked = config.navMiniMap && com.galaxyisland.nav.hasLocation(ctx),
+            ) { on ->
+                if (on && !com.galaxyisland.nav.hasLocation(ctx)) locLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                else app.settings.update { it.copy(navMiniMap = on) }
+            }
+        }
+        footnote("The island shows the turn arrow, the distance to the turn (\"in 200 m turn left\") and, on public transport, how many stops are left — exactly what your map app puts in its navigation notification. The mini map uses OpenStreetMap and shows where you are, not the route inside Google Maps (Android doesn't let apps see each other's screens). If it stops following you while Maps is open, set Location to \"Allow all the time\" in App info.")
         group("Music") {
             SwitchRow(
                 "Real audio visualizer",

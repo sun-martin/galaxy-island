@@ -91,11 +91,16 @@ class NotificationParser(
         // 2. Turn-by-turn navigation
         if (ongoing && (pkg in NAV_PACKAGES || n.category == CATEGORY_NAVIGATION)) {
             val icon = n.getLargeIcon()?.loadBitmap(context, 128)
+            val big = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString().orEmpty()
+            val textLines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.map { it.toString() }.orEmpty()
+            val info = com.galaxyisland.nav.NavParser.parse(title, text, subText, big, textLines)
             return Parsed.Ongoing(
                 NavigationActivity(
-                    key = sbn.key, instruction = title.ifEmpty { "Navigating" }, detail = text,
+                    key = sbn.key, instruction = info.instruction.ifEmpty { "Navigating" },
+                    detail = if (text != info.instruction) text else "",
                     eta = subText, icon = icon, appLabel = appLabel, packageName = pkg,
                     contentIntent = n.contentIntent, actions = actionsOf(n, 2),
+                    distance = info.distance, maneuver = info.maneuver, stops = info.stops, lines = info.lines,
                 )
             )
         }

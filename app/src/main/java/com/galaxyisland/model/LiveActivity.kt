@@ -133,6 +133,13 @@ data class NavigationActivity(
     override val packageName: String,
     override val contentIntent: PendingIntent?,
     val actions: List<IslandAction> = emptyList(),
+    /** "200 m" — distance to the next turn. */
+    val distance: String = "",
+    val maneuver: com.galaxyisland.nav.Maneuver = com.galaxyisland.nav.Maneuver.UNKNOWN,
+    /** Public transport: stops left before getting off. */
+    val stops: Int? = null,
+    /** Extra lines from the app (next stops, lanes, street names…). */
+    val lines: List<String> = emptyList(),
 ) : LiveActivity {
     override val feature = Feature.NAVIGATION
     override val priority = 80

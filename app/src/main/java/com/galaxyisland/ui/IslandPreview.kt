@@ -58,7 +58,10 @@ fun sampleSnapshot(s: Sample): IslandSnapshot {
         Sample.CALL -> CallActivity("c", "Jana", "On call", false, now - 83_000, null, "Phone", emptyList(), "preview", null)
         Sample.TIMER -> TimerActivity("t", "Pasta", true, now + 420_000L, 600_000L, null, false, null, null)
         Sample.CHARGING -> ChargingActivity(76, true, false, "Charger", 31.5f, 42, null)
-        Sample.NAV -> NavigationActivity("n", "200 m", "Turn right onto Main St", "12 min", null, "Maps", "preview", null)
+        Sample.NAV -> NavigationActivity(
+            "n", "Turn right onto Main St", "", "12 min", null, "Maps", "preview", null,
+            distance = "200\u00A0m", maneuver = com.galaxyisland.nav.Maneuver.RIGHT,
+        )
         Sample.MESSAGE -> NotificationAlert(
             "m", "Messages", null, null, "Peter", "Are we still on for tonight?", false, now, emptyList(), null, "preview", null,
         )
