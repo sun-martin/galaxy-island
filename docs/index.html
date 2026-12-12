@@ -45,7 +45,7 @@
     padding: 0 max(20px, env(safe-area-inset-left));
     background: transparent; transition: background .25s;
   }
-  .topbar.solid { background: rgba(0,0,0,.92); }
+  .topbar.solid { background: rgba(0,0,0,.62); -webkit-backdrop-filter: saturate(160%) blur(20px); backdrop-filter: saturate(160%) blur(20px); }
   .topbar .brand {
     display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; color: var(--on-bg);
     opacity: 0; transition: opacity .25s;
@@ -273,10 +273,73 @@
   .foot-links a { color: var(--muted); }
   .foot-links a:hover { color: var(--on-bg); }
 
+  /* ---------- Space layer: starfield canvas, aurora, scroll progress ---------- */
+  #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  main, footer { position: relative; z-index: 1; }
+  .progress {
+    position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 30; transform-origin: 0 50%; transform: scaleX(0);
+    background: linear-gradient(90deg, var(--accent), var(--purple), var(--pink));
+  }
+  .aurora { position: absolute; inset: 0 0 auto 0; height: 120vh; overflow: hidden; pointer-events: none; z-index: -1; }
+  .aurora i { position: absolute; border-radius: 50%; width: 70vmax; height: 70vmax; opacity: .55; animation: drift 22s ease-in-out infinite alternate; }
+  .aurora i:nth-child(1) { left: -25vmax; top: -30vmax; background: radial-gradient(closest-side, rgba(62,145,255,.38), transparent); }
+  .aurora i:nth-child(2) { right: -30vmax; top: -10vmax; background: radial-gradient(closest-side, rgba(191,90,242,.28), transparent); animation-duration: 28s; animation-direction: alternate-reverse; }
+  .aurora i:nth-child(3) { left: 20vw; top: 40vh; width: 50vmax; height: 50vmax; background: radial-gradient(closest-side, rgba(100,210,255,.16), transparent); animation-duration: 34s; }
+  @keyframes drift { to { transform: translate3d(8vmax, 6vmax, 0) scale(1.15); } }
+
+  h1 .line { display: block; }
+  .shine {
+    background: linear-gradient(100deg, #fff 0%, #7FB6FF 30%, #BF5AF2 55%, #fff 80%);
+    background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shine 7s linear infinite;
+  }
+  @keyframes shine { to { background-position: -250% 0; } }
+  .btn.primary { box-shadow: 0 8px 30px -8px rgba(62,145,255,.7); }
+  .btn { will-change: transform; }
+
+  .phone-stage { perspective: 1200px; }
+  .phone { transform-style: preserve-3d; }
+  .island.boot { width: 34px !important; }
+  .island.boot .compact { opacity: 0; }
+
+  /* Stats strip */
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding-top: 0; padding-bottom: 20px; }
+  @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stat { background: var(--surface); border-radius: var(--radius); padding: 22px 20px; text-align: center; }
+  .stat b {
+    display: block; font-size: clamp(34px, 5vw, 48px); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #fff, #7FB6FF); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .stat span { color: var(--muted); font-size: 14px; }
+
+  /* Cards: cursor spotlight */
+  .card { position: relative; overflow: hidden; }
+  .card > * { position: relative; }
+  .card::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(62,145,255,.16), transparent 60%);
+  }
+  .card:hover::before { opacity: 1; }
+
+  /* App marquee (built by script; plain wrapped chips without it) */
+  .marquee { overflow: hidden; display: grid; gap: 10px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+  .marquee .mq-row { display: flex; gap: 10px; width: max-content; animation: marquee 45s linear infinite; }
+  .marquee .mq-row.rev { animation-direction: reverse; animation-duration: 55s; }
+  .marquee:hover .mq-row { animation-play-state: paused; }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+
+  /* With GSAP running, it owns the reveal animation */
+  html.lenis, html.lenis body { scroll-behavior: auto; height: auto; }
+  html.motion .reveal { opacity: 1; transform: none; transition: none; }
+
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
 <body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="progress" id="progress" aria-hidden="true"></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></symbol>
@@ -315,10 +378,11 @@
 </header>
 
 <main id="top">
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="wrap hero">
     <div>
       <p class="eyebrow">For Samsung Galaxy · Android 11+</p>
-      <h1>Your camera,<br>now alive.</h1>
+      <h1><span class="line">Your camera,</span><span class="line"><span class="shine">now alive.</span></span></h1>
       <p class="lead">Universe Island turns the punch-hole camera into a Dynamic Island–style live-activity bar. Music, calls, timers, charging, navigation and notifications — right where your eyes already are.</p>
       <div class="actions">
         <a class="btn primary" href="#download"><svg width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-dl"/></svg>Get the APK</a>
@@ -334,7 +398,7 @@
             <span id="sbTime">12:45</span>
             <span class="icons"><i style="width:14px;height:9px"></i><i style="width:20px;height:9px;border-radius:3px"></i></span>
           </div>
-          <button class="island" id="island" aria-expanded="false" aria-label="Universe Island demo. Activate to expand or collapse.">
+          <button class="island boot" id="island" aria-expanded="false" aria-label="Universe Island demo. Activate to expand or collapse.">
             <span class="camera" aria-hidden="true"></span>
             <span class="compact" id="compact"></span>
             <span class="full" id="full"></span>
@@ -349,6 +413,13 @@
       </div>
     </div>
   </div>
+
+  <section class="wrap stats" aria-label="At a glance">
+    <div class="stat reveal"><b data-count="76">76</b><span>app colour themes</span></div>
+    <div class="stat reveal"><b data-count="8">8</b><span>kinds of live activity</span></div>
+    <div class="stat reveal"><b data-count="0">0</b><span>trackers in the app</span></div>
+    <div class="stat reveal"><b data-count="11" data-suffix="+">11+</b><span>minimum Android version</span></div>
+  </section>
 
   <section id="features" class="wrap">
     <div class="sec-title reveal">
@@ -413,7 +484,7 @@
     </div>
 
     <div style="margin-top:48px" class="reveal">
-      <p class="group-label" style="text-align:center;margin-left:0">Themed for the apps you use</p>
+      <p class="group-label" style="text-align:center;margin-left:0">Themed for 76 apps you use</p>
       <div class="apps">
         <span class="chip"><i style="--c:#25D366"></i>WhatsApp</span>
         <span class="chip"><i style="background:linear-gradient(45deg,#FEDA75,#FA7E1E,#D62976,#962FBF,#4F5BD5)"></i>Instagram</span>
@@ -581,6 +652,10 @@
   <p>Not affiliated with Samsung or Apple. Galaxy is a trademark of Samsung Electronics; Dynamic Island is a trademark of Apple Inc.</p>
 </footer>
 
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script src="vendor/vanilla-tilt.min.js"></script>
 <script>
 (function () {
   "use strict";
@@ -775,7 +850,9 @@
 
   // ---------- Reveal on scroll ----------
   var reveals = document.querySelectorAll(".reveal");
-  if ("IntersectionObserver" in window && !reduceMotion) {
+  if (window.gsap && window.ScrollTrigger && !reduceMotion) {
+    document.documentElement.classList.add("motion"); // handled by the effects script below
+  } else if ("IntersectionObserver" in window && !reduceMotion) {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
@@ -788,6 +865,192 @@
 
   show(0);
   restartAuto();
+})();
+</script>
+<script>
+/* ---------- Effects: starfield, intro, scroll animations, smooth scroll, tilt ---------- */
+(function () {
+  "use strict";
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var finePointer = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  var island = document.getElementById("island");
+
+  // Island "boots" out of the camera hole
+  setTimeout(function () { island.classList.remove("boot"); }, reduce ? 0 : 900);
+
+  // ---------- Starfield ----------
+  var cv = document.getElementById("sky"), ctx = cv.getContext && cv.getContext("2d");
+  if (ctx) {
+    var W = 0, H = 0, dpr = 1, stars = [], shoot = null, nextShoot = 3000, mx = 0, my = 0, last = 0;
+    var tints = ["255,255,255", "255,255,255", "255,255,255", "127,182,255", "191,90,242"];
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      W = window.innerWidth; H = window.innerHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = Math.min(320, Math.round(W * H / 4500));
+      stars = [];
+      for (var i = 0; i < n; i++) {
+        var z = Math.random();
+        stars.push({ x: Math.random() * W, y: Math.random() * H, z: z, r: .4 + z * 1.2,
+          p: Math.random() * 6.28, s: .6 + Math.random() * 1.6, c: tints[(Math.random() * tints.length) | 0] });
+      }
+      if (reduce) draw(0);
+    }
+    function draw(t) {
+      ctx.clearRect(0, 0, W, H);
+      var sy = window.scrollY || 0;
+      for (var i = 0; i < stars.length; i++) {
+        var st = stars[i];
+        var x = st.x + mx * st.z * 18;
+        var y = ((st.y - sy * st.z * .25 + my * st.z * 12) % H + H) % H;
+        var a = .35 + .65 * st.z * (reduce ? 1 : (.6 + .4 * Math.sin(t / 1000 * st.s + st.p)));
+        ctx.fillStyle = "rgba(" + st.c + "," + a.toFixed(3) + ")";
+        if (st.r < 1) ctx.fillRect(x, y, st.r * 1.6, st.r * 1.6);
+        else { ctx.beginPath(); ctx.arc(x, y, st.r, 0, 6.2832); ctx.fill(); }
+      }
+      if (shoot) {
+        var k = (t - shoot.t0) / 900;
+        if (k >= 1) shoot = null;
+        else {
+          var hx = shoot.x + shoot.dx * k, hy = shoot.y + shoot.dy * k;
+          var g = ctx.createLinearGradient(hx, hy, hx - shoot.dx * .25, hy - shoot.dy * .25);
+          g.addColorStop(0, "rgba(255,255,255," + (1 - k) + ")"); g.addColorStop(1, "rgba(127,182,255,0)");
+          ctx.strokeStyle = g; ctx.lineWidth = 1.4; ctx.beginPath();
+          ctx.moveTo(hx, hy); ctx.lineTo(hx - shoot.dx * .25, hy - shoot.dy * .25); ctx.stroke();
+        }
+      } else if (t > nextShoot) {
+        shoot = { t0: t, x: Math.random() * W * .7, y: Math.random() * H * .4, dx: 260 + Math.random() * 200, dy: 110 + Math.random() * 90 };
+        nextShoot = t + 5000 + Math.random() * 6000;
+      }
+    }
+    function loop(t) {
+      if (!document.hidden && t - last > 30) { last = t; draw(t); }
+      requestAnimationFrame(loop);
+    }
+    window.addEventListener("resize", resize);
+    if (finePointer) window.addEventListener("pointermove", function (e) {
+      mx = e.clientX / W - .5; my = e.clientY / H - .5;
+    }, { passive: true });
+    resize();
+    if (!reduce) requestAnimationFrame(loop);
+    else window.addEventListener("scroll", function () { draw(0); }, { passive: true });
+  }
+
+  // ---------- Card spotlight follows the cursor ----------
+  document.querySelectorAll(".card").forEach(function (c) {
+    c.addEventListener("pointermove", function (e) {
+      var r = c.getBoundingClientRect();
+      c.style.setProperty("--mx", (e.clientX - r.left) + "px");
+      c.style.setProperty("--my", (e.clientY - r.top) + "px");
+    });
+  });
+
+  // ---------- App chips become two endless rows ----------
+  var apps = document.querySelector(".apps");
+  if (apps && !reduce) {
+    var chips = Array.prototype.slice.call(apps.children);
+    var half = Math.ceil(chips.length / 2);
+    var m = document.createElement("div");
+    m.className = "marquee";
+    [chips.slice(0, half), chips.slice(half)].forEach(function (set, i) {
+      var tr = document.createElement("div");
+      tr.className = "mq-row" + (i ? " rev" : "");
+      for (var rep = 0; rep < 2; rep++) set.forEach(function (c) {
+        var cl = c.cloneNode(true);
+        if (rep) cl.setAttribute("aria-hidden", "true");
+        tr.appendChild(cl);
+      });
+      m.appendChild(tr);
+    });
+    apps.replaceWith(m);
+  }
+
+  var gsap = window.gsap, ST = window.ScrollTrigger;
+  if (!gsap || !ST || reduce) return; // page is fully usable without the libraries
+
+  gsap.registerPlugin(ST);
+
+  // ---------- Smooth scrolling ----------
+  if (window.Lenis) {
+    var lenis = new window.Lenis({ lerp: 0.1 });
+    lenis.on("scroll", ST.update);
+    gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+    gsap.ticker.lagSmoothing(0);
+    document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        var id = a.getAttribute("href");
+        var target = id === "#top" ? 0 : document.querySelector(id);
+        if (target === null) return;
+        e.preventDefault();
+        lenis.scrollTo(target, { offset: -64 });
+        if (history.replaceState) history.replaceState(null, "", id);
+      });
+    });
+  }
+
+  // ---------- Hero intro ----------
+  gsap.timeline({ defaults: { ease: "power3.out" } })
+    .from(".hero .eyebrow", { y: 20, opacity: 0, duration: .6 })
+    .from("h1 .line", { yPercent: 60, opacity: 0, filter: "blur(10px)", duration: .9, stagger: .12 }, "-=.3")
+    .from(".hero .lead, .hero .actions, .hero .fine", { y: 24, opacity: 0, duration: .7, stagger: .08 }, "-=.5")
+    .from(".phone", { y: 90, rotateX: 28, opacity: 0, duration: 1.2, ease: "expo.out", onComplete: tiltPhone }, .15);
+
+  // Phone follows the cursor in 3D
+  function tiltPhone() {
+    if (!finePointer) return;
+    var rx = gsap.quickTo(".phone", "rotationX", { duration: .8, ease: "power3" });
+    var ry = gsap.quickTo(".phone", "rotationY", { duration: .8, ease: "power3" });
+    document.querySelector(".hero").addEventListener("pointermove", function (e) {
+      ry((e.clientX / window.innerWidth - .5) * 18);
+      rx(-(e.clientY / window.innerHeight - .5) * 12);
+    });
+  }
+
+  // Phone drifts away as you scroll past the hero
+  gsap.to(".phone-stage", { yPercent: -14, scale: .94, ease: "none",
+    scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
+
+  // Scroll progress bar
+  gsap.to("#progress", { scaleX: 1, ease: "none",
+    scrollTrigger: { start: 0, end: "max", scrub: .3 } });
+
+  // ---------- Section reveals ----------
+  gsap.set(".reveal", { opacity: 0, y: 40 });
+  ST.batch(".reveal", {
+    start: "top 88%", once: true,
+    onEnter: function (batch) {
+      gsap.to(batch, { opacity: 1, y: 0, duration: .8, ease: "power3.out", stagger: .08, overwrite: true,
+        onComplete: function () {
+          gsap.set(batch, { clearProps: "transform" });
+          if (finePointer && window.VanillaTilt) {
+            var cards = batch.filter(function (el) { return el.classList.contains("card") || el.classList.contains("stat"); });
+            if (cards.length) window.VanillaTilt.init(cards, { max: 6, speed: 600, glare: true, "max-glare": .12, scale: 1.015 });
+          }
+        } });
+    }
+  });
+
+  // Count-up stats
+  document.querySelectorAll("[data-count]").forEach(function (el) {
+    var end = +el.getAttribute("data-count"), suf = el.getAttribute("data-suffix") || "", o = { v: 0 };
+    el.textContent = "0" + suf;
+    ST.create({ trigger: el, start: "top 90%", once: true, onEnter: function () {
+      gsap.to(o, { v: end, duration: 1.6, ease: "power2.out", onUpdate: function () { el.textContent = Math.round(o.v) + suf; } });
+    } });
+  });
+
+  // Magnetic buttons
+  if (finePointer) document.querySelectorAll(".btn").forEach(function (b) {
+    var qx = gsap.quickTo(b, "x", { duration: .4, ease: "power3" }), qy = gsap.quickTo(b, "y", { duration: .4, ease: "power3" });
+    b.addEventListener("pointermove", function (e) {
+      var r = b.getBoundingClientRect();
+      qx((e.clientX - r.left - r.width / 2) * .25); qy((e.clientY - r.top - r.height / 2) * .35);
+    });
+    b.addEventListener("pointerleave", function () { qx(0); qy(0); });
+  });
+
+  window.addEventListener("load", function () { ST.refresh(); });
 })();
 </script>
 </body>
