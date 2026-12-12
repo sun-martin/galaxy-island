@@ -1084,18 +1084,17 @@ private fun QuickPanel(dims: IslandDims, c: IslandColors, cb: IslandCallbacks) {
         android.media.AudioManager.RINGER_MODE_SILENT -> Icons.Rounded.NotificationsOff
         else -> Icons.Rounded.NotificationsActive
     }
-    val Q = com.galaxyisland.util.QuickAction
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
         Row(Modifier.fillMaxWidth().height(dims.compactH), verticalAlignment = Alignment.CenterVertically) {
             T("Quick actions", c.dim, 11.sp, FontWeight.Medium, modifier = Modifier.padding(start = 6.dp))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            QuickKey(Icons.Rounded.FlashlightOn, if (isTorch) "On" else "Light", isTorch, TorchYellow, c) { cb.quick(Q.TORCH) }
-            QuickKey(Icons.Rounded.Screenshot, "Shot", false, c.fg, c) { cb.quick(Q.SCREENSHOT) }
-            QuickKey(Icons.Rounded.PhotoCamera, "Camera", false, c.fg, c) { cb.quick(Q.CAMERA) }
-            QuickKey(ringerIcon, com.galaxyisland.util.QuickActions.ringerLabel(ringer).substringBefore(' '), ringer != android.media.AudioManager.RINGER_MODE_NORMAL, NavBlue, c) { cb.quick(Q.RINGER) }
-            QuickKey(Icons.Rounded.Timer, "5 min", false, TimerOrange, c) { cb.quick(Q.TIMER) }
-            QuickKey(Icons.Rounded.Timelapse, "Stopw.", false, TimerOrange, c) { cb.quick(Q.STOPWATCH) }
+            QuickKey(Icons.Rounded.FlashlightOn, if (isTorch) "On" else "Light", isTorch, TorchYellow, c) { cb.quick(com.galaxyisland.util.QuickAction.TORCH) }
+            QuickKey(Icons.Rounded.Screenshot, "Shot", false, c.fg, c) { cb.quick(com.galaxyisland.util.QuickAction.SCREENSHOT) }
+            QuickKey(Icons.Rounded.PhotoCamera, "Camera", false, c.fg, c) { cb.quick(com.galaxyisland.util.QuickAction.CAMERA) }
+            QuickKey(ringerIcon, com.galaxyisland.util.QuickActions.ringerLabel(ringer).substringBefore(' '), ringer != android.media.AudioManager.RINGER_MODE_NORMAL, NavBlue, c) { cb.quick(com.galaxyisland.util.QuickAction.RINGER) }
+            QuickKey(Icons.Rounded.Timer, "5 min", false, TimerOrange, c) { cb.quick(com.galaxyisland.util.QuickAction.TIMER) }
+            QuickKey(Icons.Rounded.Timelapse, "Stopw.", false, TimerOrange, c) { cb.quick(com.galaxyisland.util.QuickAction.STOPWATCH) }
         }
     }
 }
