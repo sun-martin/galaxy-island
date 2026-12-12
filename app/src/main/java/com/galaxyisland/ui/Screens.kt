@@ -265,6 +265,9 @@ fun AppearanceScreen(onBack: () -> Unit) {
             SwitchRow("Always show the island", "Keep a small black pill around the camera even when nothing is active",
                 checked = config.showWhenIdle) { on -> app.settings.update { it.copy(showWhenIdle = on) } }
             RowDivider()
+            SwitchRow("Quick actions", "Tap the small island when nothing is playing: flashlight, screenshot, camera, sound mode, timer (needs \"Always show the island\")",
+                checked = config.quickActions) { on -> app.settings.update { it.copy(quickActions = on) } }
+            RowDivider()
             SwitchRow("Hide in landscape", "The camera is at the side in landscape, so the island hides",
                 checked = config.hideInLandscape) { on -> app.settings.update { it.copy(hideInLandscape = on) } }
         }

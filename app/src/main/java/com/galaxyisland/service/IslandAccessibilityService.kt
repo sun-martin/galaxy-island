@@ -39,6 +39,7 @@ class IslandAccessibilityService : AccessibilityService() {
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, "accessibility",
         )
         window = w
+        com.galaxyisland.util.QuickActions.accessibility = this
         handsFree = com.galaxyisland.handsfree.HandsFreeController(this)
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = s
@@ -95,6 +96,7 @@ class IslandAccessibilityService : AccessibilityService() {
         handsFree?.stop()
         handsFree = null
         app.accessibilityHostActive.value = false
+        if (com.galaxyisland.util.QuickActions.accessibility === this) com.galaxyisland.util.QuickActions.accessibility = null
         app.signals.release()
     }
 }

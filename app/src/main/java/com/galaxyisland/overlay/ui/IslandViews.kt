@@ -42,6 +42,12 @@ import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BluetoothDisabled
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.Timelapse
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Screenshot
+import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Replay10
@@ -69,6 +75,7 @@ import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -158,6 +165,7 @@ fun IslandContent(
             Mode.EXPANDED -> Expanded(a, dims, c, accent, bands, cb)
             Mode.ALERT -> Alert(a, dims, c, accent)
             Mode.ALERT_EXPANDED -> if (a is NotificationAlert) NotificationExpanded(a, dims, c, accent, cb)
+            Mode.QUICK -> QuickPanel(dims, c, cb)
         }
         if (a != null && (mode == Mode.EXPANDED || mode == Mode.ALERT_EXPANDED)) {
             CloseButton(dims, c, Modifier.align(Alignment.TopEnd)) { cb.hide(a); cb.haptic(HapticKind.TICK) }
@@ -253,6 +261,9 @@ private fun Compact(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent:
                 if (a.chip.isNotEmpty()) T(a.chip, accent, 13.sp, FontWeight.SemiBold, tnum = true)
                 else if (a.progress != null) Ring(a.progress, accent, c.track, glyph)
             })
+        is com.galaxyisland.model.FlashlightActivity -> SideFrame(dims,
+            { Glyph(Icons.Rounded.FlashlightOn, TorchYellow, glyph) },
+            { T("On", TorchYellow, 13.sp, FontWeight.SemiBold) })
         is RecordingActivity -> SideFrame(dims,
             { RecDot(glyph * 0.55f) },
             {
@@ -278,6 +289,7 @@ fun BubbleContent(a: LiveActivity, c: IslandColors, accent: Color, size: Dp) {
         is ChargingActivity -> Glyph(Icons.Rounded.Bolt, ChargeGreen, g)
         is ProgressActivity -> if (a.progress != null) Ring(a.progress, accent, c.track, g) else Glyph(Icons.Rounded.Download, accent, g)
         is RecordingActivity -> RecDot(g * 0.55f)
+        is com.galaxyisland.model.FlashlightActivity -> Glyph(Icons.Rounded.FlashlightOn, TorchYellow, g)
         is com.galaxyisland.model.LiveUpdateActivity -> AppIcon(a.appIcon ?: a.icon, g, Icons.Rounded.Notifications, c)
         else -> Glyph(Icons.Rounded.Notifications, accent, g)
     }
@@ -356,6 +368,16 @@ private fun Expanded(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent
             if (a.actions.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
                 ActionRow(a, a.actions, c, cb)
+            }
+        }
+        is com.galaxyisland.model.FlashlightActivity -> ExpandedFrame(dims, c, "Flashlight", "On", TorchYellow) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Glyph(Icons.Rounded.FlashlightOn, TorchYellow, 34.dp)
+                Spacer(Modifier.width(12.dp))
+                T("Flashlight is on", c.fg, 17.sp, FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Pill("Turn off", TorchYellow, Color.Black, Modifier.width(110.dp)) {
+                    cb.quick(com.galaxyisland.util.QuickAction.TORCH); cb.haptic(HapticKind.CLICK)
+                }
             }
         }
         is RecordingActivity -> ExpandedFrame(dims, c, "Recording", "") {
@@ -781,6 +803,8 @@ private fun statusIcon(s: StatusAlert): ImageVector = when (s.kind) {
     StatusKind.CHARGER -> Icons.Rounded.PowerOff
     StatusKind.TIMER_DONE -> Icons.Rounded.Alarm
     StatusKind.HANDSFREE -> Icons.Rounded.RecordVoiceOver
+    StatusKind.RINGER -> if (s.connected) Icons.Rounded.NotificationsActive else if (s.title == "Silent") Icons.Rounded.NotificationsOff else Icons.Rounded.Vibration
+    StatusKind.SCREENSHOT -> Icons.Rounded.Screenshot
     StatusKind.INFO -> Icons.Rounded.Notifications
 }
 
@@ -1042,5 +1066,50 @@ private fun CloseButton(dims: IslandDims, c: IslandColors, modifier: Modifier, o
         contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.Rounded.Close, "Close", tint = c.fg, modifier = Modifier.size(15.dp))
+    }
+}
+
+
+/** Tap the idle island: one-tap system actions, each doing the real thing. */
+@Composable
+private fun QuickPanel(dims: IslandDims, c: IslandColors, cb: IslandCallbacks) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val torchOn by com.galaxyisland.IslandApp.instance.hub.snapshot.collectAsState()
+    val isTorch = torchOn.activities.any { it is com.galaxyisland.model.FlashlightActivity }
+    val ringer by produceState(com.galaxyisland.util.QuickActions.ringerMode(ctx)) {
+        while (true) { value = com.galaxyisland.util.QuickActions.ringerMode(ctx); delay(700) }
+    }
+    val ringerIcon = when (ringer) {
+        android.media.AudioManager.RINGER_MODE_VIBRATE -> Icons.Rounded.Vibration
+        android.media.AudioManager.RINGER_MODE_SILENT -> Icons.Rounded.NotificationsOff
+        else -> Icons.Rounded.NotificationsActive
+    }
+    val Q = com.galaxyisland.util.QuickAction
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+        Row(Modifier.fillMaxWidth().height(dims.compactH), verticalAlignment = Alignment.CenterVertically) {
+            T("Quick actions", c.dim, 11.sp, FontWeight.Medium, modifier = Modifier.padding(start = 6.dp))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            QuickKey(Icons.Rounded.FlashlightOn, if (isTorch) "On" else "Light", isTorch, TorchYellow, c) { cb.quick(Q.TORCH) }
+            QuickKey(Icons.Rounded.Screenshot, "Shot", false, c.fg, c) { cb.quick(Q.SCREENSHOT) }
+            QuickKey(Icons.Rounded.PhotoCamera, "Camera", false, c.fg, c) { cb.quick(Q.CAMERA) }
+            QuickKey(ringerIcon, com.galaxyisland.util.QuickActions.ringerLabel(ringer).substringBefore(' '), ringer != android.media.AudioManager.RINGER_MODE_NORMAL, NavBlue, c) { cb.quick(Q.RINGER) }
+            QuickKey(Icons.Rounded.Timer, "5 min", false, TimerOrange, c) { cb.quick(Q.TIMER) }
+            QuickKey(Icons.Rounded.Timelapse, "Stopw.", false, TimerOrange, c) { cb.quick(Q.STOPWATCH) }
+        }
+    }
+}
+
+@Composable
+private fun QuickKey(icon: ImageVector, label: String, on: Boolean, onColor: Color, c: IslandColors, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).background(if (on) onColor else c.track).clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, label, tint = if (on) Color.Black else c.fg, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.height(4.dp))
+        T(label, c.dim, 10.sp)
     }
 }

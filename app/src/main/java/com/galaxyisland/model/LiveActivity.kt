@@ -182,6 +182,17 @@ data class RecordingActivity(
     override val priority = 90
 }
 
+/** The flashlight is on (from any app or the quick panel). Tap the island to switch it off. */
+data class FlashlightActivity(val on: Boolean = true) : LiveActivity {
+    override val key = KEY
+    override val feature = Feature.DEVICES
+    override val priority = 20
+    override val packageName: String? = null
+    override val contentIntent: PendingIntent? = null
+
+    companion object { const val KEY = "torch" }
+}
+
 /** A message/alert from another app. Always transient. */
 data class NotificationAlert(
     override val key: String,
@@ -201,7 +212,7 @@ data class NotificationAlert(
     override val priority = 60
 }
 
-enum class StatusKind { HEADPHONES, BLUETOOTH, WIFI, VOLUME, BATTERY_LOW, BATTERY_FULL, CHARGER, TIMER_DONE, HANDSFREE, INFO }
+enum class StatusKind { HEADPHONES, BLUETOOTH, WIFI, VOLUME, BATTERY_LOW, BATTERY_FULL, CHARGER, TIMER_DONE, HANDSFREE, RINGER, SCREENSHOT, INFO }
 
 /** Short system feedback (volume, Bluetooth, Wi-Fi…). Always transient. */
 data class StatusAlert(

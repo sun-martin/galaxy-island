@@ -40,6 +40,7 @@ class IslandNotificationListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        if (connected) cleanup() // reconnected without a disconnect: don't run everything twice
         connected = true
         app.listenerConnected.value = true
         app.signals.acquire()

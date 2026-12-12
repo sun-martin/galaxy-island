@@ -38,6 +38,7 @@ interface IslandCallbacks {
     fun mediaCustom(action: String)
     fun mediaSkipBy(ms: Long)
     fun callMute(call: CallActivity)
+    fun quick(action: com.galaxyisland.util.QuickAction)
     fun callEnd(call: CallActivity)
     fun hide(activity: LiveActivity)
     fun clearNotification(alert: NotificationAlert)
@@ -61,6 +62,7 @@ object NoopCallbacks : IslandCallbacks {
     override fun mediaCustom(action: String) {}
     override fun mediaSkipBy(ms: Long) {}
     override fun callMute(call: CallActivity) {}
+    override fun quick(action: com.galaxyisland.util.QuickAction) {}
     override fun callEnd(call: CallActivity) {}
     override fun hide(activity: LiveActivity) {}
     override fun clearNotification(alert: NotificationAlert) {}
@@ -101,6 +103,28 @@ class IslandActions(private val context: Context) : IslandCallbacks {
     override fun mediaSeek(ms: Long) { app.mediaTracker?.seekTo(ms) }
     override fun mediaCustom(action: String) { app.mediaTracker?.custom(action) }
     override fun mediaSkipBy(ms: Long) { app.mediaTracker?.skipBy(ms) }
+
+    override fun quick(action: com.galaxyisland.util.QuickAction) {
+        val q = com.galaxyisland.util.QuickActions
+        // Toggles keep the panel open; everything else closes it.
+        if (action != com.galaxyisland.util.QuickAction.TORCH && action != com.galaxyisland.util.QuickAction.RINGER) q.closePanel.value++
+        when (action) {
+            com.galaxyisland.util.QuickAction.TORCH -> {
+                val on = app.hub.get(com.galaxyisland.model.FlashlightActivity.KEY) != null
+                if (!q.setTorch(context, !on)) info("Flashlight unavailable", "The camera may be in use")
+            }
+            com.galaxyisland.util.QuickAction.SCREENSHOT -> {
+                // Let the panel close first so the island isn't in the picture.
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                    if (!q.screenshot()) info("Screenshot needs the accessibility host", "Turn it on in Permissions")
+                }, 450)
+            }
+            com.galaxyisland.util.QuickAction.CAMERA -> if (!q.camera(context)) info("Couldn't open the camera", "")
+            com.galaxyisland.util.QuickAction.RINGER -> q.cycleRinger(context)
+            com.galaxyisland.util.QuickAction.TIMER -> app.timer.startCountdown(5 * 60_000L)
+            com.galaxyisland.util.QuickAction.STOPWATCH -> app.timer.startStopwatch()
+        }
+    }
 
     /** Prefer the phone app's own button; otherwise use Android's mute and report if it was refused. */
     override fun callMute(call: CallActivity) {

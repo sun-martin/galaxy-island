@@ -38,7 +38,8 @@ fun UpdateCard(autoCheck: Boolean = true) {
     // Coming back from "Allow install" settings: continue with the install.
     LaunchedEffect(tick) {
         val s = Updater.state.value
-        if (s is UpdateState.Ready && ctx.packageManager.canRequestPackageInstalls()) Updater.install(ctx, s.file)
+        // Only right after the user allowed installs; never re-open the installer after they cancelled it.
+        if (s is UpdateState.Ready && Updater.awaitingPermission && ctx.packageManager.canRequestPackageInstalls()) Updater.install(ctx, s.file)
     }
     val (title, body, button, action) = when (val s = state) {
         is UpdateState.Available -> Quad(

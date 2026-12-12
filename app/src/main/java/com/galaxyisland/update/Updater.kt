@@ -116,8 +116,14 @@ object Updater {
     }
 
     /** @return false if the user first has to allow installing from Universe Island (settings opened). */
+    /** True while the user is in "Install unknown apps" settings because of us. */
+    var awaitingPermission = false
+        private set
+
     fun install(ctx: Context, file: File): Boolean {
+        awaitingPermission = false
         if (!ctx.packageManager.canRequestPackageInstalls()) {
+            awaitingPermission = true
             runCatching {
                 ctx.startActivity(
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))

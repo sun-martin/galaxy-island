@@ -55,6 +55,8 @@ data class IslandConfig(
     val haptics: Boolean = true,
     /** Tap opens the big island (long-press opens the app). Off = iPhone behaviour. */
     val tapToExpand: Boolean = true,
+    /** Tap the idle island for flashlight, screenshot, camera, sound mode, timer. */
+    val quickActions: Boolean = true,
     /** Samsung-style edge lighting and ripple when the island opens. */
     val edgeLighting: Boolean = true,
     /** Hands-free scrolling in feed apps. */
@@ -127,6 +129,7 @@ class SettingsRepository(context: Context) {
             hideContentWhenLocked = prefs.getBoolean("hideLocked", d.hideContentWhenLocked),
             haptics = prefs.getBoolean("haptics", d.haptics),
             tapToExpand = prefs.getBoolean("tapExpand", d.tapToExpand),
+            quickActions = prefs.getBoolean("quick", d.quickActions),
             edgeLighting = prefs.getBoolean("edgeLight", d.edgeLighting),
             handsFree = prefs.getBoolean("hf", d.handsFree),
             handsFreeVoice = prefs.getBoolean("hfVoice", d.handsFreeVoice),
@@ -171,6 +174,7 @@ class SettingsRepository(context: Context) {
             .putBoolean("hideLocked", c.hideContentWhenLocked)
             .putBoolean("haptics", c.haptics)
             .putBoolean("tapExpand", c.tapToExpand)
+            .putBoolean("quick", c.quickActions)
             .putBoolean("edgeLight", c.edgeLighting)
             .putBoolean("hf", c.handsFree)
             .putBoolean("hfVoice", c.handsFreeVoice)

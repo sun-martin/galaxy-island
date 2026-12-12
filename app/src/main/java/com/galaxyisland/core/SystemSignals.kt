@@ -35,6 +35,35 @@ class SystemSignals(
     private val audio = context.getSystemService(AudioManager::class.java)
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val batteryManager = context.getSystemService(BatteryManager::class.java)
+    private val camera = context.getSystemService(android.hardware.camera2.CameraManager::class.java)
+    private val torchOn = HashSet<String>()
+
+    /** Flashlight switched on by any app or the quick panel → shown on the island until it's off. */
+    private val torchCallback = object : android.hardware.camera2.CameraManager.TorchCallback() {
+        override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+            if (enabled) torchOn += cameraId else torchOn -= cameraId
+            if (torchOn.isEmpty()) hub.remove(com.galaxyisland.model.FlashlightActivity.KEY)
+            else hub.upsert(com.galaxyisland.model.FlashlightActivity())
+        }
+    }
+
+    private var lastRinger = -1
+    private val ringerReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, intent: Intent) {
+            val mode = intent.getIntExtra(AudioManager.EXTRA_RINGER_MODE, -1)
+            if (mode == lastRinger || mode < 0) return
+            val first = lastRinger < 0
+            lastRinger = mode
+            if (first && warmingUp()) return
+            hub.flash(
+                StatusAlert(
+                    StatusKind.RINGER, com.galaxyisland.util.QuickActions.ringerLabel(mode), "",
+                    connected = mode == AudioManager.RINGER_MODE_NORMAL, feature = Feature.VOLUME,
+                ),
+                1800,
+            )
+        }
+    }
 
     private var refs = 0
     private var registeredAt = 0L
@@ -66,6 +95,10 @@ class SystemSignals(
         ContextCompat.registerReceiver(
             context, volumeReceiver, IntentFilter(VOLUME_CHANGED_ACTION), ContextCompat.RECEIVER_EXPORTED,
         )
+        ContextCompat.registerReceiver(
+            context, ringerReceiver, IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        runCatching { camera?.registerTorchCallback(torchCallback, main) }
         lastVolume = audio?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: -1
         audio?.registerAudioDeviceCallback(deviceCallback, main)
         try {
@@ -77,6 +110,9 @@ class SystemSignals(
     private fun stop() {
         runCatching { context.unregisterReceiver(batteryReceiver) }
         runCatching { context.unregisterReceiver(volumeReceiver) }
+        runCatching { context.unregisterReceiver(ringerReceiver) }
+        runCatching { camera?.unregisterTorchCallback(torchCallback) }
+        hub.remove(com.galaxyisland.model.FlashlightActivity.KEY)
         runCatching { audio?.unregisterAudioDeviceCallback(deviceCallback) }
         runCatching { connectivity?.unregisterNetworkCallback(wifiCallback) }
         hub.remove(ChargingActivity.KEY)

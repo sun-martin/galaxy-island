@@ -94,7 +94,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-enum class Mode { HIDDEN, IDLE, COMPACT, EXPANDED, ALERT, ALERT_EXPANDED }
+enum class Mode { HIDDEN, IDLE, COMPACT, EXPANDED, ALERT, ALERT_EXPANDED, QUICK }
 
 /** Device-independent island metrics derived from the real camera cutout. */
 data class IslandDims(
@@ -208,12 +208,14 @@ fun IslandScene(
     val primary = activities.firstOrNull { it.key == selectedKey } ?: activities.firstOrNull()
     val secondary = activities.firstOrNull { it.key != primary?.key }
     var collapsedIncoming by remember { mutableStateOf<String?>(null) }
+    var quickOpen by remember { mutableStateOf(false) }
     val incomingCall = primary is CallActivity && primary.isIncoming && collapsedIncoming != primary.key
     val hidden = suspended || !config.enabled || (dims.landscape && config.hideInLandscape)
 
     val mode = when {
         hidden -> Mode.HIDDEN
         transient != null -> if (alertExpanded && transient is NotificationAlert) Mode.ALERT_EXPANDED else Mode.ALERT
+        primary == null && quickOpen -> Mode.QUICK
         primary == null -> if (config.showWhenIdle && dims.hasCutout) Mode.IDLE else Mode.HIDDEN
         expanded || incomingCall -> Mode.EXPANDED
         else -> Mode.COMPACT
@@ -226,16 +228,21 @@ fun IslandScene(
 
     LaunchedEffect(transient?.key) { alertExpanded = false }
     LaunchedEffect(primary == null) { if (primary == null) expanded = false }
-    LaunchedEffect(expanded, interaction) {
-        if (expanded) {
+    LaunchedEffect(expanded, quickOpen, interaction) {
+        if (expanded || quickOpen) {
             delay(config.autoCollapseSec * 1000L)
             expanded = false
+            quickOpen = false
         }
     }
+    LaunchedEffect(primary != null) { if (primary != null) quickOpen = false }
+    val closeQuick by com.galaxyisland.util.QuickActions.closePanel.collectAsState()
+    LaunchedEffect(closeQuick) { if (closeQuick > 0) quickOpen = false }
     LaunchedEffect(outsideTouches) {
         if (outsideTouches > 0) {
             expanded = false
             alertExpanded = false
+            quickOpen = false
         }
     }
     LaunchedEffect(snapshot.transientSerial) {
@@ -254,11 +261,12 @@ fun IslandScene(
         Mode.EXPANDED -> DpSize(dims.expandedW, dims.compactH + expandedBody(item))
         Mode.ALERT -> alertSize(item, dims, config, extra)
         Mode.ALERT_EXPANDED -> DpSize(dims.expandedW, dims.compactH + 146.dp)
+        Mode.QUICK -> DpSize(dims.expandedW, dims.compactH + QUICK_BODY)
     }
     val cornerTarget: Dp = when (mode) {
         Mode.HIDDEN -> dims.cameraH / 2
         Mode.IDLE, Mode.COMPACT -> dims.compactH / 2
-        Mode.EXPANDED, Mode.ALERT_EXPANDED -> 38.dp
+        Mode.EXPANDED, Mode.ALERT_EXPANDED, Mode.QUICK -> 38.dp
         Mode.ALERT -> if (item is NotificationAlert) 32.dp else target.height / 2
     }
     val topExtraTarget = if (mode == Mode.HIDDEN) (dims.compactH - dims.cameraH) / 2 else 0.dp
@@ -289,7 +297,7 @@ fun IslandScene(
         tween(((if (mode == Mode.HIDDEN) 260 else 120) / speed).toInt()),
         label = "alpha",
     )
-    val elevated = mode == Mode.EXPANDED || mode == Mode.ALERT_EXPANDED || (mode == Mode.ALERT && item is NotificationAlert)
+    val elevated = mode == Mode.EXPANDED || mode == Mode.ALERT_EXPANDED || mode == Mode.QUICK || (mode == Mode.ALERT && item is NotificationAlert)
     val shape = RoundedCornerShape(corner.coerceAtMost(size.height / 2).coerceAtLeast(0.dp))
 
     // Gesture handlers always see the latest state.
@@ -310,6 +318,8 @@ fun IslandScene(
                 it is StatusAlert && it.contentIntent == null -> callbacks.dismissTransient()
                 it != null -> callbacks.open(it)
             }
+            Mode.IDLE -> if (cfgNow.quickActions) { quickOpen = true; pulse++; callbacks.haptic(HapticKind.CLICK) }
+            Mode.QUICK -> quickOpen = false
             else -> Unit
         }
         Unit
@@ -342,11 +352,12 @@ fun IslandScene(
         } else if (dy < 0) { // swipe up: dismiss / collapse
             when (m) {
                 Mode.ALERT, Mode.ALERT_EXPANDED -> callbacks.dismissTransient()
-                else -> { expanded = false; collapsedIncoming = it?.key }
+                else -> { expanded = false; quickOpen = false; collapsedIncoming = it?.key }
             }
         } else { // swipe down: expand
             when (m) {
                 Mode.COMPACT -> { expanded = true; callbacks.haptic(HapticKind.CLICK) }
+                Mode.IDLE -> if (cfgNow.quickActions) { quickOpen = true; pulse++; callbacks.haptic(HapticKind.CLICK) }
                 Mode.ALERT -> if (it is NotificationAlert) { alertExpanded = true; callbacks.holdTransient() }
                 else -> Unit
             }
@@ -422,7 +433,7 @@ fun IslandScene(
                 trigger = pulse, color = accent, pillSize = size, corner = corner,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = pillTop),
             )
-            if (mode == Mode.EXPANDED || mode == Mode.ALERT_EXPANDED) {
+            if (mode == Mode.EXPANDED || mode == Mode.ALERT_EXPANDED || mode == Mode.QUICK) {
                 EdgeLight(
                     color = accent, pillSize = size, corner = corner,
                     fast = item is MediaActivity && item.isPlaying,
@@ -468,10 +479,12 @@ fun accentFor(a: LiveActivity?, fallback: Color): Color = when (a) {
     is com.galaxyisland.model.LiveUpdateActivity -> AppThemes.of(a.packageName)?.accent ?: fallback
     is NotificationAlert -> AppThemes.of(a.packageName)?.accent ?: a.accentArgb?.let { Color(it) } ?: fallback
     is StatusAlert -> statusColor(a)
+    is com.galaxyisland.model.FlashlightActivity -> TorchYellow
     else -> fallback
 }
 
 val CallGreen = Color(0xFF34C759)
+val TorchYellow = Color(0xFFFFD60A)
 val ChargeGreen = Color(0xFF30D158)
 val TimerOrange = Color(0xFFFF9F0A)
 val RecRed = Color(0xFFFF453A)
@@ -487,6 +500,7 @@ fun statusColor(s: StatusAlert): Color = when {
 }
 
 private const val IDLE_EAR = 34f
+val QUICK_BODY = 92.dp
 
 /** Black margin between the camera lens and the content on each side. */
 val HoleGap = 6.dp
@@ -510,6 +524,7 @@ private fun compactWidth(a: LiveActivity?): Float = when (a) {
     is NavigationActivity -> 62f
     is ChargingActivity -> 46f
     is ProgressActivity -> 44f
+    is com.galaxyisland.model.FlashlightActivity -> 40f
     is com.galaxyisland.model.LiveUpdateActivity -> 56f
     is RecordingActivity -> 54f
     else -> 46f
@@ -523,6 +538,7 @@ private fun expandedBody(a: LiveActivity?): Dp = when (a) {
     is NavigationActivity -> 86.dp + (if (a.actions.isNotEmpty()) 48.dp else 0.dp)
     is ChargingActivity -> 84.dp
     is ProgressActivity -> 76.dp
+    is com.galaxyisland.model.FlashlightActivity -> 64.dp
     is RecordingActivity -> if (a.actions.isEmpty()) 64.dp else 104.dp
     else -> 64.dp
 }
@@ -541,6 +557,7 @@ private fun sizeFor(m: Mode, a: LiveActivity?, dims: IslandDims, config: IslandC
     Mode.EXPANDED -> DpSize(dims.expandedW, dims.compactH + expandedBody(a))
     Mode.ALERT -> alertSize(a, dims, config, extra)
     Mode.ALERT_EXPANDED -> DpSize(dims.expandedW, dims.compactH + 146.dp)
+    Mode.QUICK -> DpSize(dims.expandedW, dims.compactH + QUICK_BODY)
 }
 
 /**

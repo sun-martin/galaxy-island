@@ -102,13 +102,14 @@ class NotificationParser(
 
         // 3. Screen recording
         val channel = n.channelId.orEmpty().lowercase()
-        if (ongoing && (pkg.contains("screenrecord", true) || channel.contains("screen_record") ||
+        val voice = pkg in VOICE_RECORDERS
+        if (ongoing && (voice || pkg.contains("screenrecord", true) || channel.contains("screen_record") ||
                 channel.contains("screenrecord"))
         ) {
             val start = if (extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER)) n.`when` else sbn.postTime
             return Parsed.Ongoing(
                 RecordingActivity(
-                    key = sbn.key, startedAtWall = start, title = title.ifEmpty { "Screen recording" },
+                    key = sbn.key, startedAtWall = start, title = title.ifEmpty { if (voice) "Voice recording" else "Screen recording" },
                     actions = actionsOf(n), packageName = pkg, contentIntent = n.contentIntent,
                 )
             )
@@ -307,6 +308,11 @@ class NotificationParser(
     companion object {
         private const val CATEGORY_NAVIGATION = "navigation"
         private const val CATEGORY_MISSED_CALL = "missed_call"
+        /** Voice recorders and live captions/transcribers shown like screen recording. */
+        val VOICE_RECORDERS = setOf(
+            "com.sec.android.app.voicenote", "com.google.android.apps.recorder", "com.coffeebeanventures.easyvoicerecorder",
+            "com.samsung.android.app.notes", "com.otter.ai", "com.microsoft.office.onenote",
+        )
         val CLOCK_APPS = setOf(
             "com.sec.android.app.clockpackage", "com.google.android.deskclock", "com.android.deskclock",
             "com.oneplus.deskclock", "com.miui.clock",
@@ -347,6 +353,12 @@ class NotificationParser(
             "com.idos.idos", "sk.ims.mhd", "com.google.android.apps.walletnfcrel",
             // parcels & food
             "cz.packeta.app", "com.dpd.mobile", "com.bolt.courier", "com.mcdonalds.app",
+            // screen sharing, casting, Find My, Samsung features
+            "com.samsung.android.smartmirroring", "com.samsung.android.fmm", "com.google.android.apps.chromecast.app",
+            "com.samsung.android.app.sharelive", "com.samsung.android.app.routines", "com.samsung.android.bixby.agent",
+            // more delivery, taxi, transport
+            "com.wolt.courier", "sk.hopin.taxi", "com.taxify.driver", "com.freenow.android", "com.blablacar.android",
+            "com.flixbus.app", "cz.cd.mujvlak.an", "sk.zssk.app", "com.regiojet.app",
         )
         val VOIP_APPS = setOf(
             "com.discord", "com.microsoft.teams", "us.zoom.videomeetings", "com.google.android.apps.meetings",
