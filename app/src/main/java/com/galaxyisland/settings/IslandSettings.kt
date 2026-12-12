@@ -69,6 +69,10 @@ data class IslandConfig(
     val handsFreeShake: Boolean = true,
     /** 0..1, higher = reacts more readily. */
     val voiceSensitivity: Float = 0.5f,
+    /** Only react to commands that start with "island" / "ostrov". */
+    val voiceWakeWord: Boolean = false,
+    /** Seconds between swipes when auto-scroll is on. */
+    val autoScrollSec: Int = 12,
     val flickSensitivity: Float = 0.5f,
     val shakeSensitivity: Float = 0.5f,
     val handsFreeApps: Set<String> = com.galaxyisland.handsfree.HandsFreeController.SUPPORTED_APPS.keys.toSet(),
@@ -140,6 +144,8 @@ class SettingsRepository(context: Context) {
             handsFreeWave = prefs.getBoolean("hfWave", d.handsFreeWave),
             handsFreeShake = prefs.getBoolean("hfShake", d.handsFreeShake),
             voiceSensitivity = prefs.getFloat("sensVoice", d.voiceSensitivity),
+            voiceWakeWord = prefs.getBoolean("wake", d.voiceWakeWord),
+            autoScrollSec = prefs.getInt("autoSec", d.autoScrollSec),
             flickSensitivity = prefs.getFloat("sensFlick", d.flickSensitivity),
             shakeSensitivity = prefs.getFloat("sensShake", d.shakeSensitivity),
             // v2: all supported apps on by default (earlier builds only had Instagram).
@@ -186,6 +192,8 @@ class SettingsRepository(context: Context) {
             .putBoolean("hfWave", c.handsFreeWave)
             .putBoolean("hfShake", c.handsFreeShake)
             .putFloat("sensVoice", c.voiceSensitivity)
+            .putBoolean("wake", c.voiceWakeWord)
+            .putInt("autoSec", c.autoScrollSec)
             .putFloat("sensFlick", c.flickSensitivity)
             .putFloat("sensShake", c.shakeSensitivity)
             .putStringSet("hfApps2", c.handsFreeApps)

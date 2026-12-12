@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.galaxyisland.IslandApp
+import kotlin.math.roundToInt
 import com.galaxyisland.handsfree.HandsFreeController
 
 @Composable
@@ -119,13 +120,30 @@ fun HandsFreeScreen(onBack: () -> Unit) {
         item { MotionTester(config.flickSensitivity, config.shakeSensitivity) }
         footnote("Try it here: move the phone and watch the bars. When a bar crosses the line, that movement counts. If normal scrolling or walking triggers it, lower the sensitivity; if your flick doesn't reach the line, raise it.")
         group("Voice commands") {
-            Cmd("Next", "\"next\", \"ďalej\", \"ďalšie\", \"dole\"")
+            Cmd("Next", "\"next\", \"ďalej\", \"dole\" — add a number: \"next 3\", \"ďalej tri\"")
             RowDivider()
-            Cmd("Back", "\"back\", \"späť\", \"naspäť\", \"hore\"")
+            Cmd("Back", "\"back\", \"späť\", \"hore\" (also with a number)")
             RowDivider()
-            Cmd("Like this post", "\"like\", \"páči\", \"lajk\" — double-taps the post you're looking at")
+            Cmd("Like", "\"like\", \"páči\", \"lajk\" — likes the post you're looking at")
             RowDivider()
-            Cmd("Pause / play", "\"pause\", \"pauza\", \"stop\", \"pusti\"")
+            Cmd("Pause / play", "\"pause\", \"pauza\", \"stop\"")
+            RowDivider()
+            Cmd("Auto-scroll", "\"auto\", \"automaticky\" — scrolls every ${config.autoScrollSec} s until you say \"stop\" / \"zastav\"")
+            RowDivider()
+            Cmd("Volume", "\"louder\" / \"hlasnejšie\", \"quieter\" / \"tichšie\", \"mute\" / \"stlm\"")
+            RowDivider()
+            Cmd("Other", "\"home\" / \"domov\", \"screenshot\" / \"snímka\"")
+        }
+        group("Voice options") {
+            SwitchRow(
+                "Wake word \"island\"",
+                "Only react when you start with \"island\" or \"ostrov\" (\"island next\") — nothing triggers by accident",
+                checked = config.voiceWakeWord,
+            ) { on -> app.settings.update { it.copy(voiceWakeWord = on) } }
+            RowDivider()
+            SliderRow("Auto-scroll every", "${config.autoScrollSec} s", config.autoScrollSec.toFloat(), 5f..60f, 10) { v ->
+                app.settings.update { it.copy(autoScrollSec = (v / 5).roundToInt() * 5) }
+            }
         }
         group("Works in") {
             HandsFreeController.SUPPORTED_APPS.entries.forEachIndexed { i, (pkg, name) ->

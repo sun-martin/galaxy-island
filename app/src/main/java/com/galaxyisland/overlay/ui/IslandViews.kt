@@ -262,8 +262,9 @@ private fun Compact(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent:
         is NavigationActivity -> SideFrame(dims,
             { ManeuverIcon(a, glyph, accent) },
             {
-                val short = a.stops?.let { "$it ${stopsWord(it)}" } ?: a.distance.ifEmpty { a.instruction }
-                T(short, c.fg, 13.sp, FontWeight.SemiBold, tnum = true)
+                // Compact text: "500m" / "3 st." — short enough for the narrow pill.
+                val short = a.stops?.let { "$it st." } ?: a.distance.replace("\u00A0", "").replace(" ", "").ifEmpty { "Go" }
+                T(short, c.fg, 12.sp, FontWeight.SemiBold, tnum = true)
             })
         is ChargingActivity -> SideFrame(dims,
             { Glyph(Icons.Rounded.Bolt, ChargeGreen, glyph) },
@@ -372,8 +373,26 @@ private fun Expanded(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent
                 Spacer(Modifier.height(10.dp))
                 com.galaxyisland.nav.MiniMap(
                     dark = c.bg == Color.Black,
-                    modifier = Modifier.fillMaxWidth().height(NAV_MAP_H).clip(RoundedCornerShape(18.dp)),
-                )
+                    onTap = { cb.open(a) },
+                    modifier = Modifier.fillMaxWidth().height(NAV_MAP_H).clip(RoundedCornerShape(20.dp)),
+                ) {
+                    // Next turn and arrival drawn over the map, like a real nav screen.
+                    Row(
+                        Modifier.align(Alignment.TopStart).padding(8.dp).clip(RoundedCornerShape(14.dp))
+                            .background(Color.Black.copy(alpha = 0.72f)).padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ManeuverIcon(a, 20.dp, accent)
+                        Spacer(Modifier.width(6.dp))
+                        T(a.stops?.let { "$it ${stopsWord(it)}" } ?: a.distance.ifEmpty { a.instruction }, Color.White, 13.sp, FontWeight.SemiBold, tnum = true)
+                    }
+                    if (a.eta.isNotEmpty()) {
+                        Box(
+                            Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(14.dp))
+                                .background(accent).padding(horizontal = 10.dp, vertical = 6.dp),
+                        ) { T(a.eta, Color.White, 12.sp, FontWeight.SemiBold, tnum = true) }
+                    }
+                }
             }
             if (a.actions.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
@@ -1156,7 +1175,7 @@ private fun QuickKey(icon: ImageVector, label: String, on: Boolean, onColor: Col
 
 
 const val NAV_LINES = 4
-val NAV_MAP_H = 126.dp
+val NAV_MAP_H = 160.dp
 
 fun stopsWord(n: Int) = if (n == 1) "stop" else "stops"
 

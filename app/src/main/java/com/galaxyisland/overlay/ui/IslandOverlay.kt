@@ -519,14 +519,15 @@ private fun pillW(ear: Float, dims: IslandDims, config: IslandConfig, extra: Dp)
 // Kept narrow so status-bar icons (clock, Wi-Fi, notifications) stay visible beside the island.
 private fun compactWidth(a: LiveActivity?): Float = when (a) {
     is MediaActivity -> 46f
-    is CallActivity -> 56f
-    is TimerActivity -> 56f
-    is NavigationActivity -> 62f
+    is CallActivity -> 50f
+    is TimerActivity -> 50f
+    // Tight so it doesn't cover the status-bar chips Maps adds next to the clock ("📍 7 min").
+    is NavigationActivity -> 42f
     is ChargingActivity -> 46f
     is ProgressActivity -> 44f
     is com.galaxyisland.model.FlashlightActivity -> 40f
-    is com.galaxyisland.model.LiveUpdateActivity -> 56f
-    is RecordingActivity -> 54f
+    is com.galaxyisland.model.LiveUpdateActivity -> 44f
+    is RecordingActivity -> 48f
     else -> 46f
 }
 
