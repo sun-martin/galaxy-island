@@ -118,6 +118,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.galaxyisland.model.CallActivity
+import com.galaxyisland.nav.Maneuver
 import com.galaxyisland.model.ChargingActivity
 import com.galaxyisland.model.IslandAction
 import com.galaxyisland.model.LiveActivity
@@ -1166,21 +1167,20 @@ private fun ManeuverIcon(a: NavigationActivity, size: Dp, tint: Color) {
         NavIcon(a.icon, size)
         return
     }
-    val M = com.galaxyisland.nav.Maneuver
     val icon = when (a.maneuver) {
-        M.LEFT -> Icons.Rounded.TurnLeft
-        M.RIGHT -> Icons.Rounded.TurnRight
-        M.SLIGHT_LEFT -> Icons.Rounded.TurnSlightLeft
-        M.SLIGHT_RIGHT -> Icons.Rounded.TurnSlightRight
-        M.SHARP_LEFT -> Icons.Rounded.TurnSharpLeft
-        M.SHARP_RIGHT -> Icons.Rounded.TurnSharpRight
-        M.STRAIGHT -> Icons.Rounded.Straight
-        M.UTURN -> Icons.Rounded.UTurnLeft
-        M.ROUNDABOUT -> Icons.Rounded.RoundaboutRight
-        M.EXIT -> Icons.Rounded.ForkRight
-        M.ARRIVE -> Icons.Rounded.Flag
-        M.TRANSIT -> Icons.Rounded.DirectionsBus
-        M.UNKNOWN -> Icons.Rounded.Navigation
+        Maneuver.LEFT -> Icons.Rounded.TurnLeft
+        Maneuver.RIGHT -> Icons.Rounded.TurnRight
+        Maneuver.SLIGHT_LEFT -> Icons.Rounded.TurnSlightLeft
+        Maneuver.SLIGHT_RIGHT -> Icons.Rounded.TurnSlightRight
+        Maneuver.SHARP_LEFT -> Icons.Rounded.TurnSharpLeft
+        Maneuver.SHARP_RIGHT -> Icons.Rounded.TurnSharpRight
+        Maneuver.STRAIGHT -> Icons.Rounded.Straight
+        Maneuver.UTURN -> Icons.Rounded.UTurnLeft
+        Maneuver.ROUNDABOUT -> Icons.Rounded.RoundaboutRight
+        Maneuver.EXIT -> Icons.Rounded.ForkRight
+        Maneuver.ARRIVE -> Icons.Rounded.Flag
+        Maneuver.TRANSIT -> Icons.Rounded.DirectionsBus
+        Maneuver.UNKNOWN -> Icons.Rounded.Navigation
     }
     Icon(icon, null, tint = tint, modifier = Modifier.size(size))
 }
