@@ -128,7 +128,7 @@
   </button>
   <nav aria-label="Sections">
     <a href="#features">Features</a>
-    <a href="#pilot">Scroll Pilot</a>
+    <a href="#modes">Modes</a>
     <a href="#install">Install</a>
     <a href="#help">Help</a>
     <a class="get" href="#download">Download</a>
@@ -211,6 +211,50 @@
 
 <div class="wrap ad-wrap" aria-label="Advertisement"><span class="ad-label">Advertisement</span><div class="ad-slot leaderboard" data-ad-slot="after-features"><!-- ad code here --></div></div>
 
+<!-- ============ Two modes ============ -->
+<style>
+  .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 44px; }
+  .mode { background: var(--paper); border-radius: 28px; padding: clamp(22px, 3vw, 34px); display: flex; flex-direction: column; gap: 14px; }
+  .mode h3 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+  .mode > p { color: var(--soft); }
+  .mode ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+  .mode .isl { font-size: 15px; --bw: 100%; max-width: 22em; margin-top: auto; }
+  .chips { display: flex; flex-wrap: wrap; gap: .4em; margin-top: .8em; }
+  .chips span { padding: .45em .8em; border-radius: 99em; background: #8E5BFF38; font-size: .8em; font-weight: 600; }
+  @media (max-width: 820px) { .modes { grid-template-columns: 1fr; } }
+</style>
+<section id="modes" class="band" aria-labelledby="h-modes">
+  <div class="wrap">
+    <h2 id="h-modes">Simple or Standard, you choose</h2>
+    <p class="intro">The first time you open the app, it asks which one you want. You can switch later in settings.</p>
+    <div class="modes">
+      <article class="mode">
+        <h3>Simple</h3>
+        <p>For grandparents, or anyone who wants big, clear screens.</p>
+        <ul>
+          <li>Medicine reminders in the island, read out loud</li>
+          <li>A companion to talk with by voice</li>
+          <li>One tap to call family</li>
+          <li>A text to family if a medicine is missed or the day starts unusually late</li>
+        </ul>
+        <div class="isl big" aria-hidden="true"><div class="x-row"><span class="dot" style="background:#FF6B4A;width:2.8em;height:2.8em;font-size:.8em">8:00</span><div class="grow"><div class="t1">Time for Aspirin</div><div class="t2">1 tablet</div></div></div><div class="btns"><span style="background:#30D158">Taken</span><span>In 10 minutes</span></div></div>
+      </article>
+      <article class="mode">
+        <h3>Standard</h3>
+        <p>Every island feature, plus an assistant that runs on your phone.</p>
+        <ul>
+          <li>Catch up on notifications in a few lines</li>
+          <li>Reply suggestions you can send straight from the island</li>
+          <li>Reminders in plain words, like “call mum when I leave work”</li>
+          <li>Uses Gemini Nano on the Galaxy S25 and S26, with a simpler built-in version on other phones</li>
+        </ul>
+        <div class="isl big" aria-hidden="true"><div class="x-row"><span class="dot" style="background:#25D366;width:2.6em;height:2.6em;font-size:1em">J</span><div class="grow"><div class="t1">Jana</div><div class="t2">Are you coming to practice today?</div></div></div><div class="chips"><span>Yes, see you there</span><span>Running late</span><span>Not today</span></div></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+
 <!-- ============ Scroll Pilot ============ -->
 <style>
   .pilot { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 40px clamp(32px, 6vw, 88px); align-items: start; }
@@ -221,7 +265,7 @@
   .pilot .isl { font-size: 17px; margin-top: 32px; --bw: 21em; }
   @media (max-width: 860px) { .pilot { grid-template-columns: 1fr; } .say div { grid-template-columns: 1fr; gap: 2px; } }
 </style>
-<section id="pilot" class="band" aria-labelledby="h-pilot" data-act="pilot">
+<section id="pilot" class="band paper" aria-labelledby="h-pilot" data-act="pilot">
   <div class="wrap pilot">
     <div>
       <h2 id="h-pilot">Scroll Reels without touching the screen</h2>
@@ -248,7 +292,7 @@
   .gest b { display: block; font-size: 18px; }
   .gest span { color: var(--soft); }
 </style>
-<section id="gestures" class="band paper" aria-labelledby="h-gest">
+<section id="gestures" class="band" aria-labelledby="h-gest">
   <div class="wrap">
     <h2 id="h-gest">Made for one thumb</h2>
     <p class="intro">Try them on the island at the top of this page.</p>
@@ -269,11 +313,11 @@
   dl div { padding: 14px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr); gap: 4px 20px; }
   dt { font-weight: 700; }
   dd { margin: 0; color: var(--soft); }
-  .tip { margin-top: 24px; padding: 18px 20px; border-radius: 18px; background: var(--paper); color: var(--soft); }
+  .tip { margin-top: 24px; padding: 18px 20px; border-radius: 18px; background: var(--field); color: var(--soft); }
   .tip b { color: var(--ink); }
   @media (max-width: 860px) { .perm { grid-template-columns: 1fr; } dl div { grid-template-columns: 1fr; } }
 </style>
-<section id="install" class="band" aria-labelledby="h-inst">
+<section id="install" class="band paper" aria-labelledby="h-inst">
   <div class="wrap">
     <h2 id="h-inst">Set up in about a minute</h2>
     <ol class="steps">
@@ -304,11 +348,12 @@
   .limits { margin: 0; }
   @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
 </style>
-<section id="privacy" class="band paper" aria-labelledby="h-priv">
+<section id="privacy" class="band" aria-labelledby="h-priv">
   <div class="wrap two">
     <div>
       <h2 id="h-priv">It stays on your phone</h2>
       <p>The app has no accounts, no analytics and no trackers. It only goes online to check GitHub for updates and, if you turn on the mini map, to load map tiles. Your notifications are never saved or sent anywhere.</p>
+      <p>The assistant and the companion run on the phone too. Medicines, reminders and places are saved only on your phone. Family alerts are normal text messages to the people you add.</p>
       <p><a href="privacy.html">Read the privacy policy</a></p>
     </div>
     <div>
@@ -316,7 +361,7 @@
       <dl class="limits" style="margin-top:12px">
         <div><dt>Clipboard</dt><dd>Apps can't read it in the background. Android 13 shows its own copy message.</dd></div>
         <div><dt>Mute or speaker in calls</dt><dd>Only the phone app can do this, so the island shows the call app's own buttons.</dd></div>
-        <div><dt>Replying</dt><dd>Reply opens the conversation instead of a text box.</dd></div>
+        <div><dt>Typing a reply</dt><dd>You can send a suggested reply from the island, but typing your own opens the conversation.</dd></div>
         <div><dt>Always On Display</dt><dd>Other apps can't draw on it.</dd></div>
       </dl>
     </div>
@@ -332,12 +377,12 @@
   .faq details[open] summary::after { transform: rotate(45deg); }
   .faq details p { color: var(--soft); padding: 0 0 20px; max-width: 62ch; }
   .ask { display: grid; gap: 14px; align-content: start; }
-  .ask a { display: block; padding: 18px 20px; border-radius: 18px; background: var(--paper); text-decoration: none; color: var(--ink); }
+  .ask a { display: block; padding: 18px 20px; border-radius: 18px; background: var(--field); text-decoration: none; color: var(--ink); }
   .ask a b { display: block; }
   .ask a span { color: var(--soft); overflow-wrap: anywhere; }
   .ask a:hover { box-shadow: inset 0 0 0 2px var(--ink); }
 </style>
-<section id="help" class="band" aria-labelledby="h-help">
+<section id="help" class="band paper" aria-labelledby="h-help">
   <div class="wrap two">
     <div>
       <h2 id="h-help">Something not working?</h2>
@@ -405,7 +450,7 @@
 <footer>
   <div class="wrap">
     <nav aria-label="Footer">
-      <a href="#features">Features</a><a href="#pilot">Scroll Pilot</a><a href="#install">Install</a><a href="#help">Help</a><a href="privacy.html">Privacy policy</a><a href="mailto:mapoke133@gmail.com">mapoke133@gmail.com</a>
+      <a href="#features">Features</a><a href="#modes">Simple and Standard</a><a href="#pilot">Scroll Pilot</a><a href="#install">Install</a><a href="#help">Help</a><a href="privacy.html">Privacy policy</a><a href="mailto:mapoke133@gmail.com">mapoke133@gmail.com</a>
     </nav>
     <p>Universe Island is an independent app, not made by Samsung or Apple. Galaxy is a trademark of Samsung Electronics. Dynamic Island is a trademark of Apple Inc.</p>
   </div>
