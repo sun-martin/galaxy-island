@@ -15,6 +15,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -829,6 +831,19 @@ private fun NotificationExpanded(a: NotificationAlert, dims: IslandDims, c: Isla
             }
         }
         Spacer(Modifier.weight(1f))
+        if (a.suggestions.isNotEmpty() && a.reply != null) {
+            // Replies suggested on the phone; one tap sends it through the app's own reply action.
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                a.suggestions.forEach { text ->
+                    Pill(text, accent.copy(alpha = 0.18f), c.fg, corner = 18.dp) {
+                        cb.sendReply(a, text); cb.haptic(HapticKind.CLICK)
+                    }
+                }
+            }
+        }
         Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             a.actions.take(2).forEach { act ->
                 val th = AppThemes.of(a.packageName)

@@ -161,6 +161,7 @@ class SystemSignals(
             if (cfg.chargingPersistent) hub.upsert(activity) else hub.remove(ChargingActivity.KEY)
             if (wasPlugged == false) {
                 hub.flash(activity, 3500)
+                com.galaxyisland.assistant.Reminders.onEvent(context, com.galaxyisland.assistant.TriggerType.CHARGING)
                 fullAnnounced = full
             } else if (wasPlugged == null) {
                 fullAnnounced = full
@@ -232,6 +233,7 @@ class SystemSignals(
     private fun announce(devices: Array<out AudioDeviceInfo>, connected: Boolean) {
         val d = devices.firstOrNull { it.isSink && it.type in HEADSET_TYPES } ?: return
         val bluetooth = d.type in BT_TYPES
+        if (connected) com.galaxyisland.assistant.Reminders.onEvent(context, com.galaxyisland.assistant.TriggerType.HEADPHONES)
         val name = d.productName?.toString()?.takeIf { it.isNotBlank() && it != android.os.Build.MODEL }
             ?: if (bluetooth) "Bluetooth audio" else "Headphones"
         hub.flash(

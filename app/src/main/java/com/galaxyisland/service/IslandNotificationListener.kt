@@ -137,6 +137,7 @@ class IslandNotificationListener : NotificationListenerService() {
                 // A notification that stopped being ongoing (e.g. a finished download) must not linger.
                 app.hub.remove(sbn.key)
                 app.hub.flash(r.alert, app.settings.current.notificationSec * 1000L)
+                (r.alert as? com.galaxyisland.model.NotificationAlert)?.let { com.galaxyisland.assistant.Digest.onAlert(it) }
             }
             Parsed.Ignore -> {
                 app.hub.remove(sbn.key)

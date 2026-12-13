@@ -12,6 +12,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -94,7 +96,9 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-enum class Mode { HIDDEN, IDLE, COMPACT, EXPANDED, ALERT, ALERT_EXPANDED, QUICK }
+enum class Mode { HIDDEN, IDLE, COMPACT, EXPANDED, ALERT, ALERT_EXPANDED, QUICK;
+    val isOpen get() = this == EXPANDED || this == ALERT_EXPANDED || this == QUICK
+}
 
 /** Device-independent island metrics derived from the real camera cutout. */
 data class IslandDims(
@@ -260,7 +264,7 @@ fun IslandScene(
         Mode.COMPACT -> DpSize(pillW(compactWidth(item), dims, config, extra), dims.compactH)
         Mode.EXPANDED -> DpSize(dims.expandedW, dims.compactH + expandedBody(item))
         Mode.ALERT -> alertSize(item, dims, config, extra)
-        Mode.ALERT_EXPANDED -> DpSize(dims.expandedW, dims.compactH + 146.dp)
+        Mode.ALERT_EXPANDED -> DpSize(dims.expandedW, dims.compactH + alertExpandedBody(item))
         Mode.QUICK -> DpSize(dims.expandedW, dims.compactH + QUICK_BODY)
     }
     val cornerTarget: Dp = when (mode) {
@@ -283,14 +287,19 @@ fun IslandScene(
     val speed = config.animationSpeed.coerceIn(0.4f, 2.5f)
     val damping = (1f - config.bounciness * 0.6f).coerceIn(0.35f, 1f)
     val stiffness = Spring.StiffnessMediumLow * 1.4f * speed * speed
+    // Opening may bounce (user's bounciness setting). Closing never overshoots: a bouncy spring
+    // squeezed the island smaller than the pill and back, which read as it sliding away.
+    val closing = !mode.isOpen
+    val sizeSpec = if (closing) spring<DpSize>(dampingRatio = 1f, stiffness = stiffness * 1.25f)
+        else spring(dampingRatio = damping, stiffness = stiffness)
     val size by animateValueAsState(
         targetValue = target,
         typeConverter = DpSizeConverter,
-        animationSpec = spring(dampingRatio = damping, stiffness = stiffness),
+        animationSpec = sizeSpec,
         label = "islandSize",
         finishedListener = { onSizeRequest?.invoke(latestReq.first, latestReq.second, true) },
     )
-    val corner by animateDpAsState(cornerTarget, spring(dampingRatio = 1f, stiffness = stiffness), label = "corner")
+    val corner by animateDpAsState(cornerTarget, spring(dampingRatio = 1f, stiffness = if (closing) stiffness * 1.25f else stiffness), label = "corner")
     val topExtra by animateDpAsState(topExtraTarget, spring(dampingRatio = 1f, stiffness = stiffness), label = "top")
     val alpha by animateFloatAsState(
         if (mode == Mode.HIDDEN) 0f else 1f,
@@ -298,6 +307,8 @@ fun IslandScene(
         label = "alpha",
     )
     val elevated = mode == Mode.EXPANDED || mode == Mode.ALERT_EXPANDED || mode == Mode.QUICK || (mode == Mode.ALERT && item is NotificationAlert)
+    // Shadow fades with the shape instead of vanishing the moment the island starts closing.
+    val shadowDp by animateDpAsState(if (elevated) 14.dp else 0.dp, tween(((if (elevated) 200 else 260) / speed).toInt()), label = "shadow")
     val shape = RoundedCornerShape(corner.coerceAtMost(size.height / 2).coerceAtLeast(0.dp))
 
     // Gesture handlers always see the latest state.
@@ -387,7 +398,7 @@ fun IslandScene(
                 .padding(top = pillTop)
                 .size(size)
                 .graphicsLayer { this.alpha = alpha }
-                .shadow(if (elevated) 14.dp else 0.dp, shape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
+                .shadow(shadowDp, shape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(shape)
                 .background(backgroundBrush(config, colors))
                 .then(
@@ -406,9 +417,21 @@ fun IslandScene(
                 targetState = Pair(mode, item),
                 contentKey = { (m, a) -> m to a?.key },
                 transitionSpec = {
-                    (fadeIn(tween((220 / speed).toInt(), delayMillis = (70 / speed).toInt())) +
-                        scaleIn(tween((260 / speed).toInt()), initialScale = 0.9f))
-                        .togetherWith(fadeOut(tween((90 / speed).toInt())))
+                    val top = TransformOrigin(0.5f, 0f)
+                    if (initialState.first.isOpen && !targetState.first.isOpen) {
+                        // Closing: the big content shrinks up into the camera while fading, instead of
+                        // being cut off by the edges; the small content appears once the pill is there.
+                        (fadeIn(tween((160 / speed).toInt(), delayMillis = (140 / speed).toInt())) +
+                            scaleIn(tween((200 / speed).toInt(), delayMillis = (120 / speed).toInt()), initialScale = 0.96f, transformOrigin = top))
+                            .togetherWith(
+                                fadeOut(tween((120 / speed).toInt())) +
+                                    scaleOut(tween((200 / speed).toInt(), easing = FastOutSlowInEasing), targetScale = 0.55f, transformOrigin = top)
+                            )
+                    } else {
+                        (fadeIn(tween((220 / speed).toInt(), delayMillis = (70 / speed).toInt())) +
+                            scaleIn(tween((260 / speed).toInt()), initialScale = 0.9f, transformOrigin = top))
+                            .togetherWith(fadeOut(tween((90 / speed).toInt())))
+                    }
                 },
                 contentAlignment = Alignment.TopCenter,
                 label = "content",
@@ -531,6 +554,10 @@ private fun compactWidth(a: LiveActivity?): Float = when (a) {
     else -> 46f
 }
 
+/** Expanded notification: room for a row of suggested replies when there are any. */
+private fun alertExpandedBody(a: LiveActivity?): Dp =
+    if (a is NotificationAlert && a.suggestions.isNotEmpty() && a.reply != null) 190.dp else 146.dp
+
 private fun expandedBody(a: LiveActivity?): Dp = when (a) {
     is MediaActivity -> 182.dp
     is CallActivity -> if (a.isIncoming) 108.dp else 140.dp + (if (callExtras(a).isNotEmpty()) 46.dp else 0.dp)
@@ -559,7 +586,7 @@ private fun sizeFor(m: Mode, a: LiveActivity?, dims: IslandDims, config: IslandC
     Mode.COMPACT -> DpSize(pillW(compactWidth(a), dims, config, extra), dims.compactH)
     Mode.EXPANDED -> DpSize(dims.expandedW, dims.compactH + expandedBody(a))
     Mode.ALERT -> alertSize(a, dims, config, extra)
-    Mode.ALERT_EXPANDED -> DpSize(dims.expandedW, dims.compactH + 146.dp)
+    Mode.ALERT_EXPANDED -> DpSize(dims.expandedW, dims.compactH + alertExpandedBody(a))
     Mode.QUICK -> DpSize(dims.expandedW, dims.compactH + QUICK_BODY)
 }
 

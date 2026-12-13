@@ -12,6 +12,14 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Lets the app offer to uninstall the old com.galaxyisland build after the key change. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Simple mode: texts family when a medicine is missed or the day starts unusually late.
+         Asked for only when the user turns family alerts on. -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- "Remind me when I leave work": geofences have to work with the app closed. Asked for only
+         when the user creates such a reminder. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- Puts medicine and reminder alarms back after a restart. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Timer-finished alert. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -35,6 +43,12 @@
     <queries>
         <intent>
             <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -114,5 +128,19 @@
         <receiver
             android:name=".service.TimerAlarmReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".care.CareReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".assistant.ReminderReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".assistant.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

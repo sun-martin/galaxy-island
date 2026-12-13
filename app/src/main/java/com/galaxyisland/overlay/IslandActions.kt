@@ -43,6 +43,8 @@ interface IslandCallbacks {
     fun hide(activity: LiveActivity)
     fun clearNotification(alert: NotificationAlert)
     fun callSpeaker(call: CallActivity)
+    /** Send one of the suggested replies through the app's own reply action. */
+    fun sendReply(alert: NotificationAlert, text: String) {}
     fun timerToggle()
     fun timerAdd(ms: Long)
     fun timerCancel()
@@ -83,6 +85,22 @@ class IslandActions(private val context: Context) : IslandCallbacks {
         val ok = activity.contentIntent?.sendSafely(context) ?: false
         if (!ok) launchApp(context, activity.packageName)
         if (activity is NotificationAlert) app.hub.removeTransient(activity.key)
+    }
+
+    override fun sendReply(alert: NotificationAlert, text: String) {
+        val r = alert.reply ?: return open(alert)
+        val fill = android.content.Intent().addFlags(android.content.Intent.FLAG_RECEIVER_FOREGROUND)
+        val results = android.os.Bundle().apply { r.inputs.forEach { putCharSequence(it.resultKey, text) } }
+        android.app.RemoteInput.addResultsToIntent(r.inputs, fill, results)
+        val ok = runCatching { r.intent.send(context, 0, fill) }.isSuccess
+        app.hub.removeTransient(alert.key)
+        app.hub.flash(
+            com.galaxyisland.model.StatusAlert(
+                com.galaxyisland.model.StatusKind.INFO, if (ok) "Sent to ${alert.title}" else "Couldn't send", text,
+                feature = com.galaxyisland.settings.Feature.NOTIFICATIONS,
+            ),
+            1800,
+        )
     }
 
     override fun action(activity: LiveActivity, action: IslandAction) {

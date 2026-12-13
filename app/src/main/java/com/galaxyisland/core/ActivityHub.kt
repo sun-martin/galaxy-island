@@ -104,6 +104,13 @@ class ActivityHub(
         }
     }
 
+    /** Change the alert on screen (or waiting) in place, e.g. to add reply suggestions once ready. */
+    fun updateTransient(key: String, transform: (LiveActivity) -> LiveActivity) {
+        transient.value?.let { (a, s) -> if (a.key == key) transient.value = transform(a) to s }
+        val i = queue.indexOfFirst { it.first.key == key }
+        if (i >= 0) queue[i] = transform(queue[i].first) to queue[i].second
+    }
+
     /** Keep the current transient on screen a little longer (user is interacting with it). */
     fun holdTransient(extraMs: Long) {
         val current = transient.value?.first ?: return

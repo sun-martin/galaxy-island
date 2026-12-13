@@ -53,6 +53,25 @@ class IslandApp : Application() {
         super.onCreate()
         instance = this
         settings = SettingsRepository(this)
+        com.galaxyisland.mode.ModeStore.init(this)
+        com.galaxyisland.care.CareStore.init(this)
+        com.galaxyisland.assistant.AssistantPrefs.init(this)
+        com.galaxyisland.assistant.Reminders.init(this)
+        com.galaxyisland.util.Notify.ensureChannels(this)
+        // Simple mode notices when the phone is used, to spot a day that starts unusually late.
+        androidx.core.content.ContextCompat.registerReceiver(
+            this,
+            object : android.content.BroadcastReceiver() {
+                override fun onReceive(c: android.content.Context, i: android.content.Intent) {
+                    if (com.galaxyisland.mode.ModeStore.isSimple) com.galaxyisland.care.CareStore.markActive()
+                }
+            },
+            android.content.IntentFilter().apply {
+                addAction(android.content.Intent.ACTION_USER_PRESENT)
+                addAction(android.content.Intent.ACTION_SCREEN_ON)
+            },
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         hub = ActivityHub(scope, settings.config)
         appInfo = AppInfoCache(this)
         signals = SystemSignals(this, hub, settings)

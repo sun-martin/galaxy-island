@@ -201,6 +201,9 @@ data class FlashlightActivity(val on: Boolean = true) : LiveActivity {
 }
 
 /** A message/alert from another app. Always transient. */
+/** The app's own reply action, used to send a suggested reply without opening the app. */
+class ReplyTarget(val intent: PendingIntent, val inputs: Array<android.app.RemoteInput>)
+
 data class NotificationAlert(
     override val key: String,
     val appLabel: String,
@@ -214,6 +217,9 @@ data class NotificationAlert(
     val accentArgb: Int?,
     override val packageName: String,
     override val contentIntent: PendingIntent?,
+    /** Short replies suggested on the phone (Standard mode). */
+    val suggestions: List<String> = emptyList(),
+    val reply: ReplyTarget? = null,
 ) : LiveActivity {
     override val feature = Feature.NOTIFICATIONS
     override val priority = 60

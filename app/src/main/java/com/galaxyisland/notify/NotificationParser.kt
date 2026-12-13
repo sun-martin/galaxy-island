@@ -17,6 +17,7 @@ import com.galaxyisland.model.LiveActivity
 import com.galaxyisland.model.LiveUpdateActivity
 import com.galaxyisland.model.NavigationActivity
 import com.galaxyisland.model.NotificationAlert
+import com.galaxyisland.model.ReplyTarget
 import com.galaxyisland.model.ProgressActivity
 import com.galaxyisland.model.RecordingActivity
 import com.galaxyisland.model.TimerActivity
@@ -297,6 +298,9 @@ class NotificationParser(
             accentArgb = if (n.color != Notification.COLOR_DEFAULT && n.color != 0) n.color else appIcon?.vividColor(),
             packageName = sbn.packageName,
             contentIntent = n.contentIntent,
+            reply = if (hide) null else n.actions.orEmpty().firstOrNull { a ->
+                a.actionIntent != null && a.remoteInputs.orEmpty().any { it.allowFreeFormInput }
+            }?.let { a -> ReplyTarget(a.actionIntent, a.remoteInputs) },
         )
     }
 

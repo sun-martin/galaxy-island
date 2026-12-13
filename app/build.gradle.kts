@@ -88,4 +88,11 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.1")
     // Mini map in the navigation island (OpenStreetMap tiles, no API key).
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+    // On-device AI: Gemini Nano through ML Kit (runs in AICore on the phone, no cloud) and
+    // ML Kit Smart Reply as the fallback for reply suggestions.
+    implementation("com.google.mlkit:genai-prompt:1.0.0")
+    implementation("com.google.mlkit:smart-reply:17.0.4")
+    // "Remind me when I leave work": geofences, evaluated by the phone.
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.1")
 }

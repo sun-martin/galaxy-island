@@ -63,7 +63,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.galaxyisland.IslandApp
 
-enum class Screen { HOME, FEATURES, APPEARANCE, ANIMATION, TIMER, HANDSFREE, PERMISSIONS, BATTERY, ABOUT, LOG }
+enum class Screen {
+    HOME, FEATURES, APPEARANCE, ANIMATION, TIMER, HANDSFREE, PERMISSIONS, BATTERY, ABOUT, LOG,
+    /** Mode switch, assistant (Standard) and the Simple-mode screens. */
+    MODE, ASSISTANT, COMPANION, MEDICINES, FAMILY,
+    /** The full island settings, reached from the Simple-mode home. */
+    CLASSIC,
+}
 
 /** Changes every time the activity resumes, so permission states are re-read. */
 val LocalResumeTick = compositionLocalOf { 0 }
@@ -100,6 +106,10 @@ class MainActivity : ComponentActivity() {
         "timer" -> Screen.TIMER
         "permissions" -> Screen.PERMISSIONS
         "handsfree" -> Screen.HANDSFREE
+        "assistant" -> Screen.ASSISTANT
+        "family" -> Screen.FAMILY
+        "companion" -> Screen.COMPANION
+        "simple" -> Screen.HOME
         else -> null
     }
 
@@ -111,6 +121,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AppRoot(requested: Screen?, consumed: () -> Unit) {
     val ctx = LocalContext.current
+    val mode by com.galaxyisland.mode.ModeStore.mode.collectAsState()
+    // First launch: choose Simple or Standard before anything else.
+    if (mode == null) {
+        ModeChoiceScreen(onBack = null) { m -> com.galaxyisland.mode.ModeStore.set(ctx, m) }
+        return
+    }
     var onboarding by remember { mutableStateOf(!Onboarding.done(ctx)) }
     if (onboarding) {
         OnboardingScreen { onboarding = false }
@@ -119,7 +135,7 @@ private fun AppRoot(requested: Screen?, consumed: () -> Unit) {
     var stack by remember { mutableStateOf(listOf(Screen.HOME)) }
     LaunchedEffect(requested) {
         if (requested != null) {
-            if (stack.last() != requested) stack = listOf(Screen.HOME, requested)
+            if (stack.last() != requested) stack = if (requested == Screen.HOME) listOf(Screen.HOME) else listOf(Screen.HOME, requested)
             consumed()
         }
     }
@@ -139,7 +155,16 @@ private fun AppRoot(requested: Screen?, consumed: () -> Unit) {
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
     ) { s ->
         when (s.last()) {
-            Screen.HOME -> HomeScreen(go)
+            Screen.HOME -> if (mode == com.galaxyisland.mode.AppMode.SIMPLE) SimpleHomeScreen(go) else HomeScreen(go)
+            Screen.CLASSIC -> HomeScreen(go)
+            Screen.MODE -> ModeChoiceScreen(onBack = back) { m ->
+                com.galaxyisland.mode.ModeStore.set(ctx, m)
+                stack = listOf(Screen.HOME)
+            }
+            Screen.ASSISTANT -> AssistantScreen(back)
+            Screen.COMPANION -> CompanionScreen(back)
+            Screen.MEDICINES -> MedicinesScreen(back)
+            Screen.FAMILY -> FamilyScreen(back)
             Screen.FEATURES -> FeaturesScreen(back)
             Screen.APPEARANCE -> AppearanceScreen(back)
             Screen.ANIMATION -> AnimationScreen(back)
@@ -218,6 +243,12 @@ private fun HomeScreen(go: (Screen) -> Unit) {
                 SetupCard(perms) { go(Screen.PERMISSIONS) }
             }
         }
+        if (com.galaxyisland.mode.ModeStore.isStandard) {
+            group {
+                NavRow("Assistant", "Catch up, reply suggestions and smart reminders, all on your phone",
+                    Icons.Rounded.AutoAwesome, Color(0xFF8E5BFF)) { go(Screen.ASSISTANT) }
+            }
+        }
         group("Customise") {
             NavRow("Live activities", "${config.features.size} of ${com.galaxyisland.settings.Feature.entries.size} enabled",
                 Icons.Rounded.Widgets, Color(0xFF5E5CE6)) { go(Screen.FEATURES) }
@@ -245,6 +276,9 @@ private fun HomeScreen(go: (Screen) -> Unit) {
             RowDivider()
             NavRow("Battery optimisation", if (perms.batteryUnrestricted) "Unrestricted" else "Recommended for Samsung",
                 Icons.Rounded.BatteryChargingFull, Color(0xFF34C759)) { go(Screen.BATTERY) }
+            RowDivider()
+            NavRow("App mode", com.galaxyisland.mode.ModeStore.mode.value?.title ?: "Not chosen",
+                Icons.Rounded.Tune, Color(0xFFFF6B4A)) { go(Screen.MODE) }
             RowDivider()
             NavRow("Setup guide", "Walk through the setup again", Icons.Rounded.AutoAwesome, Color(0xFF3E91FF)) {
                 Onboarding.setDone(ctx, false)
