@@ -1,8 +1,21 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Release signing key comes from the environment (GitHub Secrets in CI) or from a local
+// keystore.properties file that is never committed. Without either, release builds fall back to
+// the debug key so the project still builds in Android Studio.
+val localProps = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun secret(env: String, prop: String): String? =
+    System.getenv(env)?.takeIf { it.isNotBlank() } ?: localProps.getProperty(prop)?.takeIf { it.isNotBlank() }
+val storePath = secret("SIGNING_STORE_FILE", "storeFile")
+val hasReleaseKey = storePath?.let { file(it).exists() } == true
 
 val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
@@ -19,17 +32,6 @@ android {
         versionCode = buildNumber
         versionName = "1.0.$buildNumber"
     }
-
-    // Release signing key comes from the environment (GitHub Secrets in CI) or from a local
-    // keystore.properties file that is never committed. Without either, release builds fall back to
-    // the debug key so the project still builds in Android Studio.
-    val localProps = java.util.Properties().apply {
-        rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
-    }
-    fun secret(env: String, prop: String): String? =
-        System.getenv(env)?.takeIf { it.isNotBlank() } ?: localProps.getProperty(prop)?.takeIf { it.isNotBlank() }
-    val storePath = secret("SIGNING_STORE_FILE", "storeFile")
-    val hasReleaseKey = storePath != null && file(storePath).exists()
 
     signingConfigs {
         if (hasReleaseKey) {
