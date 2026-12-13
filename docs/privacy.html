@@ -7,38 +7,43 @@
 <meta name="description" content="How the Universe Island app and website handle your data.">
 <meta name="theme-color" content="#000000">
 <style>
-  :root { --bg:#000; --surface:#17171A; --on-bg:#fff; --muted:#A1A1A8; --accent:#3E91FF; --accent-soft:#7FB6FF;
-    --font:"SamsungOne","One UI Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--on-bg); font-family:var(--font); font-size:17px; line-height:1.6; -webkit-font-smoothing:antialiased; }
-  .wrap { max-width:760px; margin:0 auto; padding:0 22px; }
-  header { padding:28px 0 8px; }
-  header a { color:var(--muted); text-decoration:none; font-size:15px; }
-  header a:hover { color:var(--on-bg); }
-  h1 { font-size:clamp(34px,6vw,48px); font-weight:600; line-height:1.1; margin:28px 0 8px; letter-spacing:-.02em; }
-  .updated { color:var(--muted); font-size:15px; margin:0 0 32px; }
-  .summary { background:var(--surface); border-radius:26px; padding:22px 24px; margin-bottom:36px; }
-  .summary ul { margin:8px 0 0; padding-left:20px; }
-  .summary li { margin:4px 0; }
-  h2 { font-size:22px; font-weight:600; margin:40px 0 10px; }
-  h3 { font-size:17px; font-weight:600; margin:22px 0 4px; }
-  p, li { color:#E4E4E8; }
-  .muted { color:var(--muted); }
-  a { color:var(--accent-soft); }
-  table { width:100%; border-collapse:collapse; margin:10px 0; font-size:15px; }
-  th, td { text-align:left; vertical-align:top; padding:10px 8px; border-bottom:.5px solid rgba(161,161,168,.22); }
-  th { color:var(--muted); font-weight:500; }
-  td:first-child { font-weight:500; white-space:nowrap; }
-  footer { color:var(--muted); font-size:14px; padding:48px 0 40px; }
-  @media (max-width:560px) { td:first-child { white-space:normal; } }
+  @font-face { font-family: "Schibsted Grotesk"; font-display: swap; font-weight: 400 900;
+    src: url(fonts/schibsted-grotesk-latin-wght-normal.woff2) format("woff2"); }
+  :root { color-scheme: light dark; --field: light-dark(#C8CEFF, #1B1736); --paper: light-dark(#FFFFFF, #110F22);
+    --ink: light-dark(#1A1830, #ECEAFF); --soft: light-dark(#4B4870, #A9A5D6); --line: light-dark(#1A183026, #ECEAFF24);
+    --link: light-dark(#4A3BE0, #A99FFF); }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.6 "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 22px; }
+  header { background: var(--field); }
+  header .wrap { padding-top: 22px; padding-bottom: 56px; }
+  header a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; }
+  header a:hover { text-decoration: underline; }
+  h1 { font-size: clamp(40px, 8vw, 72px); font-weight: 850; line-height: .98; margin: 48px 0 12px; letter-spacing: -.04em; }
+  .updated { color: var(--soft); margin: 0; }
+  main { padding-top: 40px; }
+  .summary { background: var(--field); border-radius: 22px; padding: 22px 24px; margin-bottom: 36px; }
+  .summary ul { margin: 8px 0 0; padding-left: 20px; }
+  .summary li { margin: 4px 0; }
+  h2 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin: 48px 0 10px; }
+  h3 { font-size: 18px; font-weight: 700; margin: 24px 0 4px; }
+  p, li { color: var(--ink); }
+  a { color: var(--link); text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 12px 8px 12px 0; border-bottom: 1px solid var(--line); }
+  th { color: var(--soft); font-weight: 600; }
+  td:first-child { font-weight: 700; padding-right: 16px; width: 34%; }
+  td { color: var(--soft); }
+  footer { color: var(--soft); font-size: 14px; padding: 48px 0 40px; }
 </style>
 </head>
 <body>
+<header><div class="wrap"><a href="index.html">Universe Island</a>
+  <h1>Privacy policy</h1>
+  <p class="updated">Last updated: 13 December 2026</p></div></header>
 <div class="wrap">
-  <header><a href="index.html">← Universe Island</a></header>
   <main>
-    <h1>Privacy policy</h1>
-    <p class="updated">Last updated: 13 December 2026</p>
 
     <div class="summary">
       <b>The short version</b>
@@ -79,7 +84,7 @@
     <p>Nothing else is sent anywhere. The app contains no advertising or analytics SDKs, and we never sell or share data, because the app doesn't collect any.</p>
 
     <h2>This website</h2>
-    <p>The website is hosted on GitHub Pages, which may log your IP address for security and operation (<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>). The page loads its scripts from the same site, not from third-party servers.</p>
+    <p>The website is hosted on GitHub Pages, which may log your IP address for security and operation (<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>). The page loads its fonts and scripts from the same site, not from other servers.</p>
     <p>The website has space for advertising. When ads are shown, they're provided by an advertising partner that may use cookies or similar technology to show and measure ads, and, where the law allows and you agree, to personalise them. In the EU and UK you'll be asked for consent before any non-essential cookies are used. You can also block or delete cookies in your browser settings.</p>
 
     <h2>Children</h2>
