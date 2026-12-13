@@ -58,6 +58,8 @@ private class OverlayLifecycleOwner : SavedStateRegistryOwner {
  * @param windowType TYPE_ACCESSIBILITY_OVERLAY (sits above the status bar) or
  *                   TYPE_APPLICATION_OVERLAY (fallback; status bar may take touches on top).
  */
+private const val PRIVATE_FLAG_NO_MOVE_ANIMATION = 0x00000040
+
 class IslandWindow(
     private val context: Context,
     private val windowManager: WindowManager,
@@ -96,6 +98,23 @@ class IslandWindow(
         title = "UniverseIsland"
         x = 0
         y = 0
+        disableMoveAnimation(this)
+    }
+
+    /**
+     * One UI animates an overlay window's position when its size changes. Our content is drawn
+     * at the new place right away, so the island looked like it jumped sideways and slid back
+     * after every collapse. Ask the system not to animate moves of this window.
+     */
+    private fun disableMoveAnimation(p: WindowManager.LayoutParams) {
+        if (android.os.Build.VERSION.SDK_INT >= 34) {
+            p.setCanPlayMoveAnimation(false)
+        } else {
+            runCatching {
+                val f = WindowManager.LayoutParams::class.java.getField("privateFlags")
+                f.setInt(p, f.getInt(p) or PRIVATE_FLAG_NO_MOVE_ANIMATION)
+            }
+        }
     }
 
     val isShowing get() = view != null

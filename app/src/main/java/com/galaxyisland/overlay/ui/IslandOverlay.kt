@@ -421,8 +421,9 @@ fun IslandScene(
                     if (initialState.first.isOpen && !targetState.first.isOpen) {
                         // Closing: the big content shrinks up into the camera while fading, instead of
                         // being cut off by the edges; the small content appears once the pill is there.
-                        (fadeIn(tween((160 / speed).toInt(), delayMillis = (140 / speed).toInt())) +
-                            scaleIn(tween((200 / speed).toInt(), delayMillis = (120 / speed).toInt()), initialScale = 0.96f, transformOrigin = top))
+                        // Short overlap so the pill is never an empty black blob mid-close.
+                        (fadeIn(tween((150 / speed).toInt(), delayMillis = (60 / speed).toInt())) +
+                            scaleIn(tween((200 / speed).toInt(), delayMillis = (50 / speed).toInt()), initialScale = 0.96f, transformOrigin = top))
                             .togetherWith(
                                 fadeOut(tween((120 / speed).toInt())) +
                                     scaleOut(tween((200 / speed).toInt(), easing = FastOutSlowInEasing), targetScale = 0.55f, transformOrigin = top)
