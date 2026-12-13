@@ -242,12 +242,6 @@ class HandsFreeController(private val service: AccessibilityService) {
         )
     }
 
-    private fun setAuto(on: Boolean) {
-        autoOn = on
-        main.removeCallbacks(autoRunnable)
-        if (on) main.postDelayed(autoRunnable, app.settings.current.autoScrollSec * 1000L)
-    }
-
     fun perform(cmd: HandsFreeCommand, source: String, count: Int = 1, seconds: Int? = null) {
         if (!running) return
         val now = SystemClock.elapsedRealtime()
