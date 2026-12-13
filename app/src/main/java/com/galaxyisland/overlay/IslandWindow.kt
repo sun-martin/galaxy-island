@@ -82,12 +82,21 @@ class IslandWindow(
     private val outsideTouches = mutableIntStateOf(0)
     private var curW = 1
     private var curH = 1
+    private var visH = 1
+
+    /**
+     * Two windows: [view] draws the island and never moves sideways (full screen width, x = 0,
+     * not touchable), and [touchView] is an invisible window sized and placed over the island
+     * that catches taps and forwards them. Moving or resizing a window that draws makes One UI
+     * show the old picture in the new place for a moment, which looked like the island bouncing
+     * after it closed. Only the invisible touch window moves now.
+     */
+    private var touchView: View? = null
 
     private val lp = WindowManager.LayoutParams(
         1, 1, windowType,
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-            WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
         PixelFormat.TRANSLUCENT,
@@ -100,6 +109,26 @@ class IslandWindow(
         y = 0
         disableMoveAnimation(this)
     }
+
+    /** The invisible window over the island that receives touches. */
+    private val touchLp = WindowManager.LayoutParams(
+        1, 1, windowType,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+            WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+        PixelFormat.TRANSLUCENT,
+    ).apply {
+        gravity = Gravity.TOP or Gravity.START
+        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        setFitInsetsTypes(0)
+        title = "UniverseIslandTouch"
+        x = 0
+        y = 0
+        disableMoveAnimation(this)
+    }
+    private val touchLoc = IntArray(2)
+    private val drawLoc = IntArray(2)
 
     /**
      * One UI animates an overlay window's position when its size changes. Our content is drawn
@@ -127,13 +156,6 @@ class IslandWindow(
             setViewTreeLifecycleOwner(o)
             setViewTreeSavedStateRegistryOwner(o)
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-            // Tap outside an expanded island collapses it (FLAG_WATCH_OUTSIDE_TOUCH).
-            setOnTouchListener { _, ev ->
-                if (ev.actionMasked == MotionEvent.ACTION_OUTSIDE) {
-                    outsideTouches.intValue++
-                    true
-                } else false
-            }
             // Measure the camera from our own window's insets: same coordinate space we draw in.
             setOnApplyWindowInsetsListener { view, insets ->
                 measureCutout(view, insets)
@@ -156,14 +178,19 @@ class IslandWindow(
                 )
             }
         }
-        curW = 1; curH = 1
-        lp.width = 1; lp.height = 1
+        curW = 1; curH = 1; visH = 1
+        lp.width = geometry.value.screenWidth.coerceAtLeast(1); lp.height = 1
         try {
             windowManager.addView(v, lp)
         } catch (e: Exception) {
             o.destroy()
             return false
         }
+        val t = View(context).apply {
+            setOnTouchListener { tv, ev -> forwardTouch(tv, ev) }
+        }
+        touchLp.width = 1; touchLp.height = 1
+        runCatching { windowManager.addView(t, touchLp) }.onSuccess { touchView = t }
         o.resume()
         view = v
         owner = o
@@ -177,6 +204,8 @@ class IslandWindow(
         scope = null
         visualizer.stop()
         view?.let { runCatching { windowManager.removeViewImmediate(it) } }
+        touchView?.let { runCatching { windowManager.removeViewImmediate(it) } }
+        touchView = null
         owner?.destroy()
         view = null
         owner = null
@@ -226,9 +255,27 @@ class IslandWindow(
         if (shiftPx.intValue != shift) shiftPx.intValue = shift
     }
 
+    /** Hands a touch on the invisible window to the island drawn in the other window. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun forwardTouch(tv: View, ev: MotionEvent): Boolean {
+        // Tap outside an expanded island collapses it (FLAG_WATCH_OUTSIDE_TOUCH).
+        if (ev.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+            outsideTouches.intValue++
+            return true
+        }
+        val v = view ?: return false
+        tv.getLocationOnScreen(touchLoc)
+        v.getLocationOnScreen(drawLoc)
+        val e = MotionEvent.obtain(ev)
+        e.offsetLocation((touchLoc[0] - drawLoc[0]).toFloat(), (touchLoc[1] - drawLoc[1]).toFloat())
+        val handled = v.dispatchTouchEvent(e)
+        e.recycle()
+        return handled || ev.actionMasked == MotionEvent.ACTION_DOWN
+    }
+
     /**
-     * Called by the island content. While an animation runs the window only grows (so nothing is
-     * clipped); once it settles it shrinks to the exact size.
+     * Called by the island content. While an animation runs the windows only grow (so nothing is
+     * clipped); once it settles they shrink to the exact size.
      */
     private fun request(widthPx: Int, heightPx: Int, settled: Boolean) {
         val w = if (settled) widthPx else max(widthPx, curW)
@@ -245,15 +292,28 @@ class IslandWindow(
         curW = width
         curH = height
         val offX = (app.settings.current.offsetXdp * g.density).toInt()
+
+        // Drawing window: full width at x = 0, only its height changes (top edge never moves).
+        val shift = g.centerX + offX - g.screenWidth / 2
+        if (shiftPx.intValue != shift) shiftPx.intValue = shift
+        if (lp.width != g.screenWidth || visH != height) {
+            visH = height
+            lp.width = g.screenWidth
+            lp.height = height
+            lp.x = 0
+            lp.y = 0
+            runCatching { windowManager.updateViewLayout(v, lp) }
+            v.post { if (view === v) syncOrigin(v) }
+        }
+
+        // Touch window: just over the island, so touches elsewhere reach the apps below.
+        val t = touchView ?: return
         val desired = g.centerX + offX - width / 2
-        val x = desired.coerceIn(0, (g.screenWidth - width).coerceAtLeast(0))
-        shiftPx.intValue = desired - x
-        lp.width = width
-        lp.height = height
-        lp.x = x
-        lp.y = 0
-        runCatching { windowManager.updateViewLayout(v, lp) }
-        v.post { if (view === v) syncOrigin(v) }
+        touchLp.width = width
+        touchLp.height = height
+        touchLp.x = desired.coerceIn(0, (g.screenWidth - width).coerceAtLeast(0))
+        touchLp.y = 0
+        runCatching { windowManager.updateViewLayout(t, touchLp) }
     }
 
     private fun startObservers() {
