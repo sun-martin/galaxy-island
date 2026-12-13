@@ -14,7 +14,7 @@ A Dynamic Island–style live-activity bar for Samsung Galaxy phones (S23 / S24 
    - If a switch is greyed out: *App info → ⋮ → Allow restricted settings* (Android 13+ rule for APKs), then try again.
 4. **Battery optimisation** screen → set the app to *Unrestricted* and add it to *Never auto sleeping apps*.
 
-Updates: install a newer APK over the old one; settings are kept (all builds are signed with the same key).
+Updates: install a newer APK over the old one, or tap Update in the app; settings are kept. Coming from a build before 13 December 2026? Install the new APK, then uninstall the old copy (the app offers to).
 
 ## What it shows
 
@@ -27,6 +27,7 @@ Updates: install a newer APK over the old one; settings are kept (all builds are
 | Charging animation, %, temperature, time to full, fully charged, low battery | `ACTION_BATTERY_CHANGED`, `BatteryManager.computeChargeTimeRemaining()` |
 | Google Maps / Waze navigation | Ongoing navigation notifications |
 | Screen recording, downloads, app installs | Ongoing / progress notifications |
+| Scroll Pilot (optional): hands-free scrolling in Reels/TikTok/Shorts by voice, flick or wave; auto-scroll with voice speed control and a time limit | Accessibility gestures, `SpeechRecognizer`, motion sensors |
 | Headphones & Bluetooth audio, Wi-Fi, volume | `AudioDeviceCallback`, `ConnectivityManager.NetworkCallback`, volume broadcast |
 
 Gestures: tap = open app · long-press / swipe down = expand · swipe left/right = switch activity · swipe up = dismiss · tap outside = collapse.
@@ -44,4 +45,15 @@ Gestures: tap = open app · long-press / swipe down = expand · swipe left/right
 CI builds a signed release on every push to `main` (`.github/workflows/build.yml`) and publishes it as a GitHub release.
 Locally: open the folder in Android Studio (Ladybug or newer) and press Run, or with JDK 17 + Android SDK 35 run `./gradlew :app:assembleRelease`; the APK lands in `app/build/outputs/apk/release/`.
 
-`app/galaxyisland.jks` is a sideload-only signing key (password `galaxyisland`) so every build installs as an update. Don't reuse it for Play Store publishing.
+### Signing
+
+Release builds are signed with a private key that is **not** in this repository.
+
+- **CI:** add two repository secrets (Settings → Secrets and variables → Actions): `SIGNING_KEYSTORE_BASE64` (the `.jks` file, base64-encoded) and `SIGNING_PASSWORD`. Without them, CI still compiles the app but doesn't publish a release.
+- **Locally:** create `keystore.properties` in the project root (it's git-ignored) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Without it, release builds use your debug key, which can't update a copy installed from GitHub Releases.
+
+Builds before 13 December 2026 used a key that was published in this repo. It's retired: the app ID changed to `com.universeisland`, the new app checks every update's signature, and it offers to uninstall the old `com.galaxyisland` copy.
+
+## Privacy
+
+See [the privacy policy](https://sun-martin.github.io/galaxy-island/privacy.html) (`docs/privacy.html`).

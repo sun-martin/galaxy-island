@@ -11,20 +11,34 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.galaxyisland"
+        // New ID (was com.galaxyisland): builds signed with the new private key install as a fresh app,
+        // so nobody can push an "update" signed with the old key that was published in this repo.
+        applicationId = "com.universeisland"
         minSdk = 30
         targetSdk = 35
         versionCode = buildNumber
         versionName = "1.0.$buildNumber"
     }
 
+    // Release signing key comes from the environment (GitHub Secrets in CI) or from a local
+    // keystore.properties file that is never committed. Without either, release builds fall back to
+    // the debug key so the project still builds in Android Studio.
+    val localProps = java.util.Properties().apply {
+        rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }
+    fun secret(env: String, prop: String): String? =
+        System.getenv(env)?.takeIf { it.isNotBlank() } ?: localProps.getProperty(prop)?.takeIf { it.isNotBlank() }
+    val storePath = secret("SIGNING_STORE_FILE", "storeFile")
+    val hasReleaseKey = storePath != null && file(storePath).exists()
+
     signingConfigs {
-        create("release") {
-            // Dedicated sideload key so every CI build can be installed as an update.
-            storeFile = file("galaxyisland.jks")
-            storePassword = "galaxyisland"
-            keyAlias = "galaxyisland"
-            keyPassword = "galaxyisland"
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(storePath!!)
+                storePassword = secret("SIGNING_STORE_PASSWORD", "storePassword")
+                keyAlias = secret("SIGNING_KEY_ALIAS", "keyAlias")
+                keyPassword = secret("SIGNING_KEY_PASSWORD", "keyPassword")
+            }
         }
     }
 
@@ -33,10 +47,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
-        }
-        debug {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
 

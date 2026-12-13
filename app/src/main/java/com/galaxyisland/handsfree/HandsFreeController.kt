@@ -28,18 +28,20 @@ import com.galaxyisland.settings.Feature
 import java.util.Locale
 
 enum class HandsFreeCommand(val label: String) {
-    NEXT("Next"), PREVIOUS("Back"), LIKE("Like"), PAUSE("Pause / play"),
-    AUTO_ON("Auto-scroll on"), AUTO_OFF("Auto-scroll off"),
+    NEXT("Next"), PREVIOUS("Back"), LIKE("Like"), PAUSE("Pause"), RESUME("Play"),
+    AUTO_ON("Auto-scroll on"), AUTO_OFF("Auto-scroll off"), FASTER("Faster"), SLOWER("Slower"),
     LOUDER("Louder"), QUIETER("Quieter"), MUTE("Mute / unmute"),
-    HOME("Home"), SCREENSHOT("Screenshot"),
+    HOME("Home"), SYSTEM_BACK("Go back"), RECENTS("Recent apps"), NOTIFICATIONS("Notifications"),
+    LOCK("Lock screen"), SCREENSHOT("Screenshot"), STOP_LISTENING("Voice off"), HELP("Commands"),
 }
 
 /**
  * Hands-free control for feed apps (Instagram, TikTok, YouTube Shorts).
  *
- * Every action is triggered by the user — a spoken command, a wrist flick or a hand wave — and
- * performed as a single swipe or tap gesture through the accessibility service. Nothing is
- * automated: the app never likes, follows or scrolls on its own.
+ * Scroll Pilot. Every action is started by the user — a spoken command, a wrist flick or a hand
+ * wave — and performed as a single swipe or tap gesture through the accessibility service.
+ * Auto-scroll only runs after the user asks for it, pauses during calls and with the screen off,
+ * and switches itself off after the time limit. The app never likes or follows anything on its own.
  */
 class HandsFreeController(private val service: AccessibilityService) {
     private val app = IslandApp.instance
@@ -74,7 +76,7 @@ class HandsFreeController(private val service: AccessibilityService) {
 
     private var lastForeground: String? = null
 
-    /** Re-check after a settings change (island on/off, Scroller on/off, app list). */
+    /** Re-check after a settings change (island on/off, Scroll Pilot on/off, app list). */
     fun reevaluate() {
         val pkg = lastForeground ?: return
         onForegroundApp(pkg)
@@ -86,6 +88,8 @@ class HandsFreeController(private val service: AccessibilityService) {
         currentApp = null
         main.removeCallbacksAndMessages(null)
         autoOn = false
+        autoHeld = false
+        voiceMutedByUser = false
         stopVoice()
         unmuteBeep()
         pauseInputs()
@@ -110,7 +114,7 @@ class HandsFreeController(private val service: AccessibilityService) {
         ContextCompat.registerReceiver(service, screenReceiver, f, ContextCompat.RECEIVER_NOT_EXPORTED)
         val parts = startInputs()
         val how = if (parts.isEmpty()) "nothing enabled" else parts.joinToString(" · ")
-        feedback("Instagram Scroller on", if (fgs) how else "$how (limited in background)")
+        feedback("Scroll Pilot on", if (fgs) "$how · say \"help\" for commands" else "$how (limited in background)")
     }
 
     private var inputsOn = false
@@ -138,9 +142,9 @@ class HandsFreeController(private val service: AccessibilityService) {
                 parts += "wave"
             }
         }
-        if (cfg.handsFreeVoice) {
+        if (cfg.handsFreeVoice && !voiceMutedByUser) {
             if (!hasMic()) {
-                feedback("Voice needs the microphone permission", "Open Universe Island → Instagram Scroller")
+                feedback("Voice needs the microphone permission", "Open Universe Island → Scroll Pilot")
             } else if (!SpeechRecognizer.isRecognitionAvailable(service)) {
                 feedback("Voice unavailable", "No speech recognition app on this phone")
             } else {
@@ -164,7 +168,13 @@ class HandsFreeController(private val service: AccessibilityService) {
     private val screenReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context, i: Intent) {
             if (!running) return
-            if (i.action == Intent.ACTION_SCREEN_OFF) pauseInputs() else startInputs()
+            if (i.action == Intent.ACTION_SCREEN_OFF) {
+                pauseInputs()
+                main.removeCallbacks(autoRunnable) // no swipes into a dark screen
+            } else {
+                startInputs()
+                if (autoOn) scheduleAuto()
+            }
         }
     }
 
@@ -175,12 +185,54 @@ class HandsFreeController(private val service: AccessibilityService) {
 
     // ---- auto-scroll: only after the user asks for it, stops when they say stop or leave the app
     private var autoOn = false
+    /** Paused by "pause"; "play" / "continue" picks it up again. */
+    private var autoHeld = false
+    private var autoStartedAt = 0L
+    /** "stop listening": voice stays off until the feed app is opened again. */
+    private var voiceMutedByUser = false
+
     private val autoRunnable = object : Runnable {
         override fun run() {
             if (!running || !autoOn) return
+            val limit = app.settings.current.autoScrollLimitMin
+            if (limit > 0 && SystemClock.elapsedRealtime() - autoStartedAt > limit * 60_000L) {
+                setAuto(false)
+                feedback("Auto-scroll off", "You've scrolled for $limit min — say \"auto\" to keep going", 3000)
+                return
+            }
+            // Never swipe during a phone or video call; try again a little later.
+            val mode = audio?.mode
+            if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION) {
+                main.postDelayed(this, 5000)
+                return
+            }
             swipeNext()
-            main.postDelayed(this, app.settings.current.autoScrollSec * 1000L)
+            scheduleAuto()
         }
+    }
+
+    private fun scheduleAuto() {
+        main.removeCallbacks(autoRunnable)
+        main.postDelayed(autoRunnable, app.settings.current.autoScrollSec * 1000L)
+    }
+
+    private fun setAuto(on: Boolean) {
+        val was = autoOn
+        autoOn = on
+        autoHeld = false
+        main.removeCallbacks(autoRunnable)
+        if (on) {
+            if (!was) autoStartedAt = SystemClock.elapsedRealtime()
+            scheduleAuto()
+        }
+    }
+
+    /** Changes the auto-scroll interval and remembers it. */
+    private fun setInterval(sec: Int): Int {
+        val v = sec.coerceIn(MIN_AUTO_SEC, MAX_AUTO_SEC)
+        app.settings.update { it.copy(autoScrollSec = v) }
+        if (autoOn) scheduleAuto()
+        return v
     }
 
     private fun swipeNext(): Boolean {
@@ -196,7 +248,7 @@ class HandsFreeController(private val service: AccessibilityService) {
         if (on) main.postDelayed(autoRunnable, app.settings.current.autoScrollSec * 1000L)
     }
 
-    fun perform(cmd: HandsFreeCommand, source: String, count: Int = 1) {
+    fun perform(cmd: HandsFreeCommand, source: String, count: Int = 1, seconds: Int? = null) {
         if (!running) return
         val now = SystemClock.elapsedRealtime()
         if (now - lastAction < 420) return // one command at a time
@@ -204,14 +256,16 @@ class HandsFreeController(private val service: AccessibilityService) {
         val m = service.resources.displayMetrics
         val w = m.widthPixels.toFloat()
         val h = m.heightPixels.toFloat()
-        val am = service.getSystemService(android.media.AudioManager::class.java)
+        val am = audio
         var label = cmd.label
+        var sub = source
+        var ms = 1400L
         val ok = when (cmd) {
             HandsFreeCommand.NEXT -> {
                 // "next 3": the rest follow at a natural pace.
                 for (i in 1 until count.coerceIn(1, 10)) main.postDelayed({ if (running) swipeNext() }, i * 750L)
                 if (count > 1) label = "Next ×$count"
-                if (autoOn) setAuto(true) // restart the auto timer from here
+                if (autoOn) scheduleAuto() // restart the auto timer from here
                 swipeNext()
             }
             HandsFreeCommand.PREVIOUS -> {
@@ -219,25 +273,77 @@ class HandsFreeController(private val service: AccessibilityService) {
                     if (running) service.dispatchGesture(swipe(w / 2, h * 0.28f, w / 2, h * 0.74f), null, null)
                 }, i * 750L)
                 if (count > 1) label = "Back ×$count"
+                if (autoOn) scheduleAuto()
                 service.dispatchGesture(swipe(w / 2, h * 0.28f, w / 2, h * 0.74f), null, null)
             }
-            HandsFreeCommand.PAUSE -> if (autoOn) { setAuto(false); label = "Auto-scroll off"; true }
-                else service.dispatchGesture(tap(w / 2, h * 0.45f), null, null)
+            HandsFreeCommand.PAUSE -> {
+                if (autoOn) {
+                    autoOn = false
+                    autoHeld = true
+                    main.removeCallbacks(autoRunnable)
+                    label = "Paused"; sub = "say \"play\" to continue auto-scroll"
+                }
+                service.dispatchGesture(tap(w / 2, h * 0.45f), null, null)
+            }
+            HandsFreeCommand.RESUME -> {
+                if (autoHeld) {
+                    autoHeld = false
+                    autoOn = true
+                    scheduleAuto()
+                    label = "Playing"; sub = "auto-scroll every ${app.settings.current.autoScrollSec} s"
+                }
+                service.dispatchGesture(tap(w / 2, h * 0.45f), null, null)
+            }
             HandsFreeCommand.LIKE -> doubleTap(w / 2, h * 0.45f) // double-tap = like the post you're viewing
-            HandsFreeCommand.AUTO_ON -> { setAuto(true); label = "Auto-scroll · every ${app.settings.current.autoScrollSec} s"; true }
+            HandsFreeCommand.AUTO_ON -> {
+                val sec = if (seconds != null) setInterval(seconds) else app.settings.current.autoScrollSec
+                setAuto(true)
+                val limit = app.settings.current.autoScrollLimitMin
+                label = "Auto-scroll · every $sec s"
+                sub = if (limit > 0) "stops by itself after $limit min" else "say \"stop\" to end"
+                true
+            }
             HandsFreeCommand.AUTO_OFF -> { setAuto(false); true }
+            HandsFreeCommand.FASTER, HandsFreeCommand.SLOWER -> {
+                val step = if (app.settings.current.autoScrollSec <= 10) 2 else 5
+                val cur = app.settings.current.autoScrollSec
+                val v = setInterval(if (cmd == HandsFreeCommand.FASTER) cur - step else cur + step)
+                label = "${cmd.label} · every $v s"
+                if (!autoOn) sub = "say \"auto\" to start"
+                true
+            }
             HandsFreeCommand.LOUDER, HandsFreeCommand.QUIETER -> {
-                val dir = if (cmd == HandsFreeCommand.LOUDER) android.media.AudioManager.ADJUST_RAISE else android.media.AudioManager.ADJUST_LOWER
-                repeat(count.coerceIn(1, 5)) { am?.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, dir, 0) }
+                val dir = if (cmd == HandsFreeCommand.LOUDER) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
+                repeat(count.coerceIn(1, 5)) { am?.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0) }
                 true
             }
             HandsFreeCommand.MUTE -> {
-                am?.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_TOGGLE_MUTE, 0); true
+                am?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0); true
             }
             HandsFreeCommand.HOME -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+            HandsFreeCommand.SYSTEM_BACK -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+            HandsFreeCommand.RECENTS -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)
+            HandsFreeCommand.NOTIFICATIONS -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
+            HandsFreeCommand.LOCK -> {
+                setAuto(false)
+                service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
+            }
             HandsFreeCommand.SCREENSHOT -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
+            HandsFreeCommand.STOP_LISTENING -> {
+                voiceMutedByUser = true
+                stopVoice()
+                unmuteBeep()
+                sub = "back on next time you open the app"
+                true
+            }
+            HandsFreeCommand.HELP -> {
+                label = "Say: next · back · like · pause · play"
+                sub = "auto · faster · slower · louder · mute · go back · lock"
+                ms = 5000
+                true
+            }
         }
-        if (ok) feedback(label, source)
+        if (ok) feedback(label, sub, ms)
         else feedback("Gesture blocked", "Turn the Universe Island accessibility service off and on")
     }
 
@@ -263,10 +369,10 @@ class HandsFreeController(private val service: AccessibilityService) {
         }, main)
     }
 
-    private fun feedback(title: String, subtitle: String) {
+    private fun feedback(title: String, subtitle: String, ms: Long = 1400) {
         app.hub.flash(
             StatusAlert(StatusKind.HANDSFREE, title, subtitle, feature = Feature.HANDSFREE, key = "status:HANDSFREE"),
-            1400,
+            ms,
         )
     }
 
@@ -403,7 +509,7 @@ class HandsFreeController(private val service: AccessibilityService) {
         val text = heard.firstOrNull { parseCommand(it, fuzzy) != null } ?: return
         val cmd = parseCommand(text, fuzzy) ?: return
         handledThisUtterance = true
-        perform(cmd, "voice", parseCount(text))
+        perform(cmd, "voice", parseCount(text), if (cmd == HandsFreeCommand.AUTO_ON) parseSeconds(text) else null)
     }
 
     private val voiceListener = object : RecognitionListener {
@@ -474,6 +580,22 @@ class HandsFreeController(private val service: AccessibilityService) {
             return words.firstNotNullOfOrNull { NUMBER_WORDS[it] } ?: 1
         }
 
+        const val MIN_AUTO_SEC = 3
+        const val MAX_AUTO_SEC = 60
+
+        /** "auto 8", "auto every eight seconds", "automaticky desať" → 8 / 8 / 10. Null if no number. */
+        fun parseSeconds(text: String): Int? {
+            val words = text.lowercase(Locale.ROOT).split(Regex("[\\s,]+"))
+            words.firstNotNullOfOrNull { it.filter(Char::isDigit).toIntOrNull()?.takeIf { n -> n in 1..120 } }?.let { return it.coerceIn(MIN_AUTO_SEC, MAX_AUTO_SEC) }
+            return words.firstNotNullOfOrNull { SECOND_WORDS[it] ?: NUMBER_WORDS[it] }?.coerceIn(MIN_AUTO_SEC, MAX_AUTO_SEC)
+        }
+
+        private val SECOND_WORDS = mapOf(
+            "fifteen" to 15, "twenty" to 20, "thirty" to 30, "forty" to 40, "fifty" to 50, "sixty" to 60,
+            "pätnásť" to 15, "patnast" to 15, "dvadsať" to 20, "dvadsat" to 20, "tridsať" to 30, "tridsat" to 30,
+            "štyridsať" to 40, "styridsat" to 40, "päťdesiat" to 50, "šesťdesiat" to 60,
+        )
+
         private val BEEP_STREAMS = intArrayOf(AudioManager.STREAM_SYSTEM, AudioManager.STREAM_NOTIFICATION)
         private val IGNORED = setOf("com.android.systemui", "android", "com.samsung.android.app.cocktailbarservice")
 
@@ -498,20 +620,29 @@ class HandsFreeController(private val service: AccessibilityService) {
                     (fuzzy && k.length >= 4 && words.any { it.length >= 3 && editDistance(it, k) <= 1 })
             }
             return when {
-                // Longer phrases first so "stop scrolling" isn't read as plain "stop".
+                // Longer phrases first so "stop listening" isn't read as plain "stop".
+                has("stop listening", "prestaň počúvať", "prestan pocuvat", "nepočúvaj", "nepocuvaj", "voice off", "hlas vypni") -> HandsFreeCommand.STOP_LISTENING
+                has("help", "what can i say", "commands", "pomoc", "príkazy", "prikazy", "nápoveda") -> HandsFreeCommand.HELP
+                has("faster", "speed up", "rýchlejšie", "rychlejsie", "rýchlejšie", "rychleji", "zrýchli", "zrychli") -> HandsFreeCommand.FASTER
+                has("slower", "slow down", "pomalšie", "pomalsie", "pomaleji", "spomaľ", "spomal") -> HandsFreeCommand.SLOWER
                 has("auto", "automatic", "automaticky", "autoscroll", "scroll for me", "roluj sám", "roluj sam") &&
                     !has("stop", "off", "vypni", "zastav") -> HandsFreeCommand.AUTO_ON
                 (has("stop", "off", "vypni", "zastav", "koniec") && has("auto", "scrolling", "rolovanie", "automatic", "automaticky")) ||
                     has("zastav", "koniec") -> HandsFreeCommand.AUTO_OFF
                 has("louder", "volume up", "hlasnejšie", "hlasnejsie", "nahlas", "hlasitěji", "zosilni") -> HandsFreeCommand.LOUDER
                 has("quieter", "volume down", "tichšie", "tichsie", "potichu", "tišeji", "stíš", "stis") -> HandsFreeCommand.QUIETER
-                has("mute", "unmute", "stlm", "bez zvuku", "ztlum", "zvuk") -> HandsFreeCommand.MUTE
+                has("unmute", "mute", "stlm", "bez zvuku", "ztlum", "zvuk") -> HandsFreeCommand.MUTE
+                has("lock screen", "lock phone", "lock the phone", "zamkni", "zamknout", "uzamkni") -> HandsFreeCommand.LOCK
+                has("notifications", "notification", "upozornenia", "notifikácie", "notifikacie", "oznámení") -> HandsFreeCommand.NOTIFICATIONS
+                has("recent apps", "recents", "recent", "posledné aplikácie", "nedávne", "nedavne", "multitasking") -> HandsFreeCommand.RECENTS
+                has("go back", "close comments", "vráť sa", "vrat sa", "návrat", "navrat", "zavri komentáre") -> HandsFreeCommand.SYSTEM_BACK
                 has("home", "domov", "plocha", "close", "zavri") -> HandsFreeCommand.HOME
                 has("screenshot", "snímka", "snimka", "screen") -> HandsFreeCommand.SCREENSHOT
                 has("next", "down", "skip", "ďalej", "dalej", "ďalšie", "dalsie", "ďalší", "dalsi", "dole", "dolu", "další") -> HandsFreeCommand.NEXT
                 has("back", "up", "previous", "späť", "spat", "naspäť", "naspat", "hore", "zpět", "zpet", "predchádzajúce") -> HandsFreeCommand.PREVIOUS
                 has("like", "lajk", "páči", "paci", "srdiečko", "srdce", "líbí") -> HandsFreeCommand.LIKE
-                has("pause", "play", "stop", "pauza", "stoj", "pusti", "pusť") -> HandsFreeCommand.PAUSE
+                has("play", "resume", "continue", "pokračuj", "pokracuj", "pusti", "pusť", "pust") -> HandsFreeCommand.RESUME
+                has("pause", "stop", "pauza", "stoj") -> HandsFreeCommand.PAUSE
                 else -> null
             }
         }

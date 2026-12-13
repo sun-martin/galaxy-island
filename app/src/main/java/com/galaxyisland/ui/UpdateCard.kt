@@ -41,7 +41,14 @@ fun UpdateCard(autoCheck: Boolean = true) {
         // Only right after the user allowed installs; never re-open the installer after they cancelled it.
         if (s is UpdateState.Ready && Updater.awaitingPermission && ctx.packageManager.canRequestPackageInstalls()) Updater.install(ctx, s.file)
     }
-    val (title, body, button, action) = when (val s = state) {
+    // The old build (com.galaxyisland) is still installed: two islands would fight over the camera.
+    val oldInstalled = androidx.compose.runtime.remember(tick) { Updater.oldVersionInstalled(ctx) }
+    val (title, body, button, action) = if (oldInstalled) Quad(
+        "Remove the old version",
+        "Universe Island moved to a new, more secure signing key, so the old copy is a separate app now. " +
+            "Uninstall it to avoid two islands. Your old settings can't be carried over, sorry.",
+        "Uninstall old version", { Updater.uninstallOld(ctx) },
+    ) else when (val s = state) {
         is UpdateState.Available -> Quad(
             "Update available", "Version ${s.version} is ready. It installs over this one and keeps your settings.",
             "Update now", { scope.launch { Updater.download(ctx, s) } },

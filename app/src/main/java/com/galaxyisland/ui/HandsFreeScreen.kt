@@ -61,13 +61,13 @@ fun HandsFreeScreen(onBack: () -> Unit) {
     val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
 
     OneUiScreen(
-        "Instagram Scroller",
-        if (active) "Listening now" else "Instagram, TikTok, YouTube Shorts and more",
+        "Scroll Pilot",
+        if (active) "Listening now" else "Hands-free scrolling for Reels, TikTok, Shorts and more",
         onBack,
     ) {
         group {
             SwitchRow(
-                "Instagram Scroller",
+                "Scroll Pilot",
                 if (perms.accessibility) "Turns on by itself when a chosen app is open" else "Needs the accessibility host — see below",
                 checked = config.handsFree, enabled = perms.accessibility, icon = Icons.Rounded.Swipe, iconColor = Color(0xFFBF5AF2),
             ) { on -> app.settings.update { it.copy(handsFree = on) } }
@@ -126,13 +126,30 @@ fun HandsFreeScreen(onBack: () -> Unit) {
             RowDivider()
             Cmd("Like", "\"like\", \"páči\", \"lajk\" — likes the post you're looking at")
             RowDivider()
-            Cmd("Pause / play", "\"pause\", \"pauza\", \"stop\"")
-            RowDivider()
-            Cmd("Auto-scroll", "\"auto\", \"automaticky\" — scrolls every ${config.autoScrollSec} s until you say \"stop\" / \"zastav\"")
+            Cmd("Pause / play", "\"pause\" / \"pauza\", then \"play\" / \"pokračuj\" — auto-scroll waits while paused")
             RowDivider()
             Cmd("Volume", "\"louder\" / \"hlasnejšie\", \"quieter\" / \"tichšie\", \"mute\" / \"stlm\"")
             RowDivider()
-            Cmd("Other", "\"home\" / \"domov\", \"screenshot\" / \"snímka\"")
+            Cmd("Phone", "\"go back\" / \"vráť sa\", \"home\" / \"domov\", \"recent apps\", \"notifications\", \"lock screen\" / \"zamkni\", \"screenshot\"")
+            RowDivider()
+            Cmd("Voice", "\"help\" / \"pomoc\" shows the commands · \"stop listening\" / \"nepočúvaj\" turns voice off until you reopen the app")
+        }
+        group("Auto-scroll") {
+            Cmd("Start", "\"auto\", \"automaticky\" — or set the speed: \"auto 8\", \"auto every five seconds\"")
+            RowDivider()
+            Cmd("Speed", "\"faster\" / \"rýchlejšie\", \"slower\" / \"pomalšie\"")
+            RowDivider()
+            Cmd("Stop", "\"stop auto\", \"zastav\"")
+            RowDivider()
+            SliderRow("Swipe every", "${config.autoScrollSec} s", config.autoScrollSec.toFloat().coerceIn(3f, 60f), 3f..60f, 56) { v ->
+                app.settings.update { it.copy(autoScrollSec = v.roundToInt()) }
+            }
+            RowDivider()
+            SliderRow(
+                "Turn off after", if (config.autoScrollLimitMin == 0) "Never" else "${config.autoScrollLimitMin} min",
+                config.autoScrollLimitMin.toFloat(), 0f..120f, 7,
+            ) { v -> app.settings.update { it.copy(autoScrollLimitMin = (v / 15).roundToInt() * 15) } }
+            InfoText("Auto-scroll also waits during phone and video calls and while the screen is off.")
         }
         group("Voice options") {
             SwitchRow(
@@ -140,10 +157,6 @@ fun HandsFreeScreen(onBack: () -> Unit) {
                 "Only react when you start with \"island\" or \"ostrov\" (\"island next\") — nothing triggers by accident",
                 checked = config.voiceWakeWord,
             ) { on -> app.settings.update { it.copy(voiceWakeWord = on) } }
-            RowDivider()
-            SliderRow("Auto-scroll every", "${config.autoScrollSec} s", config.autoScrollSec.toFloat(), 5f..60f, 10) { v ->
-                app.settings.update { it.copy(autoScrollSec = (v / 5).roundToInt() * 5) }
-            }
         }
         group("Works in") {
             HandsFreeController.SUPPORTED_APPS.entries.forEachIndexed { i, (pkg, name) ->
@@ -154,8 +167,8 @@ fun HandsFreeScreen(onBack: () -> Unit) {
             }
         }
         footnote(
-            "Every action happens only when you give a command — nothing is liked or scrolled automatically. " +
-                "While it's on you'll see an \"Instagram Scroller is on\" notification and Android's green microphone dot. " +
+            "Every action happens only when you give a command — nothing is liked automatically, and auto-scroll runs only after you ask for it. " +
+                "While it's on you'll see a \"Scroll Pilot is on\" notification and Android's green microphone dot. " +
                 "Speech is recognised by your phone's speech service (offline when available); Universe Island never records or stores audio. " +
                 "Silent: on Android 13+ the phone's built-in on-device recogniser listens without any tones; otherwise the start tone is muted (system sounds only — Instagram's sound stays on)."
         )

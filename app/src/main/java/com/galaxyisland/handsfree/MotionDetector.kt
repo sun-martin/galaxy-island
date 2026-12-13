@@ -15,7 +15,7 @@ import kotlin.math.max
  *  - Shake  = moving the phone left-right (sideways acceleration, or twisting around the Y/Z axes),
  *             two quick opposite swings → like.
  *
- * Shared by Instagram Scroller and the live test panel. Sensitivity 0..1: higher = gentler movement.
+ * Shared by Scroll Pilot and the live test panel. Sensitivity 0..1: higher = gentler movement.
  */
 class MotionDetector(
     private val flickSensitivity: () -> Float,

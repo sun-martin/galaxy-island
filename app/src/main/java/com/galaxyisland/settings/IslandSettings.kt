@@ -20,7 +20,7 @@ enum class Feature(val title: String, val description: String) {
     DEVICES("Bluetooth & headphones", "Headphones or Bluetooth audio connected / disconnected"),
     VOLUME("Volume", "Media volume level when you press the volume keys"),
     WIFI("Wi-Fi", "Wi-Fi connected / disconnected"),
-    HANDSFREE("Instagram Scroller feedback", "Confirms voice and motion commands"),
+    HANDSFREE("Scroll Pilot feedback", "Confirms voice and motion commands"),
     BATTERY("Battery alerts", "Low battery warnings at 15% and 5%"),
 }
 
@@ -73,6 +73,8 @@ data class IslandConfig(
     val voiceWakeWord: Boolean = false,
     /** Seconds between swipes when auto-scroll is on. */
     val autoScrollSec: Int = 12,
+    /** Auto-scroll switches itself off after this many minutes (0 = never). */
+    val autoScrollLimitMin: Int = 30,
     val flickSensitivity: Float = 0.5f,
     val shakeSensitivity: Float = 0.5f,
     val handsFreeApps: Set<String> = com.galaxyisland.handsfree.HandsFreeController.SUPPORTED_APPS.keys.toSet(),
@@ -146,6 +148,7 @@ class SettingsRepository(context: Context) {
             voiceSensitivity = prefs.getFloat("sensVoice", d.voiceSensitivity),
             voiceWakeWord = prefs.getBoolean("wake", d.voiceWakeWord),
             autoScrollSec = prefs.getInt("autoSec", d.autoScrollSec),
+            autoScrollLimitMin = prefs.getInt("autoLimit", d.autoScrollLimitMin),
             flickSensitivity = prefs.getFloat("sensFlick", d.flickSensitivity),
             shakeSensitivity = prefs.getFloat("sensShake", d.shakeSensitivity),
             // v2: all supported apps on by default (earlier builds only had Instagram).
@@ -194,6 +197,7 @@ class SettingsRepository(context: Context) {
             .putFloat("sensVoice", c.voiceSensitivity)
             .putBoolean("wake", c.voiceWakeWord)
             .putInt("autoSec", c.autoScrollSec)
+            .putInt("autoLimit", c.autoScrollLimitMin)
             .putFloat("sensFlick", c.flickSensitivity)
             .putFloat("sensShake", c.shakeSensitivity)
             .putStringSet("hfApps2", c.handsFreeApps)

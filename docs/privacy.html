@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy policy – Universe Island</title>
+<meta name="description" content="How the Universe Island app and website handle your data.">
+<meta name="theme-color" content="#000000">
+<style>
+  :root { --bg:#000; --surface:#17171A; --on-bg:#fff; --muted:#A1A1A8; --accent:#3E91FF; --accent-soft:#7FB6FF;
+    --font:"SamsungOne","One UI Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--on-bg); font-family:var(--font); font-size:17px; line-height:1.6; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:760px; margin:0 auto; padding:0 22px; }
+  header { padding:28px 0 8px; }
+  header a { color:var(--muted); text-decoration:none; font-size:15px; }
+  header a:hover { color:var(--on-bg); }
+  h1 { font-size:clamp(34px,6vw,48px); font-weight:600; line-height:1.1; margin:28px 0 8px; letter-spacing:-.02em; }
+  .updated { color:var(--muted); font-size:15px; margin:0 0 32px; }
+  .summary { background:var(--surface); border-radius:26px; padding:22px 24px; margin-bottom:36px; }
+  .summary ul { margin:8px 0 0; padding-left:20px; }
+  .summary li { margin:4px 0; }
+  h2 { font-size:22px; font-weight:600; margin:40px 0 10px; }
+  h3 { font-size:17px; font-weight:600; margin:22px 0 4px; }
+  p, li { color:#E4E4E8; }
+  .muted { color:var(--muted); }
+  a { color:var(--accent-soft); }
+  table { width:100%; border-collapse:collapse; margin:10px 0; font-size:15px; }
+  th, td { text-align:left; vertical-align:top; padding:10px 8px; border-bottom:.5px solid rgba(161,161,168,.22); }
+  th { color:var(--muted); font-weight:500; }
+  td:first-child { font-weight:500; white-space:nowrap; }
+  footer { color:var(--muted); font-size:14px; padding:48px 0 40px; }
+  @media (max-width:560px) { td:first-child { white-space:normal; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><a href="index.html">← Universe Island</a></header>
+  <main>
+    <h1>Privacy policy</h1>
+    <p class="updated">Last updated: 13 December 2026</p>
+
+    <div class="summary">
+      <b>The short version</b>
+      <ul>
+        <li>The app has no accounts, no analytics and no trackers.</li>
+        <li>Notifications, music info and calls are shown on your phone and never saved or sent anywhere.</li>
+        <li>The app goes online only to check for updates and, if you turn it on, to load the navigation mini map.</li>
+        <li>The website may show ads from an advertising partner, which can use cookies.</li>
+      </ul>
+    </div>
+
+    <h2>Who we are</h2>
+    <p>Universe Island is an independent app made by the developer behind <a href="https://github.com/sun-martin/galaxy-island">github.com/sun-martin/galaxy-island</a> (“we”). It isn't made by or affiliated with Samsung, Apple or Google. Questions about this policy: <a href="mailto:mapoke133@gmail.com">mapoke133@gmail.com</a>.</p>
+
+    <h2>The app</h2>
+    <h3>What the app uses, and why</h3>
+    <table>
+      <tr><th>Access</th><th>What it's used for</th></tr>
+      <tr><td>Notification access</td><td>Shows music, calls, timers, navigation, downloads and messages in the island. Notification text is held in memory only while it's needed on screen and in the in-app troubleshooting log (the last 60 items, cleared when the app restarts). It's never written to storage or sent anywhere.</td></tr>
+      <tr><td>Accessibility service</td><td>Places the island above the status bar so you can tap it. It's set up so it <b>can't read screen content</b> or what you type; it only learns which app is in front. If you turn on Scroll Pilot, it also performs the swipes and taps you ask for.</td></tr>
+      <tr><td>Display over other apps</td><td>An alternative way to draw the island if you don't use the accessibility service.</td></tr>
+      <tr><td>Microphone</td><td>Only if you turn on voice control in Scroll Pilot, or the real music visualizer. Speech is turned into text by your phone's speech recognition service (on the device when available). The app looks for commands in that text and then discards it. It never records or stores audio.</td></tr>
+      <tr><td>Location</td><td>Only if you turn on the navigation mini map, to show your position on it. Your location isn't stored or sent to us.</td></tr>
+      <tr><td>Motion &amp; proximity sensors</td><td>Wrist flick, shake and hand-wave gestures in Scroll Pilot. Sensor data is processed instantly and not stored.</td></tr>
+      <tr><td>Phone calls</td><td>Only to let you hang up a call from the island.</td></tr>
+      <tr><td>Install / uninstall apps</td><td>Installing updates you tap, and offering to remove the old version of the app.</td></tr>
+    </table>
+
+    <h3>What's stored on your phone</h3>
+    <p>Your settings (appearance, which features are on, the camera position, Scroll Pilot preferences) are saved on your phone. Android may include them in your device backup if you have backups turned on. Uninstalling the app deletes them.</p>
+
+    <h3>When the app goes online</h3>
+    <ul>
+      <li><b>Update check (GitHub).</b> At most about twice a day, the app asks GitHub for the latest version, and downloads it when you tap Update. GitHub sees your IP address, as with any web request (<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>). Before installing, the app checks that the update is signed with our key.</li>
+      <li><b>Mini map (OpenStreetMap), only if you turn it on.</b> Map images for the area around you are loaded from OpenStreetMap tile servers, which see your IP address and which map area is requested (<a href="https://osmfoundation.org/wiki/Privacy_Policy">OSM privacy policy</a>).</li>
+      <li><b>Speech recognition, only with voice control.</b> If your phone has no offline speech model for your language, its speech service (usually Google) may process the audio online under its own privacy policy.</li>
+    </ul>
+    <p>Nothing else is sent anywhere. The app contains no advertising or analytics SDKs, and we never sell or share data, because the app doesn't collect any.</p>
+
+    <h2>This website</h2>
+    <p>The website is hosted on GitHub Pages, which may log your IP address for security and operation (<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>). The page loads its scripts from the same site, not from third-party servers.</p>
+    <p>The website has space for advertising. When ads are shown, they're provided by an advertising partner that may use cookies or similar technology to show and measure ads, and, where the law allows and you agree, to personalise them. In the EU and UK you'll be asked for consent before any non-essential cookies are used. You can also block or delete cookies in your browser settings.</p>
+
+    <h2>Children</h2>
+    <p>The app doesn't collect personal data from anyone, including children. Scroll Pilot's auto-scroll has a time limit (30 minutes by default) to support healthier phone use.</p>
+
+    <h2>Your rights</h2>
+    <p>Because the app keeps everything on your device, you control it fully: turn off any permission in Android settings, clear the app's data, or uninstall it. If you're in the EU/EEA or UK, you have rights under the GDPR (access, correction, deletion, objection and complaint to your data protection authority — in Slovakia, the <a href="https://dataprotection.gov.sk">Úrad na ochranu osobných údajov</a>). Since we don't hold data about you, there is normally nothing for us to give or delete, but you can always email us.</p>
+
+    <h2>Changes</h2>
+    <p>If this policy changes, we'll update this page and the date at the top. Big changes will also be mentioned in the app's release notes.</p>
+
+    <h2>Contact</h2>
+    <p><a href="mailto:mapoke133@gmail.com">mapoke133@gmail.com</a> · <a href="https://github.com/sun-martin/galaxy-island/issues">GitHub issues</a></p>
+  </main>
+  <footer>Universe Island · Not affiliated with Samsung, Apple or Google.</footer>
+</div>
+</body>
+</html>

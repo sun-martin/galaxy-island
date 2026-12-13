@@ -26,8 +26,8 @@ sealed interface UpdateState {
 }
 
 /**
- * One-tap updates from this app's GitHub Releases. The only network access the app makes:
- * one small request to check the latest version, and the APK download when you tap Update.
+ * One-tap updates from this app's GitHub Releases: one small request to check the latest version,
+ * and the APK download when you tap Update. (The optional mini map also loads OpenStreetMap tiles.)
  */
 object Updater {
     private const val API = "https://api.github.com/repos/sun-martin/galaxy-island/releases/latest"
@@ -108,10 +108,42 @@ object Updater {
                         }
                     }
                 }
-                UpdateState.Ready(a.version, out)
+                // Only hand the file to the installer if it is signed with the same key as this app
+                // and is this app. A tampered or foreign APK is deleted instead.
+                if (!isTrustedApk(ctx, out)) {
+                    out.delete()
+                    UpdateState.Failed("The downloaded file isn't a genuine Universe Island build, so it wasn't installed.")
+                } else UpdateState.Ready(a.version, out)
             } catch (e: Exception) {
                 UpdateState.Failed("Download failed. Try again, or use the download page.")
             }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun isTrustedApk(ctx: Context, apk: File): Boolean = runCatching {
+        val pm = ctx.packageManager
+        val flag = android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+        val downloaded = pm.getPackageArchiveInfo(apk.path, flag) ?: return false
+        if (downloaded.packageName != ctx.packageName) return false
+        fun sha(b: ByteArray) = java.security.MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+        val mine = pm.getPackageInfo(ctx.packageName, flag).signingInfo?.apkContentsSigners?.map { sha(it.toByteArray()) }?.toSet()
+        val theirs = downloaded.signingInfo?.apkContentsSigners?.map { sha(it.toByteArray()) }?.toSet()
+        !mine.isNullOrEmpty() && mine == theirs
+    }.getOrDefault(false)
+
+    /** Package name used by builds before the signing-key change. */
+    const val OLD_PACKAGE = "com.galaxyisland"
+
+    fun oldVersionInstalled(ctx: Context): Boolean =
+        ctx.packageName != OLD_PACKAGE &&
+            runCatching { ctx.packageManager.getPackageInfo(OLD_PACKAGE, 0); true }.getOrDefault(false)
+
+    fun uninstallOld(ctx: Context) {
+        runCatching {
+            ctx.startActivity(
+                Intent(Intent.ACTION_DELETE, Uri.parse("package:$OLD_PACKAGE")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
         }
     }
 

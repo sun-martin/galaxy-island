@@ -250,6 +250,8 @@
   .ad-slot.leaderboard { max-width: 728px; min-height: 90px; }
   .ad-slot.rectangle { max-width: 336px; min-height: 280px; }
   .ad-slot.filled { border: 0; padding: 0; }
+  /* An ad block stays hidden until real ad code is pasted into its slot and the slot gets class="ad-slot … filled" */
+  .ad-wrap:has(.ad-slot:not(.filled)) { display: none; }
 
   /* Support: One UI expandable rows */
   .faq details + details { border-top: .5px solid rgba(161,161,168,.18); }
@@ -263,6 +265,8 @@
   .faq details p { padding: 0 20px 18px; color: var(--muted); font-size: 15px; }
 
   /* Contact cards */
+  .text-link { color: var(--accent-soft); text-decoration: none; font-weight: 500; }
+  .text-link:hover { text-decoration: underline; }
   .contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
   .contact { display: flex; align-items: center; gap: 16px; color: var(--on-bg); min-height: 76px; }
   .contact:hover { text-decoration: none; background: var(--surface-2); }
@@ -388,7 +392,7 @@
         <a class="btn primary" href="#download"><svg width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-dl"/></svg>Get the APK</a>
         <a class="btn ghost" href="#features">See what it does</a>
       </div>
-      <p class="fine">Free · No ads · No accounts · Built for One UI on S23, S24, S25 and S26</p>
+      <p class="fine">Free · No accounts · Built for One UI on S23, S24, S25 and S26</p>
     </div>
 
     <div class="phone-stage">
@@ -477,9 +481,9 @@
       </article>
       <article class="card reveal">
         <div class="badge" style="--c:var(--purple)"><svg><use href="#i-hand"/></svg></div>
-        <h3>Instagram Scroller</h3>
-        <p>Optional hands-free mode: say a command or flick the phone to scroll Reels, TikTok, YouTube Shorts and more. Off until you turn it on.</p>
-        <p class="api">Accessibility gesture · motion sensors</p>
+        <h3>Scroll Pilot</h3>
+        <p>Optional hands-free mode for Reels, TikTok, Shorts and more: talk, flick or wave to scroll, like, pause and change volume. Auto-scroll at your own speed (“auto 8”, “faster”), with a built-in time limit. Off until you turn it on.</p>
+        <p class="api">Accessibility gestures · speech recognition · motion sensors</p>
       </article>
     </div>
 
@@ -507,7 +511,7 @@
 
   <div class="wrap ad-wrap" aria-label="Advertisement">
     <span class="ad-label">Advertisement</span>
-    <div class="ad-slot leaderboard" data-ad-slot="after-features">Ad space</div>
+    <div class="ad-slot leaderboard" data-ad-slot="after-features"><!-- ad code here --></div>
   </div>
 
   <section id="gestures" class="wrap">
@@ -557,13 +561,13 @@
       </div>
     </div>
     <div class="note reveal" style="margin-top:14px">
-      <b>Switch greyed out?</b> On Android 13+ go to <em>App info → ⋮ → Allow restricted settings</em>, then try again. <b>Updating?</b> Just install the newer APK over the old one — your settings are kept.
+      <b>Switch greyed out?</b> On Android 13+ go to <em>App info → ⋮ → Allow restricted settings</em>, then try again. <b>Updating?</b> Just install the newer APK over the old one — your settings are kept. <b>Installed before 13 December 2026?</b> We switched to a new, more secure signing key: install the new APK, then uninstall the old copy (the app offers to do it).
     </div>
   </section>
 
   <div class="wrap ad-wrap" aria-label="Advertisement">
     <span class="ad-label">Advertisement</span>
-    <div class="ad-slot leaderboard" data-ad-slot="after-install">Ad space</div>
+    <div class="ad-slot leaderboard" data-ad-slot="after-install"><!-- ad code here --></div>
   </div>
 
   <section id="privacy" class="wrap">
@@ -571,7 +575,8 @@
       <div class="reveal">
         <div class="sec-title" style="text-align:left">
           <h2>Stays on your phone.</h2>
-          <p>No analytics, no ads, no accounts. The only internet use is checking GitHub for a new version and downloading it when you tap Update. Notification content is only kept in memory while it's on screen.</p>
+          <p>No analytics, no trackers, no accounts in the app. It goes online only to check GitHub for updates and, if you turn on the mini map, to load map tiles. Notification content stays in your phone's memory and is never saved or sent anywhere.</p>
+          <p style="margin-top:14px"><a class="text-link" href="privacy.html">Read the full privacy policy →</a></p>
         </div>
       </div>
       <div class="reveal">
@@ -599,7 +604,8 @@
           <details><summary>The island doesn't show up</summary><p>Open Universe Island and check that <em>Notification access</em> is on, and that either the <em>Accessibility host</em> or <em>Display over other apps</em> is allowed. The in-app setup shows a green "Allowed" next to each one that's done.</p></details>
           <details><summary>A switch is greyed out</summary><p>Android 13+ blocks some settings for apps installed from an APK. Go to <em>App info → ⋮ → Allow restricted settings</em>, then turn the switch on again.</p></details>
           <details><summary>It stops working after a while</summary><p>One UI puts apps to sleep to save battery. Set Universe Island's battery use to <em>Unrestricted</em> and add it to <em>Never auto sleeping apps</em>.</p></details>
-          <details><summary>How do I update?</summary><p>Tap <em>Update</em> in the app when a new version is found, or install the newer APK over the old one. Your settings are kept.</p></details>
+          <details><summary>How do I update?</summary><p>Tap <em>Update</em> in the app when a new version is found, or install the newer APK over the old one. Your settings are kept. The app checks that every update is signed with our key before installing it.</p></details>
+          <details><summary>I now have two Universe Island apps</summary><p>Versions from before 13 December 2026 used an old signing key, so the new version installs as a separate app. Open the new one and tap <em>Uninstall old version</em>, or uninstall the old one from Settings → Apps.</p></details>
           <details><summary>Which phones are supported?</summary><p>Samsung Galaxy S23, S24, S25 and S26, and other phones with Android 11 or newer and a punch-hole camera.</p></details>
           <details><summary>Can I reply or mute calls from the island?</summary><p>Not directly — Android doesn't allow it for third-party apps. "Reply" opens the conversation, and calls show the call app's own buttons.</p></details>
         </div>
@@ -608,11 +614,11 @@
         <p class="group-label">Still stuck?</p>
         <div class="list">
           <a class="list-row contact" href="https://github.com/sun-martin/galaxy-island/issues/new"><div class="badge" style="--c:var(--red)"><svg><use href="#i-bug"/></svg></div><div><b>Report a bug</b><span>Open an issue on GitHub — include your phone model and Android version.</span></div></a>
-          <a class="list-row contact" href="#contact"><div class="badge" style="--c:var(--accent)"><svg><use href="#i-help"/></svg></div><div><b>Contact support</b><span>Email or call us — details below.</span></div></a>
+          <a class="list-row contact" href="#contact"><div class="badge" style="--c:var(--accent)"><svg><use href="#i-help"/></svg></div><div><b>Contact support</b><span>Email us — we usually reply within a few days.</span></div></a>
         </div>
-        <div style="margin-top:24px">
+        <div class="ad-wrap" style="margin-top:24px">
           <span class="ad-label">Advertisement</span>
-          <div class="ad-slot rectangle" data-ad-slot="support-side" aria-label="Advertisement">Ad space</div>
+          <div class="ad-slot rectangle" data-ad-slot="support-side" aria-label="Advertisement"><!-- ad code here --></div>
         </div>
       </div>
     </div>
@@ -636,8 +642,7 @@
       <p>Questions, ideas or business enquiries — we'd love to hear from you.</p>
     </div>
     <div class="contact-grid reveal" id="contactGrid">
-      <a class="card contact" id="cEmail" href="#"><div class="badge" style="--c:var(--indigo)"><svg><use href="#i-mail"/></svg></div><div><b>Email</b><span data-v>Email address goes here</span></div></a>
-      <a class="card contact" id="cPhone" href="#"><div class="badge" style="--c:var(--call)"><svg><use href="#i-phone"/></svg></div><div><b>Phone</b><span data-v>Phone number goes here</span></div></a>
+      <a class="card contact" id="cEmail" href="mailto:mapoke133@gmail.com"><div class="badge" style="--c:var(--indigo)"><svg><use href="#i-mail"/></svg></div><div><b>Email</b><span data-v>mapoke133@gmail.com</span></div></a>
       <a class="card contact" href="https://github.com/sun-martin/galaxy-island"><div class="badge" style="--c:#24292F"><svg><use href="#i-gh"/></svg></div><div><b>GitHub</b><span>sun-martin/galaxy-island</span></div></a>
     </div>
   </section>
@@ -645,8 +650,8 @@
 
 <footer class="wrap">
   <nav class="foot-links" aria-label="Footer">
-    <a href="#features">Features</a><a href="#install">Install</a><a href="#support">Support</a><a href="#privacy">Privacy</a><a href="#contact">Contact</a>
-    <a id="fEmail" href="#contact" hidden></a><a id="fPhone" href="#contact" hidden></a>
+    <a href="#features">Features</a><a href="#install">Install</a><a href="#support">Support</a><a href="privacy.html">Privacy policy</a><a href="#contact">Contact</a>
+    <a id="fEmail" href="#contact" hidden></a>
   </nav>
   <p>Universe Island · Kotlin · Jetpack Compose</p>
   <p>Not affiliated with Samsung or Apple. Galaxy is a trademark of Samsung Electronics; Dynamic Island is a trademark of Apple Inc.</p>
@@ -662,8 +667,7 @@
 
   // ---------- Contact details: fill these in and every email/phone link on the page updates ----------
   var CONTACT = {
-    email: "",   // e.g. "support@example.com"
-    phone: ""    // e.g. "+421 900 123 456"
+    email: "mapoke133@gmail.com"
   };
 
   function setContact(cardId, footId, value, href) {
@@ -678,7 +682,6 @@
     }
   }
   setContact("cEmail", "fEmail", CONTACT.email, "mailto:" + CONTACT.email);
-  setContact("cPhone", "fPhone", CONTACT.phone, "tel:" + CONTACT.phone.replace(/[^+\d]/g, ""));
 
   // ---------- Demo activities (colours match the app's overlay palette) ----------
   var ACTIVITIES = [

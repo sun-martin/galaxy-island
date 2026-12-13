@@ -25,10 +25,37 @@ jobs:
         with:
           gradle-version: "8.14.3"
 
+      # The signing key lives only in GitHub Secrets (Settings → Secrets and variables → Actions):
+      #   SIGNING_KEYSTORE_BASE64 – the .jks file, base64-encoded
+      #   SIGNING_PASSWORD        – its password (store and key)
+      - name: Load signing key
+        id: key
+        env:
+          KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$SIGNING_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            {
+              echo "SIGNING_STORE_FILE=$RUNNER_TEMP/release.jks"
+              echo "SIGNING_STORE_PASSWORD=$SIGNING_PASSWORD"
+              echo "SIGNING_KEY_PASSWORD=$SIGNING_PASSWORD"
+              echo "SIGNING_KEY_ALIAS=universeisland"
+            } >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Signing secrets are missing – the APK is built to check the code but NOT published as a release."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build release APK
         run: |
           set -o pipefail
           gradle :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
 
       - name: Report compile errors
         if: failure()
@@ -45,19 +72,22 @@ jobs:
           grep -E '\* What went wrong' -A4 build.log | tr '\n' ' ' | cut -c1-900 | sed 's/^/::error::/' || true
 
       - name: Rename APK
+        if: steps.key.outputs.signed == 'true'
         run: |
           cp app/build/outputs/apk/release/app-release.apk "UniverseIsland-v1.0.${{ github.run_number }}.apk"
           # Fixed name so .../releases/latest/download/UniverseIsland.apk always points to the newest build
           cp app/build/outputs/apk/release/app-release.apk UniverseIsland.apk
-          # Old name kept so copies installed before the rename can still update themselves
+          # Old name kept so copies installed before the rename find the new app
           cp app/build/outputs/apk/release/app-release.apk GalaxyIsland.apk
 
       - uses: actions/upload-artifact@v5
+        if: steps.key.outputs.signed == 'true'
         with:
           name: UniverseIsland-apk
           path: UniverseIsland-*.apk
 
       - name: Publish GitHub release
+        if: steps.key.outputs.signed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
