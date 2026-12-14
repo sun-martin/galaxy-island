@@ -92,7 +92,7 @@ fun ModeChoiceScreen(onBack: (() -> Unit)?, onChosen: (AppMode) -> Unit) {
             points = listOf("Big text and buttons", "Medicine reminders read out loud", "Talk with a friendly companion", "Text family if a medicine is missed")) { onChosen(AppMode.SIMPLE) }
         Spacer(Modifier.height(20.dp))
         Text(t("The assistant and the companion run on your phone. What you say and your notifications aren't sent to any server."),
-            fontSize = 13.sp, lineHeight = 18.sp, color = cs.onSurfaceVariant)
+            fontSize = 15.sp, lineHeight = 21.sp, color = cs.onSurfaceVariant)
     }
 }
 
@@ -110,7 +110,7 @@ private fun ModeCard(mode: AppMode, icon: ImageVector, color: Color, selected: B
             }
             Spacer(Modifier.width(14.dp))
             Text(t(mode.title), fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface, modifier = Modifier.weight(1f))
-            if (selected) Text(t("Current"), fontSize = 14.sp, color = color, fontWeight = FontWeight.Medium)
+            if (selected) Text(t("Current"), fontSize = 15.sp, color = color, fontWeight = FontWeight.Medium)
         }
         Spacer(Modifier.height(10.dp))
         Text(t(mode.description), fontSize = 16.sp, lineHeight = 22.sp, color = cs.onSurfaceVariant)
@@ -546,7 +546,7 @@ fun AssistantScreen(back: () -> Unit) {
                 if (ai == OnDeviceAi.State.DOWNLOADING) {
                     Spacer(Modifier.height(10.dp))
                     LinearProgressIndicator(Modifier.fillMaxWidth())
-                    bytes?.let { Text("${it / 1_000_000} MB so far", fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
+                    bytes?.let { Text("${it / 1_000_000} MB so far", fontSize = 15.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
                 }
             }
         }
@@ -584,15 +584,15 @@ fun AssistantScreen(back: () -> Unit) {
                 }
                 Spacer(Modifier.height(8.dp))
                 Button(enabled = input.isNotBlank(), onClick = { addReminder(input) }) { Text(t("Add reminder")) }
-                message?.let { Text(t(it), fontSize = 14.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp)) }
-                if (message == null) Text(t(ReminderParser.HINT), fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+                message?.let { Text(t(it), fontSize = 15.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp)) }
+                if (message == null) Text(t(ReminderParser.HINT), fontSize = 15.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
             }
             reminders.forEach { r ->
                 RowDivider()
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(r.text, fontSize = 16.sp, color = cs.onSurface)
-                        Text(r.describe().replaceFirstChar { it.uppercase() }, fontSize = 13.sp, color = cs.onSurfaceVariant)
+                        Text(r.describe().replaceFirstChar { it.uppercase() }, fontSize = 15.sp, color = cs.onSurfaceVariant)
                     }
                     IconButton(onClick = { Reminders.remove(ctx, r.id) }) { Icon(Icons.Rounded.Close, "Delete reminder", tint = cs.onSurfaceVariant) }
                 }
@@ -604,7 +604,7 @@ fun AssistantScreen(back: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(Places.title(n), fontSize = 16.sp, color = cs.onSurface)
-                        Text(if (places.containsKey(n)) "Saved" else "Not set", fontSize = 13.sp, color = cs.onSurfaceVariant)
+                        Text(if (places.containsKey(n)) "Saved" else "Not set", fontSize = 15.sp, color = cs.onSurfaceVariant)
                     }
                     TextButton(onClick = {
                         if (!hasLoc) locLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)

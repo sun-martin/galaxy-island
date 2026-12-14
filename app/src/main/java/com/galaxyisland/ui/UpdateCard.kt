@@ -68,7 +68,7 @@ fun UpdateCard(autoCheck: Boolean = true) {
         Text(t(title), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
         if (body != null) {
             Spacer(Modifier.height(6.dp))
-            Text(t(body), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t(body), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val s = state
         if (s is UpdateState.Downloading) {

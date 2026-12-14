@@ -148,7 +148,7 @@ private fun Page(icon: ImageVector, color: Color, title: String, body: String, d
             Text(t("Done ✓"), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF30D158))
         } else if (hint != null) {
             Spacer(Modifier.height(16.dp))
-            Text(t(hint), fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f))
+            Text(t(hint), fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f))
         }
     }
 }

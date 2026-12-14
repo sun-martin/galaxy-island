@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -75,10 +76,10 @@ fun GalaxyTheme(content: @Composable () -> Unit) {
     }
     val scheme = if (dark) {
         base.copy(background = Color.Black, surface = Color(0xFF17171A), surfaceVariant = Color(0xFF232327),
-            onBackground = Color.White, onSurface = Color.White, onSurfaceVariant = Color(0xFFA1A1A8))
+            onBackground = Color.White, onSurface = Color.White, onSurfaceVariant = Color(0xFFB8B8BF))
     } else {
         base.copy(background = Color(0xFFF2F2F4), surface = Color.White, surfaceVariant = Color(0xFFE9E9EC),
-            onBackground = Color(0xFF111114), onSurface = Color(0xFF111114), onSurfaceVariant = Color(0xFF6E6E76))
+            onBackground = Color(0xFF111114), onSurface = Color(0xFF111114), onSurfaceVariant = Color(0xFF52525A))
     }
     MaterialTheme(colorScheme = scheme, content = content)
 }
@@ -110,8 +111,8 @@ fun OneUiScreen(
                     Modifier
                         .fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.statusBars)
-                        .height(250.dp)
-                        .padding(horizontal = 28.dp),
+                        .heightIn(min = 230.dp)
+                        .padding(horizontal = 28.dp, vertical = 24.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -119,7 +120,7 @@ fun OneUiScreen(
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     if (subtitle != null) {
                         Spacer(Modifier.height(8.dp))
-                        Text(t(subtitle), fontSize = 14.sp, color = cs.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text(t(subtitle), fontSize = 15.sp, lineHeight = 21.sp, color = cs.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                 }
             }
@@ -155,7 +156,7 @@ fun LazyListScope.group(title: String? = null, content: @Composable ColumnScope.
         Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
             if (title != null) {
                 Text(
-                    t(title), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    t(title), fontSize = 15.sp, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(start = 16.dp, bottom = 6.dp, top = 8.dp),
                 )
@@ -170,8 +171,8 @@ fun LazyListScope.group(title: String? = null, content: @Composable ColumnScope.
 
 @Composable
 fun RowDivider() = HorizontalDivider(
-    Modifier.padding(horizontal = 20.dp), thickness = 0.5.dp,
-    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f),
+    Modifier.padding(horizontal = 20.dp), thickness = 0.75.dp,
+    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f),
 )
 
 @Composable
@@ -200,11 +201,11 @@ fun NavRow(
             Spacer(Modifier.width(16.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(t(title), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
-            if (subtitle != null) Text(t(subtitle), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t(title), fontSize = 17.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onSurface)
+            if (subtitle != null) Text(t(subtitle), fontSize = 15.sp, lineHeight = 21.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (trailing != null) {
-            Text(t(trailing), fontSize = 13.sp, color = trailingColor, fontWeight = FontWeight.Medium)
+            Text(t(trailing), fontSize = 15.sp, color = trailingColor, fontWeight = FontWeight.Medium)
             Spacer(Modifier.width(4.dp))
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
@@ -226,7 +227,7 @@ fun SwitchRow(
             .fillMaxWidth()
             .clickable(enabled = enabled) { onChange(!checked) }
             .padding(horizontal = 20.dp, vertical = 14.dp)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.45f },
+            .graphicsLayer { alpha = if (enabled) 1f else 0.55f },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
@@ -234,8 +235,8 @@ fun SwitchRow(
             Spacer(Modifier.width(16.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(t(title), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
-            if (subtitle != null) Text(t(subtitle), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t(title), fontSize = 17.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onSurface)
+            if (subtitle != null) Text(t(subtitle), fontSize = 15.sp, lineHeight = 21.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(12.dp))
         Switch(
@@ -257,7 +258,7 @@ fun SliderRow(
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(t(title), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-            Text(t(valueText), fontSize = 14.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+            Text(t(valueText), fontSize = 15.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
         }
         Slider(
             value = value, onValueChange = onChange, valueRange = range, steps = steps,
@@ -269,7 +270,7 @@ fun SliderRow(
 @Composable
 fun InfoText(text: String, modifier: Modifier = Modifier) {
     Text(
-        t(text), fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        t(text), fontSize = 15.sp, lineHeight = 21.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.padding(horizontal = 20.dp, vertical = 12.dp),
     )
 }
@@ -277,7 +278,7 @@ fun InfoText(text: String, modifier: Modifier = Modifier) {
 fun LazyListScope.footnote(text: String) {
     item {
         Text(
-            t(text), fontSize = 12.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            t(text), fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 34.dp, vertical = 8.dp),
         )
     }

@@ -42,17 +42,17 @@ fun LogScreen(onBack: () -> Unit) {
                 if (i > 0) RowDivider()
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
                     Row {
-                        Text(fmt.format(Date(e.time)), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(fmt.format(Date(e.time)), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(8.dp))
-                        Text(e.app, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(e.app, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                     }
                     if (e.title.isNotEmpty()) Text(e.title, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        e.result, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                        e.result, fontSize = 15.sp, fontWeight = FontWeight.Medium,
                         color = if (e.shown) Color(0xFF30D158) else Color(0xFFFF9F0A),
                     )
-                    Text(e.details, fontSize = 11.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(e.details, fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

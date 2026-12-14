@@ -182,7 +182,7 @@ private fun Cmd(action: String, words: String) {
         Text(com.galaxyisland.i18n.t(action), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.width(120.dp))
         Column(Modifier.weight(1f)) {
-            Text(com.galaxyisland.i18n.t(words), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(com.galaxyisland.i18n.t(words), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -238,7 +238,7 @@ private fun MotionTester(flickSens: Float, shakeSens: Float) {
         Spacer(Modifier.height(10.dp))
         Meter("Sideways shake", shake, Color(0xFFFF2D55))
         Spacer(Modifier.height(12.dp))
-        Text(t(last), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
+        Text(t(last), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -249,7 +249,7 @@ private fun Meter(label: String, level: Float, color: Color) {
     val track = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f)
     val line = MaterialTheme.colorScheme.onSurface
     Column {
-        Text(t(label), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(t(label), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(4.dp))
         Canvas(Modifier.fillMaxWidth().height(12.dp)) {
             val r = CornerRadius(size.height / 2, size.height / 2)

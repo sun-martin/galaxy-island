@@ -136,9 +136,9 @@ fun islandColors(config: IslandConfig): IslandColors {
     }
     val accent = Color(config.accent.toInt())
     return if (light) {
-        IslandColors(Color(0xFFF4F4F7), Color(0xFFE6E6EB), Color(0xFF111114), Color(0xFF6B6B73), Color(0x1F000000), accent)
+        IslandColors(Color(0xFFF4F4F7), Color(0xFFE6E6EB), Color(0xFF111114), Color(0xFF55555D), Color(0x1F000000), accent)
     } else {
-        IslandColors(Color.Black, Color(0xFF1A1A1E), Color.White, Color(0xFF9A9AA2), Color(0x33FFFFFF), accent)
+        IslandColors(Color.Black, Color(0xFF1A1A1E), Color.White, Color(0xFFAEAEB6), Color(0x33FFFFFF), accent)
     }
 }
 
@@ -557,17 +557,17 @@ private fun compactWidth(a: LiveActivity?): Float = when (a) {
 
 /** Expanded notification: room for a row of suggested replies when there are any. */
 private fun alertExpandedBody(a: LiveActivity?): Dp =
-    if (a is NotificationAlert && a.suggestions.isNotEmpty() && a.reply != null) 190.dp else 146.dp
+    if (a is NotificationAlert && a.suggestions.isNotEmpty() && a.reply != null) 194.dp else 150.dp
 
 private fun expandedBody(a: LiveActivity?): Dp = when (a) {
     is MediaActivity -> 182.dp
     is CallActivity -> if (a.isIncoming) 108.dp else 140.dp + (if (callExtras(a).isNotEmpty()) 46.dp else 0.dp)
-    is com.galaxyisland.model.LiveUpdateActivity -> 64.dp + (if (a.progress != null) 16.dp else 0.dp) + (if (a.actions.isNotEmpty()) 50.dp else 0.dp)
-    is TimerActivity -> if (a.isOwn || a.actions.isNotEmpty()) 112.dp else 78.dp
+    is com.galaxyisland.model.LiveUpdateActivity -> 68.dp + (if (a.progress != null) 16.dp else 0.dp) + (if (a.actions.isNotEmpty()) 50.dp else 0.dp)
+    is TimerActivity -> if (a.isOwn || a.actions.isNotEmpty()) 116.dp else 82.dp
     is NavigationActivity -> 90.dp + (if (a.actions.isNotEmpty()) 48.dp else 0.dp) +
         (if (a.lines.isNotEmpty()) 8.dp + 20.dp * minOf(a.lines.size, NAV_LINES) else 0.dp) +
         (if (com.galaxyisland.IslandApp.instance.settings.current.navMiniMap) NAV_MAP_H + 10.dp else 0.dp)
-    is ChargingActivity -> 84.dp
+    is ChargingActivity -> 86.dp
     is ProgressActivity -> 76.dp
     is com.galaxyisland.model.FlashlightActivity -> 64.dp
     is RecordingActivity -> if (a.actions.isEmpty()) 64.dp else 104.dp

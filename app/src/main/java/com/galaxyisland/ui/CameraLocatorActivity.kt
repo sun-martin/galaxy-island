@@ -197,21 +197,21 @@ private fun LocatorScreen(onDone: () -> Unit) {
                 color = Color(0xFFB0B2BC), fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 21.sp,
             )
             Spacer(Modifier.height(6.dp))
-            Text(t(source), color = accent, fontSize = 13.sp, textAlign = TextAlign.Center)
+            Text(t(source), color = accent, fontSize = 15.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(20.dp))
 
             // Fine nudge pad (1 px per tap)
             NudgeButton(Icons.Rounded.KeyboardArrowUp) { cy -= 1f }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 NudgeButton(Icons.AutoMirrored.Rounded.KeyboardArrowLeft) { cx -= 1f }
-                Text(t("1 px"), color = Color(0xFF8E8E93), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 8.dp))
+                Text(t("1 px"), color = Color(0xFF8E8E93), fontSize = 14.sp, modifier = Modifier.padding(horizontal = 8.dp))
                 NudgeButton(Icons.AutoMirrored.Rounded.KeyboardArrowRight) { cx += 1f }
             }
             NudgeButton(Icons.Rounded.KeyboardArrowDown) { cy += 1f }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 NudgeButton(Icons.Rounded.Remove) { d = (d - 2f).coerceAtLeast(6f) }
-                Text(t("Ring size"), color = Color(0xFF8E8E93), fontSize = 13.sp)
+                Text(t("Ring size"), color = Color(0xFF8E8E93), fontSize = 15.sp)
                 NudgeButton(Icons.Rounded.Add) { d += 2f }
             }
             Spacer(Modifier.height(24.dp))

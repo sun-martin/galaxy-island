@@ -225,7 +225,7 @@ private fun HomeScreen(go: (Screen) -> Unit) {
             // Plain-words explanation for people opening the app for the first time.
             Text(
                 t("The black island around your camera shows what's happening: music, calls, timers, directions. Tap it to open the app, hold it to see more, swipe it sideways to switch."),
-                fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 15.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 30.dp, vertical = 4.dp),
             )
         }
@@ -249,7 +249,7 @@ private fun HomeScreen(go: (Screen) -> Unit) {
                         if (live.activities.isEmpty() && live.transient == null) "Nothing is active right now. Play music or start a timer to see it live."
                         else "Showing what's live on your phone. Long-press the island to expand it."
                     } else "Sample data, shown only in this preview. Long-press to expand.",
-                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 6.dp, top = 6.dp),
                 )
             }
@@ -346,7 +346,7 @@ private fun SetupCard(perms: PermissionState, onClick: () -> Unit) {
                         .background(if (ok) Color(0xFF30D158) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                 )
                 Spacer(Modifier.width(10.dp))
-                Text(t(label), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text(t(label), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
             }
         }
         Spacer(Modifier.height(12.dp))

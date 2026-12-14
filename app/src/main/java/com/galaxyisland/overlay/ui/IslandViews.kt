@@ -266,7 +266,7 @@ private fun Compact(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent:
             {
                 // Compact text: "500m" / "3 st." — short enough for the narrow pill.
                 val short = a.stops?.let { "$it st." } ?: a.distance.replace("\u00A0", "").replace(" ", "").ifEmpty { "Go" }
-                T(short, c.fg, 12.sp, FontWeight.SemiBold, tnum = true)
+                T(short, c.fg, 13.sp, FontWeight.SemiBold, tnum = true)
             })
         is ChargingActivity -> SideFrame(dims,
             { Glyph(Icons.Rounded.Bolt, ChargeGreen, glyph) },
@@ -327,11 +327,11 @@ private fun ExpandedFrame(
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().height(dims.compactH), verticalAlignment = Alignment.CenterVertically) {
-            T(left, c.dim, 11.sp, FontWeight.Medium, modifier = Modifier.weight(1f))
+            T(left, c.dim, 12.sp, FontWeight.Medium, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(dims.cameraW + 28.dp))
             // Leave room for the X button in the corner.
             Box(Modifier.weight(1f).padding(end = 26.dp), contentAlignment = Alignment.CenterEnd) {
-                T(right, rightColor, 11.sp, FontWeight.Medium, tnum = true)
+                T(right, rightColor, 12.sp, FontWeight.Medium, tnum = true)
             }
         }
         body()
@@ -357,7 +357,7 @@ private fun Expanded(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent
                     } else {
                         T(a.instruction, c.fg, 20.sp, FontWeight.SemiBold, lines = 2)
                     }
-                    if (a.detail.isNotEmpty() && a.detail != a.instruction) T(a.detail, c.dim, 12.sp)
+                    if (a.detail.isNotEmpty() && a.detail != a.instruction) T(a.detail, c.dim, 13.sp)
                 }
             }
             // Next stops / extra lines the map app provides.
@@ -392,7 +392,7 @@ private fun Expanded(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent
                         Box(
                             Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(14.dp))
                                 .background(accent).padding(horizontal = 10.dp, vertical = 6.dp),
-                        ) { T(a.eta, Color.White, 12.sp, FontWeight.SemiBold, tnum = true) }
+                        ) { T(a.eta, Color.White, 13.sp, FontWeight.SemiBold, tnum = true) }
                     }
                 }
             }
@@ -408,7 +408,7 @@ private fun Expanded(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     T(a.title, c.fg, 15.sp, FontWeight.SemiBold)
-                    T(a.subtitle, c.dim, 12.sp)
+                    T(a.subtitle, c.dim, 13.sp)
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -496,7 +496,7 @@ private fun MediaExpanded(a: MediaActivity, dims: IslandDims, c: IslandColors, a
             }
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                T(formatElapsed(pos), c.dim, 11.sp, tnum = true, modifier = Modifier.width(40.dp))
+                T(formatElapsed(pos), c.dim, 12.sp, tnum = true, modifier = Modifier.width(40.dp))
                 val frac = if (a.durationMs > 0) (pos.toFloat() / a.durationMs).coerceIn(0f, 1f) else null
                 SeekBar(
                     frac, c, accent,
@@ -513,7 +513,7 @@ private fun MediaExpanded(a: MediaActivity, dims: IslandDims, c: IslandColors, a
                         },
                 )
                 Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterEnd) {
-                    T(if (a.durationMs > 0) "-" + formatElapsed(a.durationMs - pos) else "", c.dim, 11.sp, tnum = true)
+                    T(if (a.durationMs > 0) "-" + formatElapsed(a.durationMs - pos) else "", c.dim, 12.sp, tnum = true)
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -699,7 +699,7 @@ private fun CallKey(
             Icon(icon, label, tint = when { danger -> Color.White; on -> onFg; else -> c.fg }, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.height(4.dp))
-        T(label, c.dim, 11.sp)
+        T(label, c.dim, 12.sp)
     }
 }
 
@@ -751,7 +751,7 @@ private fun ChargingExpanded(a: ChargingActivity, dims: IslandDims, c: IslandCol
                     a.temperatureC?.let { add("%.1f °C".format(it)) }
                     a.minutesToFull?.let { add(if (it >= 60) "full in ${it / 60} h ${it % 60} min" else "full in $it min") }
                 }.joinToString(" · ")
-                if (details.isNotEmpty()) T(details, c.dim, 12.sp)
+                if (details.isNotEmpty()) T(details, c.dim, 13.sp)
             }
         }
     }
@@ -795,7 +795,7 @@ private fun Alert(a: LiveActivity?, dims: IslandDims, c: IslandColors, accent: C
                     if (a.kind == StatusKind.VOLUME && a.progress != null) {
                         LinearBar(a.progress, c.fg, c.track, Modifier.width(64.dp).height(6.dp))
                     } else {
-                        T(a.subtitle, color, 12.sp, FontWeight.Medium, tnum = true)
+                        T(a.subtitle, color, 13.sp, FontWeight.Medium, tnum = true)
                     }
                 })
         }
@@ -810,10 +810,10 @@ private fun NotificationHeader(a: NotificationAlert, dims: IslandDims, c: Island
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 AppIcon(a.appIcon, 14.dp, Icons.Rounded.Notifications, c)
                 Spacer(Modifier.width(5.dp))
-                T(a.appLabel, c.dim, 11.sp, FontWeight.Medium)
+                T(a.appLabel, c.dim, 12.sp, FontWeight.Medium)
             }
             Spacer(Modifier.width(dims.cameraW + 24.dp))
-            Box(Modifier.weight(1f).padding(end = 26.dp), contentAlignment = Alignment.CenterEnd) { T("now", c.dim, 11.sp) }
+            Box(Modifier.weight(1f).padding(end = 26.dp), contentAlignment = Alignment.CenterEnd) { T("now", c.dim, 12.sp) }
         }
         body()
     }
@@ -1161,7 +1161,7 @@ private fun QuickPanel(dims: IslandDims, c: IslandColors, cb: IslandCallbacks) {
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
         Row(Modifier.fillMaxWidth().height(dims.compactH), verticalAlignment = Alignment.CenterVertically) {
-            T("Quick actions", c.dim, 11.sp, FontWeight.Medium, modifier = Modifier.padding(start = 6.dp))
+            T("Quick actions", c.dim, 12.sp, FontWeight.Medium, modifier = Modifier.padding(start = 6.dp))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             QuickKey(Icons.Rounded.FlashlightOn, if (isTorch) "On" else "Light", isTorch, TorchYellow, c) { cb.quick(com.galaxyisland.util.QuickAction.TORCH) }
@@ -1184,7 +1184,7 @@ private fun QuickKey(icon: ImageVector, label: String, on: Boolean, onColor: Col
             Icon(icon, label, tint = if (on) Color.Black else c.fg, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.height(4.dp))
-        T(label, c.dim, 10.sp)
+        T(label, c.dim, 11.sp)
     }
 }
 

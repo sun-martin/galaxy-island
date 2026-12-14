@@ -107,7 +107,7 @@ fun StudentHomeScreen(go: (Screen) -> Unit) {
         item {
             Text(
                 t("The island shows your next lesson a few minutes before it starts, and reminds you about homework and tests the evening before."),
-                fontSize = 14.sp, lineHeight = 20.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 30.dp, vertical = 4.dp),
+                fontSize = 15.sp, lineHeight = 22.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 30.dp, vertical = 4.dp),
             )
         }
         item {
@@ -118,7 +118,7 @@ fun StudentHomeScreen(go: (Screen) -> Unit) {
                     Button(onClick = { go(Screen.TIMETABLE) }) { Text(t("Add timetable")) }
                 } else {
                     if (current != null) {
-                        Text(t("Now"), fontSize = 13.sp, color = STUDENT, fontWeight = FontWeight.SemiBold)
+                        Text(t("Now"), fontSize = 15.sp, color = STUDENT, fontWeight = FontWeight.SemiBold)
                         Text(current.subject, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
                         Text(t("Until {0}", current.end.format(HM)) + if (current.room.isNotBlank()) " · " + t("Room {0}", current.room) else "",
                             fontSize = 15.sp, color = cs.onSurfaceVariant)
@@ -126,7 +126,7 @@ fun StudentHomeScreen(go: (Screen) -> Unit) {
                     }
                     if (next != null) {
                         val (l, at) = next
-                        Text(t("Next"), fontSize = 13.sp, color = STUDENT, fontWeight = FontWeight.SemiBold)
+                        Text(t("Next"), fontSize = 15.sp, color = STUDENT, fontWeight = FontWeight.SemiBold)
                         Text(l.subject, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
                         val whenText = if (at.toLocalDate() == now.toLocalDate()) at.format(HM) else dayName(at.dayOfWeek) + " " + at.format(HM)
                         Text(whenText + if (l.room.isNotBlank()) " · " + t("Room {0}", l.room) else "", fontSize = 15.sp, color = cs.onSurfaceVariant)
@@ -179,15 +179,15 @@ private fun TaskRow(task: SchoolTask) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (task.type == TaskType.TEST) {
-                    Text(t("Test"), fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.SemiBold,
+                    Text(t("Test"), fontSize = 13.sp, color = Color.White, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFFFF453A)).padding(horizontal = 6.dp, vertical = 1.dp))
                     Spacer(Modifier.width(6.dp))
                 }
                 Text(task.subject, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = cs.onSurface)
             }
-            if (task.title.isNotBlank()) Text(task.title, fontSize = 14.sp, color = cs.onSurfaceVariant)
+            if (task.title.isNotBlank()) Text(task.title, fontSize = 15.sp, color = cs.onSurfaceVariant)
         }
-        Text(dueText(task.due), fontSize = 13.sp, color = if (overdue) Color(0xFFFF453A) else cs.onSurfaceVariant)
+        Text(dueText(task.due), fontSize = 15.sp, color = if (overdue) Color(0xFFFF453A) else cs.onSurfaceVariant)
     }
 }
 
@@ -224,10 +224,10 @@ fun TimetableScreen(back: () -> Unit) {
             lessons.forEachIndexed { i, l ->
                 if (i > 0) RowDivider()
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${l.start.format(HM)}–${l.end.format(HM)}", fontSize = 14.sp, color = cs.onSurfaceVariant, modifier = Modifier.width(96.dp))
+                    Text("${l.start.format(HM)}–${l.end.format(HM)}", fontSize = 15.sp, color = cs.onSurfaceVariant, modifier = Modifier.width(108.dp))
                     Column(Modifier.weight(1f)) {
                         Text(l.subject, fontSize = 17.sp, color = cs.onSurface)
-                        if (l.room.isNotBlank()) Text(t("Room {0}", l.room), fontSize = 13.sp, color = cs.onSurfaceVariant)
+                        if (l.room.isNotBlank()) Text(t("Room {0}", l.room), fontSize = 15.sp, color = cs.onSurfaceVariant)
                     }
                     IconButton(onClick = {
                         StudentStore.update { d -> d.copy(lessons = d.lessons.filter { it.id != l.id }) }
@@ -349,7 +349,7 @@ fun StudyScreen(back: () -> Unit) {
             Text(
                 if (ai == OnDeviceAi.State.READY) t("Tell me the subject and topic, or paste your class notes. I'll explain it, make notes, quiz you or plan your revision.")
                 else t("This phone doesn't have the on-device AI, so I work from your own notes: paste them and I'll make notes, a quiz or a revision plan."),
-                fontSize = 14.sp, lineHeight = 20.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 30.dp, vertical = 4.dp),
+                fontSize = 15.sp, lineHeight = 22.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 30.dp, vertical = 4.dp),
             )
         }
         if (ai == OnDeviceAi.State.DOWNLOADABLE) {
@@ -467,7 +467,7 @@ fun LanguageScreen(onBack: (() -> Unit)?, onChosen: () -> Unit) {
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(l.native, fontSize = 17.sp, color = cs.onSurface)
-                        if (l.native != l.english) Text(l.english, fontSize = 13.sp, color = cs.onSurfaceVariant)
+                        if (l.native != l.english) Text(l.english, fontSize = 15.sp, color = cs.onSurfaceVariant)
                     }
                     if (l.code == I18n.code) Icon(Icons.Rounded.Check, null, tint = cs.primary)
                 }
