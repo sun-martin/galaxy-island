@@ -1,5 +1,6 @@
 package com.galaxyisland.assistant
 
+import com.galaxyisland.i18n.t
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlarmManager
@@ -47,16 +48,16 @@ data class Reminder(
         TriggerType.TIME -> {
             val z = Instant.ofEpochMilli(atMs).atZone(ZoneId.systemDefault())
             val day = when (z.toLocalDate()) {
-                LocalDate.now() -> "today"
-                LocalDate.now().plusDays(1) -> "tomorrow"
+                LocalDate.now() -> t("today")
+                LocalDate.now().plusDays(1) -> t("tomorrow")
                 else -> z.toLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
             }
-            "$day at ${z.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm"))}"
+            t("{0} at {1}", day, z.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm")))
         }
-        TriggerType.LEAVE -> "when you leave ${Places.title(place).lowercase()}"
-        TriggerType.ARRIVE -> "when you get to ${Places.title(place).lowercase()}"
-        TriggerType.CHARGING -> "when you plug in your phone"
-        TriggerType.HEADPHONES -> "when you connect headphones"
+        TriggerType.LEAVE -> t("when you leave {0}", t(Places.title(place)).lowercase())
+        TriggerType.ARRIVE -> t("when you get to {0}", t(Places.title(place)).lowercase())
+        TriggerType.CHARGING -> t("when you plug in your phone")
+        TriggerType.HEADPHONES -> t("when you connect headphones")
     }
 }
 
@@ -114,8 +115,8 @@ object Reminders {
     /** @return null when it worked, otherwise what the user needs to do first. */
     fun add(ctx: Context, r: Reminder): String? {
         if (r.type == TriggerType.LEAVE || r.type == TriggerType.ARRIVE) {
-            val place = _places.value[r.place] ?: return "Save where ${Places.title(r.place).lowercase()} is first: go there and tap \"I'm here\" next to ${Places.title(r.place)}."
-            if (!hasBackgroundLocation(ctx)) return "Allow location \"All the time\" so the reminder works when the app is closed."
+            val place = _places.value[r.place] ?: return t("Save where {0} is first: go there and tap \"I'm here\" next to {1}.", t(Places.title(r.place)).lowercase(), t(Places.title(r.place)))
+            if (!hasBackgroundLocation(ctx)) return t("Allow location \"All the time\" so the reminder works when the app is closed.")
             addGeofence(ctx, r, place)
         }
         _list.value = _list.value + r

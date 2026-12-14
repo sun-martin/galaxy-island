@@ -208,7 +208,7 @@ fun SimpleHomeScreen(go: (Screen) -> Unit) {
     LaunchedEffect(Unit) { CareStore.markActive() }
 
     OneUiScreen(
-        title = if (care.userName.isBlank()) hello else "$hello, ${care.userName}",
+        title = if (care.userName.isBlank()) hello else t("{0}, {1}", t(hello), care.userName),
         subtitle = today.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)),
     ) {
         item { ReminderPermissionCards() }
@@ -251,7 +251,7 @@ fun SimpleHomeScreen(go: (Screen) -> Unit) {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BigButton("Talk with me", "Ask anything or just chat", Icons.Rounded.RecordVoiceOver, Color(0xFFFF6B4A)) { go(Screen.COMPANION) }
                 care.family.forEach { c ->
-                    BigButton("Call ${c.name}", c.phone, Icons.Rounded.Call, Color(0xFF30D158)) { Companion.dial(ctx, c) }
+                    BigButton(t("Call {0}", c.name), c.phone, Icons.Rounded.Call, Color(0xFF30D158)) { Companion.dial(ctx, c) }
                 }
                 BigButton("My medicines", "${care.medicines.size} added", Icons.Rounded.Medication, Color(0xFF5E5CE6)) { go(Screen.MEDICINES) }
                 BigButton("Family & alerts", if (care.family.isEmpty()) "Add who to call and tell" else care.family.joinToString { it.name },
@@ -296,7 +296,7 @@ fun CompanionScreen(back: () -> Unit) {
     val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res -> spoken(res)?.let(::send) }
     LaunchedEffect(Unit) {
         OnDeviceAi.refresh()
-        val hi = if (name.isBlank()) "Hello! How are you today?" else "Hello, $name! How are you today?"
+        val hi = if (name.isBlank()) t("Hello! How are you today?") else t("Hello, {0}! How are you today?", name)
         turns += Turn(false, hi)
         Speaker.say(ctx, hi)
     }
@@ -366,7 +366,7 @@ fun MedicinesScreen(back: () -> Unit) {
                     IconButton(onClick = {
                         CareScheduler.forgetMedicine(ctx, m)
                         CareStore.update { d -> d.copy(medicines = d.medicines.filter { it.id != m.id }) }
-                    }) { Icon(Icons.Rounded.Delete, "Remove ${m.name}", tint = cs.onSurfaceVariant) }
+                    }) { Icon(Icons.Rounded.Delete, t("Remove {0}", m.name), tint = cs.onSurfaceVariant) }
                 }
             }
         }
@@ -432,7 +432,7 @@ fun FamilyScreen(back: () -> Unit) {
                         Text(c.phone, fontSize = 16.sp, color = cs.onSurfaceVariant)
                     }
                     IconButton(onClick = { CareStore.update { d -> d.copy(family = d.family - c) } }) {
-                        Icon(Icons.Rounded.Delete, "Remove ${c.name}", tint = cs.onSurfaceVariant)
+                        Icon(Icons.Rounded.Delete, t("Remove {0}", c.name), tint = cs.onSurfaceVariant)
                     }
                 }
             }
@@ -468,7 +468,7 @@ fun FamilyScreen(back: () -> Unit) {
                 "Wait before telling them", "${care.routineGraceMin / 60} h${if (care.routineGraceMin % 60 != 0) " ${care.routineGraceMin % 60} min" else ""}",
                 care.routineGraceMin.toFloat(), 60f..240f, 5,
             ) { v -> CareStore.update { it.copy(routineGraceMin = ((v / 30).toInt() * 30).coerceIn(60, 240)) } }
-            InfoText(CareStore.usualFirstUse()?.let { "Usually the phone is first used around ${LocalTime.of(it / 60, it % 60).format(HHMM)}." }
+            InfoText(CareStore.usualFirstUse()?.let { t("Usually the phone is first used around {0}.", LocalTime.of(it / 60, it % 60).format(HHMM)) }
                 ?: "The app needs about 5 days to learn when the day usually starts.")
             RowDivider()
             SwitchRow("Read reminders out loud", null, care.speak) { on -> CareStore.update { it.copy(speak = on) } }
@@ -483,7 +483,7 @@ fun FamilyScreen(back: () -> Unit) {
                     OutlinedButton(
                         onClick = {
                             val n = FamilyAlert.send(ctx, "Universe Island test: this is how ${care.userName.ifBlank { "your family member" }}'s alerts will look.", "Test message")
-                            testResult = if (n > 0) "Test sent to $n ${if (n == 1) "person" else "people"}." else "Couldn't send the test."
+                            testResult = if (n > 0) t("Test sent to {0}.", n) else t("Couldn't send the test.")
                         },
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                     ) { Text(t("Send a test message"), fontSize = 17.sp) }
@@ -527,8 +527,8 @@ fun AssistantScreen(back: () -> Unit) {
         if (text.isBlank()) return
         scope.launch {
             message = when (val r = ReminderParser.parse(text)) {
-                is ReminderParser.Result.Ok -> Reminders.add(ctx, r.reminder) ?: run { input = ""; "Got it: ${r.reminder.text}, ${r.reminder.describe()}." }
-                is ReminderParser.Result.NotUnderstood -> "I didn't catch when. ${r.hint}"
+                is ReminderParser.Result.Ok -> Reminders.add(ctx, r.reminder) ?: run { input = ""; t("Got it: {0}, {1}.", r.reminder.text, r.reminder.describe()) }
+                is ReminderParser.Result.NotUnderstood -> t("I didn't catch when.") + " " + t(r.hint)
             }
         }
     }

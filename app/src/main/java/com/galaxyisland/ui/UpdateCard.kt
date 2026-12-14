@@ -50,10 +50,10 @@ fun UpdateCard(autoCheck: Boolean = true) {
         "Uninstall extra copy", { Updater.uninstallOld(ctx) },
     ) else when (val s = state) {
         is UpdateState.Available -> Quad(
-            "Update available", "Version ${s.version} is ready. It installs over this one and keeps your settings.",
+            "Update available", t("Version {0} is ready. It installs over this one and keeps your settings.", s.version),
             "Update now", { scope.launch { Updater.download(ctx, s) } },
         )
-        is UpdateState.Downloading -> Quad("Downloading ${s.version}…", null, null, null)
+        is UpdateState.Downloading -> Quad(t("Downloading {0}…", s.version), null, null, null)
         is UpdateState.Ready -> Quad(
             "Ready to install", "Tap Install, then Install again on the next screen.", "Install",
             { if (!Updater.install(ctx, s.file)) Unit },

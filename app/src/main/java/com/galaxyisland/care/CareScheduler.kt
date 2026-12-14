@@ -1,5 +1,6 @@
 package com.galaxyisland.care
 
+import com.galaxyisland.i18n.t
 import android.Manifest
 import android.app.AlarmManager
 import android.app.Notification
@@ -165,21 +166,21 @@ class CareReceiver : BroadcastReceiver() {
                 CareStore.markTaken(today, med.id, time)
                 Notify.cancel(ctx, CareScheduler.notificationId(med.id, time))
                 IslandApp.instance.hub.flash(
-                    StatusAlert(StatusKind.INFO, "Well done", "${med.name} marked as taken", feature = Feature.NOTIFICATIONS), 2500,
+                    StatusAlert(StatusKind.INFO, t("Well done"), t("{0} marked as taken", med.name), feature = Feature.NOTIFICATIONS), 2500,
                 )
             }
         }
     }
 
     private fun remind(ctx: Context, med: Medicine, time: LocalTime, again: Boolean) {
-        val title = if (again) "Did you take ${med.name}?" else "Time for ${med.name}"
-        val text = if (again) "It was due at ${time.format(HHMM)}. Tap Taken when you've had it." else "${med.label}. Tap Taken when you've had it."
+        val title = if (again) t("Did you take {0}?", med.name) else t("Time for {0}", med.name)
+        val text = if (again) t("It was due at {0}. Tap Taken when you've had it.", time.format(HHMM)) else med.label + ". " + t("Tap Taken when you've had it.")
         val taken = Notification.Action.Builder(
-            Icon.createWithResource(ctx, R.mipmap.ic_launcher), "Taken",
+            Icon.createWithResource(ctx, R.mipmap.ic_launcher), t("Taken"),
             CareScheduler.dosePi(ctx, CareScheduler.ACTION_TAKEN, med.id, time),
         ).build()
         val snooze = Notification.Action.Builder(
-            Icon.createWithResource(ctx, R.mipmap.ic_launcher), "In 10 minutes",
+            Icon.createWithResource(ctx, R.mipmap.ic_launcher), t("In 10 minutes"),
             CareScheduler.dosePi(ctx, CareScheduler.ACTION_SNOOZE, med.id, time),
         ).build()
         Notify.post(
@@ -192,8 +193,8 @@ class CareReceiver : BroadcastReceiver() {
             12_000,
         )
         if (CareStore.current.speak) {
-            Speaker.say(ctx, if (again) "Just checking. Did you take your ${med.name}? It was due at ${time.format(HHMM)}."
-                else "It's time to take your ${med.name}${if (med.dose.isNotBlank()) ", ${med.dose}" else ""}.")
+            Speaker.say(ctx, if (again) t("Just checking. Did you take your {0}? It was due at {1}.", med.name, time.format(HHMM))
+                else t("It's time to take your {0}.", med.name + if (med.dose.isNotBlank()) ", ${med.dose}" else ""))
         }
     }
 }
@@ -209,7 +210,7 @@ object FamilyAlert {
         if (contacts.isEmpty()) return 0
         if (!canSend(ctx)) {
             Notify.post(ctx, 7_201, Notify.CH_FAMILY, "Couldn't alert your family",
-                "$reason. Allow text messages in Universe Island so your family can be told.", Notify.openApp(ctx, "family", 33))
+                t(reason) + ". " + t("Allow text messages in Universe Island so your family can be told."), Notify.openApp(ctx, "family", 33))
             return 0
         }
         val sms = runCatching {
@@ -226,7 +227,7 @@ object FamilyAlert {
         }
         if (sent > 0) {
             Notify.post(ctx, 7_202, Notify.CH_FAMILY, "Your family was told",
-                "$reason, so a text was sent to ${contacts.joinToString { it.name }}.", Notify.openApp(ctx, "family", 34))
+                t(reason) + ". " + t("A text was sent to {0}.", contacts.joinToString { it.name }), Notify.openApp(ctx, "family", 34))
         }
         return sent
     }
