@@ -19,6 +19,7 @@ object Notify {
     const val CH_MEDICINE = "medicine"
     const val CH_REMINDER = "reminders"
     const val CH_FAMILY = "family"
+    const val CH_SCHOOL = "school"
 
     fun ensureChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
@@ -31,6 +32,11 @@ object Notify {
         nm.createNotificationChannel(
             NotificationChannel(CH_REMINDER, "Reminders", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Reminders you set with the assistant"
+            }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CH_SCHOOL, "School", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Homework, tests and your next lesson"
             }
         )
         nm.createNotificationChannel(
@@ -65,9 +71,9 @@ object Notify {
         if (!canPost(ctx)) return
         val n = Notification.Builder(ctx, channel)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setContentTitle(com.galaxyisland.i18n.t(title))
+            .setContentText(com.galaxyisland.i18n.t(text))
+            .setStyle(Notification.BigTextStyle().bigText(com.galaxyisland.i18n.t(text)))
             .setContentIntent(content)
             .setAutoCancel(true)
             .setOngoing(ongoing)
@@ -99,7 +105,7 @@ object Speaker {
         tts = TextToSpeech(ctx.applicationContext) { status ->
             ready = status == TextToSpeech.SUCCESS
             if (ready) {
-                tts?.language = Locale.getDefault()
+                tts?.language = Locale.forLanguageTag(com.galaxyisland.i18n.I18n.localeTag())
                 tts?.setSpeechRate(0.9f) // a little slower is easier to follow
                 while (pending.isNotEmpty()) tts?.speak(pending.removeFirst(), TextToSpeech.QUEUE_ADD, null, "ui-${System.nanoTime()}")
             } else pending.clear()

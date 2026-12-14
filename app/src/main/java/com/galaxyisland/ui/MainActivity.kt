@@ -1,5 +1,6 @@
 package com.galaxyisland.ui
 
+import com.galaxyisland.i18n.t
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -31,6 +32,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Info
@@ -67,6 +69,8 @@ enum class Screen {
     HOME, FEATURES, APPEARANCE, ANIMATION, TIMER, HANDSFREE, PERMISSIONS, BATTERY, ABOUT, LOG,
     /** Mode switch, assistant (Standard) and the Simple-mode screens. */
     MODE, ASSISTANT, COMPANION, MEDICINES, FAMILY,
+    /** Language picker and the Student-mode screens. */
+    LANGUAGE, TIMETABLE, SCHOOL_TASKS, STUDY, GRADES,
     /** The full island settings, reached from the Simple-mode home. */
     CLASSIC,
 }
@@ -110,6 +114,7 @@ class MainActivity : ComponentActivity() {
         "family" -> Screen.FAMILY
         "companion" -> Screen.COMPANION
         "simple" -> Screen.HOME
+        "student" -> Screen.HOME
         else -> null
     }
 
@@ -122,7 +127,12 @@ class MainActivity : ComponentActivity() {
 private fun AppRoot(requested: Screen?, consumed: () -> Unit) {
     val ctx = LocalContext.current
     val mode by com.galaxyisland.mode.ModeStore.mode.collectAsState()
-    // First launch: choose Simple or Standard before anything else.
+    // First launch: the language, then the mode, before anything else.
+    var langChosen by remember { mutableStateOf(com.galaxyisland.i18n.I18n.chosen) }
+    if (!langChosen) {
+        LanguageScreen(onBack = null) { langChosen = true }
+        return
+    }
     if (mode == null) {
         ModeChoiceScreen(onBack = null) { m -> com.galaxyisland.mode.ModeStore.set(ctx, m) }
         return
@@ -155,7 +165,16 @@ private fun AppRoot(requested: Screen?, consumed: () -> Unit) {
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
     ) { s ->
         when (s.last()) {
-            Screen.HOME -> if (mode == com.galaxyisland.mode.AppMode.SIMPLE) SimpleHomeScreen(go) else HomeScreen(go)
+            Screen.HOME -> when (mode) {
+                com.galaxyisland.mode.AppMode.SIMPLE -> SimpleHomeScreen(go)
+                com.galaxyisland.mode.AppMode.STUDENT -> StudentHomeScreen(go)
+                else -> HomeScreen(go)
+            }
+            Screen.LANGUAGE -> LanguageScreen(onBack = back) { back() }
+            Screen.TIMETABLE -> TimetableScreen(back)
+            Screen.SCHOOL_TASKS -> SchoolTasksScreen(back)
+            Screen.STUDY -> StudyScreen(back)
+            Screen.GRADES -> GradesScreen(back)
             Screen.CLASSIC -> HomeScreen(go)
             Screen.MODE -> ModeChoiceScreen(onBack = back) { m ->
                 com.galaxyisland.mode.ModeStore.set(ctx, m)
@@ -202,6 +221,14 @@ private fun HomeScreen(go: (Screen) -> Unit) {
 
     OneUiScreen(title = "Universe Island", subtitle = status.first) {
         item { UpdateCard() }
+        item {
+            // Plain-words explanation for people opening the app for the first time.
+            Text(
+                t("The black island around your camera shows what's happening: music, calls, timers, directions. Tap it to open the app, hold it to see more, swipe it sideways to switch."),
+                fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 30.dp, vertical = 4.dp),
+            )
+        }
         item {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
                 val snap = if (sample == Sample.LIVE) live else sampleSnapshot(sample)
@@ -280,6 +307,9 @@ private fun HomeScreen(go: (Screen) -> Unit) {
             NavRow("App mode", com.galaxyisland.mode.ModeStore.mode.value?.title ?: "Not chosen",
                 Icons.Rounded.Tune, Color(0xFFFF6B4A)) { go(Screen.MODE) }
             RowDivider()
+            NavRow("Language", com.galaxyisland.i18n.I18n.LANGS.first { it.code == com.galaxyisland.i18n.I18n.code }.native,
+                Icons.Rounded.Language, Color(0xFF0A84FF)) { go(Screen.LANGUAGE) }
+            RowDivider()
             NavRow("Setup guide", "Walk through the setup again", Icons.Rounded.AutoAwesome, Color(0xFF3E91FF)) {
                 Onboarding.setDone(ctx, false)
                 (ctx as? android.app.Activity)?.recreate()
@@ -307,7 +337,7 @@ private fun SetupCard(perms: PermissionState, onClick: () -> Unit) {
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
             .padding(20.dp),
     ) {
-        Text("Finish setup", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+        Text(t("Finish setup"), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.height(10.dp))
         steps.forEach { (label, ok) ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
@@ -316,10 +346,10 @@ private fun SetupCard(perms: PermissionState, onClick: () -> Unit) {
                         .background(if (ok) Color(0xFF30D158) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                 )
                 Spacer(Modifier.width(10.dp))
-                Text(label, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text(t(label), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
             }
         }
         Spacer(Modifier.height(12.dp))
-        androidx.compose.material3.Button(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text("Open setup") }
+        androidx.compose.material3.Button(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(t("Open setup")) }
     }
 }

@@ -1,5 +1,6 @@
 package com.galaxyisland.ui
 
+import com.galaxyisland.i18n.t
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,7 +31,7 @@ fun LogScreen(onBack: () -> Unit) {
     OneUiScreen("Notification log", "What the island received and why", onBack) {
         item {
             Row(Modifier.padding(horizontal = 20.dp)) {
-                TextButton(onClick = { NotificationLog.clear() }) { Text("Clear log") }
+                TextButton(onClick = { NotificationLog.clear() }) { Text(t("Clear log")) }
             }
         }
         if (entries.isEmpty()) {

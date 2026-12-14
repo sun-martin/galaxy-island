@@ -1,5 +1,6 @@
 package com.galaxyisland.ui
 
+import com.galaxyisland.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -64,10 +65,10 @@ fun UpdateCard(autoCheck: Boolean = true) {
         Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth()
             .clip(RoundedCornerShape(26.dp)).background(Color(0xFF3E91FF).copy(alpha = 0.16f)).padding(20.dp),
     ) {
-        Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+        Text(t(title), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
         if (body != null) {
             Spacer(Modifier.height(6.dp))
-            Text(body, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t(body), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val s = state
         if (s is UpdateState.Downloading) {
@@ -76,7 +77,7 @@ fun UpdateCard(autoCheck: Boolean = true) {
         }
         if (button != null && action != null) {
             Spacer(Modifier.height(12.dp))
-            Button(onClick = action, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text(button, fontSize = 16.sp) }
+            Button(onClick = action, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text(t(button), fontSize = 16.sp) }
         }
     }
 }

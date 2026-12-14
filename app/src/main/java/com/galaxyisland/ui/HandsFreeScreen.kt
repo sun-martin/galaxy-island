@@ -1,5 +1,6 @@
 package com.galaxyisland.ui
 
+import com.galaxyisland.i18n.t
 import android.Manifest
 import android.hardware.Sensor
 import android.hardware.SensorManager
@@ -75,7 +76,7 @@ fun HandsFreeScreen(onBack: () -> Unit) {
         if (!perms.accessibility) {
             item {
                 Button(onClick = { SystemScreens.accessibility(ctx) }, modifier = Modifier.padding(horizontal = 28.dp)) {
-                    Text("Turn on the accessibility host")
+                    Text(t("Turn on the accessibility host"))
                 }
             }
         }
@@ -178,10 +179,10 @@ fun HandsFreeScreen(onBack: () -> Unit) {
 @Composable
 private fun Cmd(action: String, words: String) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
-        Text(action, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface,
+        Text(com.galaxyisland.i18n.t(action), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.width(120.dp))
         Column(Modifier.weight(1f)) {
-            Text(words, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(com.galaxyisland.i18n.t(words), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -231,13 +232,13 @@ private fun MotionTester(flickSens: Float, shakeSens: Float) {
             .background(MaterialTheme.colorScheme.surface)
             .padding(20.dp),
     ) {
-        Text("Test movement", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+        Text(t("Test movement"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.height(12.dp))
         Meter("Wrist flick", flick, Color(0xFF0A84FF))
         Spacer(Modifier.height(10.dp))
         Meter("Sideways shake", shake, Color(0xFFFF2D55))
         Spacer(Modifier.height(12.dp))
-        Text(last, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
+        Text(t(last), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -248,7 +249,7 @@ private fun Meter(label: String, level: Float, color: Color) {
     val track = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f)
     val line = MaterialTheme.colorScheme.onSurface
     Column {
-        Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(t(label), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(4.dp))
         Canvas(Modifier.fillMaxWidth().height(12.dp)) {
             val r = CornerRadius(size.height / 2, size.height / 2)

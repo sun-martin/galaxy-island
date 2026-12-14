@@ -57,6 +57,7 @@
     </queries>
 
     <application
+        android:localeConfig="@xml/locales_config"
         android:name=".IslandApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -130,6 +131,9 @@
             android:exported="false" />
         <receiver
             android:name=".care.CareReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".student.StudentReceiver"
             android:exported="false" />
         <receiver
             android:name=".assistant.ReminderReceiver"

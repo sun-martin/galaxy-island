@@ -1,5 +1,6 @@
 package com.galaxyisland.ui
 
+import com.galaxyisland.i18n.t
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -166,7 +167,7 @@ fun FeaturesScreen(onBack: () -> Unit) {
                             Text(app.appInfo.label(pkg), fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
                             Text(pkg, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        TextButton(onClick = { app.settings.update { it.copy(excludedApps = it.excludedApps - pkg) } }) { Text("Unmute") }
+                        TextButton(onClick = { app.settings.update { it.copy(excludedApps = it.excludedApps - pkg) } }) { Text(t("Unmute")) }
                     }
                 }
             }
@@ -213,7 +214,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Sample.entries.filter { it != Sample.LIVE }.forEach { s ->
-                        FilterChip(selected = sample == s, onClick = { sample = s }, label = { Text(s.label) })
+                        FilterChip(selected = sample == s, onClick = { sample = s }, label = { Text(t(s.label)) })
                     }
                 }
             }
@@ -288,7 +289,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
         }
         item {
             TextButton(onClick = { app.settings.reset() }, modifier = Modifier.padding(horizontal = 20.dp)) {
-                Text("Reset all settings to default")
+                Text(t("Reset all settings to default"))
             }
         }
     }
@@ -301,8 +302,8 @@ private fun ChoiceRow(title: String, subtitle: String?, selected: Boolean, onCli
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
-            if (subtitle != null) Text(subtitle, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t(title), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+            if (subtitle != null) Text(t(subtitle), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Box(
             Modifier.size(22.dp).clip(CircleShape)
@@ -374,8 +375,8 @@ fun AnimationScreen(onBack: () -> Unit) {
 @Composable
 private fun GestureRow(gesture: String, action: String) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
-        Text(gesture, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
-        Text(action, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(t(gesture), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+        Text(t(action), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -417,17 +418,17 @@ fun TimerScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(18.dp))
                 if (!running) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedButton(onClick = { minutes = (minutes - 1).coerceAtLeast(1) }) { Text("−1 min") }
+                        OutlinedButton(onClick = { minutes = (minutes - 1).coerceAtLeast(1) }) { Text(t("−1 min")) }
                         Spacer(Modifier.width(12.dp))
-                        OutlinedButton(onClick = { minutes = (minutes + 1).coerceAtMost(600) }) { Text("+1 min") }
+                        OutlinedButton(onClick = { minutes = (minutes + 1).coerceAtMost(600) }) { Text(t("+1 min")) }
                     }
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(
                             onClick = { app.timer.startCountdown(minutes * 60_000L) },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF9F0A)),
-                        ) { Text("Start timer") }
-                        OutlinedButton(onClick = { app.timer.startStopwatch() }) { Text("Stopwatch") }
+                        ) { Text(t("Start timer")) }
+                        OutlinedButton(onClick = { app.timer.startStopwatch() }) { Text(t("Stopwatch")) }
                     }
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -435,7 +436,7 @@ fun TimerScreen(onBack: () -> Unit) {
                             onClick = { app.timer.toggle() },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF9F0A)),
                         ) { Text(if (state.running) "Pause" else "Resume") }
-                        if (state.mode == TimerMode.COUNTDOWN) OutlinedButton(onClick = { app.timer.addMillis(60_000) }) { Text("+1:00") }
+                        if (state.mode == TimerMode.COUNTDOWN) OutlinedButton(onClick = { app.timer.addMillis(60_000) }) { Text(t("+1:00")) }
                         OutlinedButton(onClick = { app.timer.cancel() }) { Text(if (state.mode == TimerMode.STOPWATCH) "Reset" else "Cancel") }
                     }
                 }
@@ -490,7 +491,7 @@ fun PermissionsScreen(onBack: () -> Unit) {
         }
         footnote("Greyed-out switch? Android 13+ restricts these settings for apps installed from an APK. Open App info, tap ⋮ (top right) → \"Allow restricted settings\", then try again.")
         item {
-            TextButton(onClick = { SystemScreens.appInfo(ctx) }, modifier = Modifier.padding(horizontal = 20.dp)) { Text("Open App info") }
+            TextButton(onClick = { SystemScreens.appInfo(ctx) }, modifier = Modifier.padding(horizontal = 20.dp)) { Text(t("Open App info")) }
         }
         group("Optional") {
             if (Build.VERSION.SDK_INT >= 33) {
@@ -532,17 +533,17 @@ private fun PermissionRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconBadge(icon, color)
             Spacer(Modifier.width(14.dp))
-            Text(title, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+            Text(t(title), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
             Text(
                 if (granted) "Allowed" else "Off", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 color = if (granted) Color(0xFF30D158) else Color(0xFFFF9F0A),
             )
         }
-        Text(why, fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Text(t(why), fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp, start = 48.dp))
         if (!granted) {
             Button(onClick = onRequest, modifier = Modifier.padding(top = 10.dp, start = 48.dp)) {
-                Text(buttonLabel, fontSize = 13.sp)
+                Text(t(buttonLabel), fontSize = 13.sp)
             }
         }
     }
@@ -564,13 +565,12 @@ fun BatteryScreen(onBack: () -> Unit) {
                     color = if (p.batteryUnrestricted) Color(0xFF30D158) else MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    "One UI aggressively stops background apps. If the island disappears after a while, allow the steps below. Universe Island itself uses no wake locks, no polling and no foreground service: it only reacts to events Android already sends.",
+                Text(t("One UI aggressively stops background apps. If the island disappears after a while, allow the steps below. Universe Island itself uses no wake locks, no polling and no foreground service: it only reacts to events Android already sends."),
                     fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (!p.batteryUnrestricted) {
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = { SystemScreens.ignoreBatteryOptimizations(ctx) }) { Text("Allow unrestricted battery") }
+                    Button(onClick = { SystemScreens.ignoreBatteryOptimizations(ctx) }) { Text(t("Allow unrestricted battery")) }
                 }
             }
         }
@@ -585,8 +585,8 @@ fun BatteryScreen(onBack: () -> Unit) {
         }
         item {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { SystemScreens.appInfo(ctx) }) { Text("App info") }
-                OutlinedButton(onClick = { SystemScreens.appNotifications(ctx) }) { Text("App notifications") }
+                OutlinedButton(onClick = { SystemScreens.appInfo(ctx) }) { Text(t("App info")) }
+                OutlinedButton(onClick = { SystemScreens.appNotifications(ctx) }) { Text(t("App notifications")) }
             }
         }
         footnote("Always On Display: Android does not let third-party apps draw on the AOD screen, so the island is shown only while the screen is on.")
@@ -600,7 +600,7 @@ private fun Step(n: Int, text: String) {
             Text("$n", color = MaterialTheme.colorScheme.onPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(14.dp))
-        Text(text, fontSize = 15.sp, lineHeight = 21.sp, color = MaterialTheme.colorScheme.onSurface)
+        Text(t(text), fontSize = 15.sp, lineHeight = 21.sp, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -642,8 +642,8 @@ fun AboutScreen(onBack: () -> Unit) {
 @Composable
 private fun Limit(title: String, text: String) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
-        Text(title, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+        Text(t(title), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.height(2.dp))
-        Text(text, fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(t(text), fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

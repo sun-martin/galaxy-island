@@ -53,7 +53,9 @@ class IslandApp : Application() {
         super.onCreate()
         instance = this
         settings = SettingsRepository(this)
+        com.galaxyisland.i18n.I18n.init(this)
         com.galaxyisland.mode.ModeStore.init(this)
+        com.galaxyisland.student.StudentStore.init(this)
         com.galaxyisland.care.CareStore.init(this)
         com.galaxyisland.assistant.AssistantPrefs.init(this)
         com.galaxyisland.assistant.Reminders.init(this)

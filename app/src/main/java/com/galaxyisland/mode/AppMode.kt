@@ -15,6 +15,10 @@ enum class AppMode(val title: String, val description: String) {
         "Standard",
         "The full island plus an on-device assistant: notification summaries, reply suggestions and smart reminders.",
     ),
+    STUDENT(
+        "Student",
+        "Your timetable in the island, reminders for homework and tests, a study helper and your grades.",
+    ),
     SIMPLE(
         "Simple",
         "Big, clear screens with medicine reminders, a friendly voice companion and alerts to family if something seems wrong.",
@@ -38,8 +42,10 @@ object ModeStore {
         _mode.value = m
         // Medicine alarms and routine checks only run in Simple mode; reminders work in both.
         com.galaxyisland.care.CareScheduler.rescheduleAll(ctx)
+        com.galaxyisland.student.StudentScheduler.rescheduleAll(ctx)
     }
 
     val isSimple get() = _mode.value == AppMode.SIMPLE
     val isStandard get() = _mode.value == AppMode.STANDARD
+    val isStudent get() = _mode.value == AppMode.STUDENT
 }

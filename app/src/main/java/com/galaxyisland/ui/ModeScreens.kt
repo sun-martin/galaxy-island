@@ -1,5 +1,6 @@
 package com.galaxyisland.ui
 
+import com.galaxyisland.i18n.t
 import android.Manifest
 import android.app.TimePickerDialog
 import android.content.Intent
@@ -77,17 +78,20 @@ fun ModeChoiceScreen(onBack: (() -> Unit)?, onChosen: (AppMode) -> Unit) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = cs.onBackground) }
         }
         Spacer(Modifier.height(if (onBack == null) 48.dp else 8.dp))
-        Text("How do you want to use Universe Island?", fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, color = cs.onBackground)
+        Text(t("How do you want to use Universe Island?"), fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, color = cs.onBackground)
         Spacer(Modifier.height(10.dp))
-        Text("You can change this at any time in settings.", fontSize = 16.sp, color = cs.onSurfaceVariant)
+        Text(t("You can change this at any time in settings."), fontSize = 16.sp, color = cs.onSurfaceVariant)
         Spacer(Modifier.height(28.dp))
         ModeCard(AppMode.STANDARD, Icons.Rounded.AutoAwesome, Color(0xFF3E91FF), selected = current == AppMode.STANDARD,
             points = listOf("Every island feature", "Catch up on notifications in a few lines", "Reply suggestions in the island", "\"Remind me when I leave work\"")) { onChosen(AppMode.STANDARD) }
         Spacer(Modifier.height(14.dp))
+        ModeCard(AppMode.STUDENT, Icons.Rounded.School, Color(0xFF34C3A0), selected = current == AppMode.STUDENT,
+            points = listOf("Next lesson shown in the island", "Reminders for homework and tests", "Study helper: lessons, notes, quizzes", "Grades and averages")) { onChosen(AppMode.STUDENT) }
+        Spacer(Modifier.height(14.dp))
         ModeCard(AppMode.SIMPLE, Icons.Rounded.Favorite, Color(0xFFFF6B4A), selected = current == AppMode.SIMPLE,
             points = listOf("Big text and buttons", "Medicine reminders read out loud", "Talk with a friendly companion", "Text family if a medicine is missed")) { onChosen(AppMode.SIMPLE) }
         Spacer(Modifier.height(20.dp))
-        Text("The assistant and the companion run on your phone. What you say and your notifications aren't sent to any server.",
+        Text(t("The assistant and the companion run on your phone. What you say and your notifications aren't sent to any server."),
             fontSize = 13.sp, lineHeight = 18.sp, color = cs.onSurfaceVariant)
     }
 }
@@ -105,17 +109,17 @@ private fun ModeCard(mode: AppMode, icon: ImageVector, color: Color, selected: B
                 Icon(icon, null, tint = Color.White, modifier = Modifier.size(26.dp))
             }
             Spacer(Modifier.width(14.dp))
-            Text(mode.title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface, modifier = Modifier.weight(1f))
-            if (selected) Text("Current", fontSize = 14.sp, color = color, fontWeight = FontWeight.Medium)
+            Text(t(mode.title), fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface, modifier = Modifier.weight(1f))
+            if (selected) Text(t("Current"), fontSize = 14.sp, color = color, fontWeight = FontWeight.Medium)
         }
         Spacer(Modifier.height(10.dp))
-        Text(mode.description, fontSize = 16.sp, lineHeight = 22.sp, color = cs.onSurfaceVariant)
+        Text(t(mode.description), fontSize = 16.sp, lineHeight = 22.sp, color = cs.onSurfaceVariant)
         Spacer(Modifier.height(10.dp))
         points.forEach {
             Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Check, null, tint = color, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(it, fontSize = 15.sp, color = cs.onSurface)
+                Text(t(it), fontSize = 15.sp, color = cs.onSurface)
             }
         }
     }
@@ -126,7 +130,7 @@ private fun ModeCard(mode: AppMode, icon: ImageVector, color: Color, selected: B
 // ============================================================================
 
 @Composable
-private fun BigButton(title: String, subtitle: String?, icon: ImageVector, color: Color, onClick: () -> Unit) {
+internal fun BigButton(title: String, subtitle: String?, icon: ImageVector, color: Color, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().heightIn(min = 84.dp).clip(RoundedCornerShape(26.dp)).background(cs.surface)
@@ -138,27 +142,27 @@ private fun BigButton(title: String, subtitle: String?, icon: ImageVector, color
         }
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
-            if (subtitle != null) Text(subtitle, fontSize = 16.sp, color = cs.onSurfaceVariant)
+            Text(t(title), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+            if (subtitle != null) Text(t(subtitle), fontSize = 16.sp, color = cs.onSurfaceVariant)
         }
     }
 }
 
 @Composable
-private fun NoticeCard(text: String, button: String, onClick: () -> Unit) {
+internal fun NoticeCard(text: String, button: String, onClick: () -> Unit) {
     Column(
         Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp))
             .background(Color(0xFFFF9F0A).copy(alpha = 0.16f)).padding(18.dp),
     ) {
-        Text(text, fontSize = 16.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onSurface)
+        Text(t(text), fontSize = 16.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.height(10.dp))
-        Button(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(button, fontSize = 16.sp) }
+        Button(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(t(button), fontSize = 16.sp) }
     }
 }
 
 /** Notification and exact-alarm permissions that reminders need. */
 @Composable
-private fun ReminderPermissionCards() {
+internal fun ReminderPermissionCards() {
     val ctx = LocalContext.current
     val tick = LocalResumeTick.current
     var asked by remember { mutableIntStateOf(0) }
@@ -183,6 +187,7 @@ private fun speechIntent(prompt: String) = Intent(RecognizerIntent.ACTION_RECOGN
     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
     .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
     .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, com.galaxyisland.i18n.I18n.localeTag())
 
 private fun spoken(result: androidx.activity.result.ActivityResult): String? =
     result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.takeIf { it.isNotBlank() }
@@ -209,12 +214,12 @@ fun SimpleHomeScreen(go: (Screen) -> Unit) {
         item { ReminderPermissionCards() }
         item {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(cs.surface).padding(20.dp)) {
-                Text("Today's medicines", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                Text(t("Today's medicines"), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
                 Spacer(Modifier.height(8.dp))
                 if (doses.isEmpty()) {
-                    Text("No medicines added yet.", fontSize = 18.sp, color = cs.onSurfaceVariant)
+                    Text(t("No medicines added yet."), fontSize = 18.sp, color = cs.onSurfaceVariant)
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = { go(Screen.MEDICINES) }) { Text("Add a medicine", fontSize = 17.sp) }
+                    OutlinedButton(onClick = { go(Screen.MEDICINES) }) { Text(t("Add a medicine"), fontSize = 17.sp) }
                 }
                 doses.forEach { (m, t, takenAt) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -226,7 +231,7 @@ fun SimpleHomeScreen(go: (Screen) -> Unit) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Rounded.CheckCircle, null, tint = Color(0xFF30D158), modifier = Modifier.size(28.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Taken", fontSize = 18.sp, color = Color(0xFF30D158), fontWeight = FontWeight.Medium)
+                                Text(t("Taken"), fontSize = 18.sp, color = Color(0xFF30D158), fontWeight = FontWeight.Medium)
                             }
                         } else {
                             Button(
@@ -236,7 +241,7 @@ fun SimpleHomeScreen(go: (Screen) -> Unit) {
                                 },
                                 modifier = Modifier.heightIn(min = 52.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF30D158)),
-                            ) { Text("I took it", fontSize = 18.sp, color = Color.White) }
+                            ) { Text(t("I took it"), fontSize = 18.sp, color = Color.White) }
                         }
                     }
                 }
@@ -252,11 +257,13 @@ fun SimpleHomeScreen(go: (Screen) -> Unit) {
                 BigButton("Family & alerts", if (care.family.isEmpty()) "Add who to call and tell" else care.family.joinToString { it.name },
                     Icons.Rounded.FamilyRestroom, Color(0xFF0A84FF)) { go(Screen.FAMILY) }
                 BigButton("Island settings", "Everything else", Icons.Rounded.Settings, Color(0xFF8E8E93)) { go(Screen.CLASSIC) }
+                BigButton("Language", com.galaxyisland.i18n.I18n.LANGS.first { it.code == com.galaxyisland.i18n.I18n.code }.native,
+                    Icons.Rounded.Language, Color(0xFF5AC8FA)) { go(Screen.LANGUAGE) }
             }
         }
         item {
             TextButton(onClick = { go(Screen.MODE) }, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                Text("Switch to Standard mode", fontSize = 16.sp)
+                Text(t("Change mode"), fontSize = 16.sp)
             }
         }
     }
@@ -298,20 +305,20 @@ fun CompanionScreen(back: () -> Unit) {
     Column(Modifier.fillMaxSize().background(cs.background).windowInsetsPadding(WindowInsets.systemBars).imePadding()) {
         Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = cs.onBackground) }
-            Text("Talk with me", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = cs.onBackground)
+            Text(t("Talk with me"), fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = cs.onBackground)
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(turns) { t ->
                 Box(Modifier.fillMaxWidth(), contentAlignment = if (t.fromUser) Alignment.CenterEnd else Alignment.CenterStart) {
                     Text(
-                        t.text, fontSize = 21.sp, lineHeight = 28.sp,
+                        t(t.text), fontSize = 21.sp, lineHeight = 28.sp,
                         color = if (t.fromUser) Color.White else cs.onSurface,
                         modifier = Modifier.widthIn(max = 320.dp).clip(RoundedCornerShape(22.dp))
                             .background(if (t.fromUser) Color(0xFFFF6B4A) else cs.surface).padding(horizontal = 16.dp, vertical = 12.dp),
                     )
                 }
             }
-            if (thinking) item { Text("…", fontSize = 28.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp)) }
+            if (thinking) item { Text(t("…"), fontSize = 28.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp)) }
         }
         Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
@@ -319,15 +326,15 @@ fun CompanionScreen(back: () -> Unit) {
                     .clickable { runCatching { speech.launch(speechIntent("Say something")) } },
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Rounded.Mic, "Speak", tint = Color.White, modifier = Modifier.size(48.dp)) }
-            Text("Tap and speak", fontSize = 17.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
+            Text(t("Tap and speak"), fontSize = 17.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     typing, { typing = it }, Modifier.weight(1f),
-                    placeholder = { Text("Or type here", fontSize = 18.sp) },
+                    placeholder = { Text(t("Or type here"), fontSize = 18.sp) },
                     textStyle = LocalTextStyle.current.copy(fontSize = 18.sp), singleLine = true,
                 )
                 Spacer(Modifier.width(8.dp))
-                Button(onClick = { send(typing); typing = "" }, modifier = Modifier.height(56.dp)) { Text("Send", fontSize = 17.sp) }
+                Button(onClick = { send(typing); typing = "" }, modifier = Modifier.height(56.dp)) { Text(t("Send"), fontSize = 17.sp) }
             }
         }
     }
@@ -365,17 +372,17 @@ fun MedicinesScreen(back: () -> Unit) {
         }
         group("Add a medicine") {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Name, for example Aspirin") },
+                OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text(t("Name, for example Aspirin")) },
                     textStyle = LocalTextStyle.current.copy(fontSize = 19.sp), singleLine = true)
-                OutlinedTextField(dose, { dose = it }, Modifier.fillMaxWidth(), label = { Text("How much, for example 1 tablet") },
+                OutlinedTextField(dose, { dose = it }, Modifier.fillMaxWidth(), label = { Text(t("How much, for example 1 tablet")) },
                     textStyle = LocalTextStyle.current.copy(fontSize = 19.sp), singleLine = true)
-                Text("When", fontSize = 17.sp, color = cs.onSurface)
+                Text(t("When"), fontSize = 17.sp, color = cs.onSurface)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     times.sorted().forEach { t ->
                         InputChip(selected = true, onClick = { times.remove(t) }, label = { Text(t.format(HHMM), fontSize = 17.sp) },
                             trailingIcon = { Icon(Icons.Rounded.Close, "Remove", Modifier.size(16.dp)) })
                     }
-                    AssistChip(onClick = { pickTime { if (it !in times) times += it } }, label = { Text("Add a time", fontSize = 16.sp) },
+                    AssistChip(onClick = { pickTime { if (it !in times) times += it } }, label = { Text(t("Add a time"), fontSize = 16.sp) },
                         leadingIcon = { Icon(Icons.Rounded.Add, null) })
                 }
                 Button(
@@ -387,7 +394,7 @@ fun MedicinesScreen(back: () -> Unit) {
                         name = ""; dose = ""; times.clear()
                     },
                     modifier = Modifier.fillMaxWidth().height(54.dp),
-                ) { Text("Save medicine", fontSize = 18.sp) }
+                ) { Text(t("Save medicine"), fontSize = 18.sp) }
             }
         }
         footnote("At each time the island and a notification remind you, and the phone reads it out. If it isn't marked as taken within 30 minutes, you're reminded again and, if you turned it on, your family gets a text.")
@@ -412,7 +419,7 @@ fun FamilyScreen(back: () -> Unit) {
         group("Your name") {
             Column(Modifier.padding(20.dp)) {
                 OutlinedTextField(userName, { userName = it; CareStore.update { d -> d.copy(userName = it.trim()) } },
-                    Modifier.fillMaxWidth(), label = { Text("Used in greetings and messages to family") },
+                    Modifier.fillMaxWidth(), label = { Text(t("Used in greetings and messages to family")) },
                     textStyle = LocalTextStyle.current.copy(fontSize = 19.sp), singleLine = true)
             }
         }
@@ -432,9 +439,9 @@ fun FamilyScreen(back: () -> Unit) {
             if (care.family.size < 3) {
                 if (care.family.isNotEmpty()) RowDivider()
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(cName, { cName = it }, Modifier.fillMaxWidth(), label = { Text("Name, for example Peter") },
+                    OutlinedTextField(cName, { cName = it }, Modifier.fillMaxWidth(), label = { Text(t("Name, for example Peter")) },
                         textStyle = LocalTextStyle.current.copy(fontSize = 19.sp), singleLine = true)
-                    OutlinedTextField(cPhone, { cPhone = it }, Modifier.fillMaxWidth(), label = { Text("Phone number") },
+                    OutlinedTextField(cPhone, { cPhone = it }, Modifier.fillMaxWidth(), label = { Text(t("Phone number")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         textStyle = LocalTextStyle.current.copy(fontSize = 19.sp), singleLine = true)
                     Button(
@@ -444,7 +451,7 @@ fun FamilyScreen(back: () -> Unit) {
                             cName = ""; cPhone = ""
                         },
                         modifier = Modifier.fillMaxWidth().height(52.dp),
-                    ) { Text("Add family member", fontSize = 17.sp) }
+                    ) { Text(t("Add family member"), fontSize = 17.sp) }
                 }
             }
         }
@@ -479,8 +486,8 @@ fun FamilyScreen(back: () -> Unit) {
                             testResult = if (n > 0) "Test sent to $n ${if (n == 1) "person" else "people"}." else "Couldn't send the test."
                         },
                         modifier = Modifier.fillMaxWidth().height(52.dp),
-                    ) { Text("Send a test message", fontSize = 17.sp) }
-                    testResult?.let { Text(it, fontSize = 15.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
+                    ) { Text(t("Send a test message"), fontSize = 17.sp) }
+                    testResult?.let { Text(t(it), fontSize = 15.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
                 }
             }
         }
@@ -531,10 +538,10 @@ fun AssistantScreen(back: () -> Unit) {
     OneUiScreen(title = "Assistant", subtitle = "Runs on your phone", onBack = back) {
         group("On-device AI") {
             Column(Modifier.padding(20.dp)) {
-                Text(ai.label, fontSize = 16.sp, color = cs.onSurface)
+                Text(t(ai.label), fontSize = 16.sp, color = cs.onSurface)
                 if (ai == OnDeviceAi.State.DOWNLOADABLE) {
                     Spacer(Modifier.height(10.dp))
-                    Button(onClick = { OnDeviceAi.download(scope) }) { Text("Download Gemini Nano") }
+                    Button(onClick = { OnDeviceAi.download(scope) }) { Text(t("Download Gemini Nano")) }
                 }
                 if (ai == OnDeviceAi.State.DOWNLOADING) {
                     Spacer(Modifier.height(10.dp))
@@ -557,7 +564,7 @@ fun AssistantScreen(back: () -> Unit) {
                 ) { Text(if (summarizing) "Summarizing…" else "Summarize") }
                 summary?.let {
                     Spacer(Modifier.height(12.dp))
-                    Text(it, fontSize = 16.sp, lineHeight = 23.sp, color = cs.onSurface)
+                    Text(t(it), fontSize = 16.sp, lineHeight = 23.sp, color = cs.onSurface)
                 }
             }
         }
@@ -570,15 +577,15 @@ fun AssistantScreen(back: () -> Unit) {
         group("Reminders") {
             Column(Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text("Call mum when I leave work") }, singleLine = true)
+                    OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text(t("Call mum when I leave work")) }, singleLine = true)
                     IconButton(onClick = { runCatching { speech.launch(speechIntent("What should I remind you about?")) } }) {
                         Icon(Icons.Rounded.Mic, "Say it", tint = cs.primary)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Button(enabled = input.isNotBlank(), onClick = { addReminder(input) }) { Text("Add reminder") }
-                message?.let { Text(it, fontSize = 14.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp)) }
-                if (message == null) Text(ReminderParser.HINT, fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+                Button(enabled = input.isNotBlank(), onClick = { addReminder(input) }) { Text(t("Add reminder")) }
+                message?.let { Text(t(it), fontSize = 14.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp)) }
+                if (message == null) Text(t(ReminderParser.HINT), fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
             }
             reminders.forEach { r ->
                 RowDivider()
@@ -602,26 +609,26 @@ fun AssistantScreen(back: () -> Unit) {
                     TextButton(onClick = {
                         if (!hasLoc) locLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
                         else scope.launch { message = if (Reminders.saveHere(ctx, n)) "${Places.title(n)} saved." else "Couldn't get your location. Is location on?" }
-                    }) { Text("I'm here") }
+                    }) { Text(t("I'm here")) }
                 }
             }
             if (hasLoc && !hasBgLoc) {
                 InfoText("For \"when I leave\" and \"when I get to\" reminders, allow location \"All the time\". Android only uses it to notice when you cross the edge of a saved place.")
                 TextButton(onClick = { bgLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) }, modifier = Modifier.padding(start = 12.dp, bottom = 8.dp)) {
-                    Text("Allow all the time")
+                    Text(t("Allow all the time"))
                 }
             }
         }
         if (ai == OnDeviceAi.State.READY) {
             group("Ask") {
                 Column(Modifier.padding(20.dp)) {
-                    OutlinedTextField(question, { question = it }, Modifier.fillMaxWidth(), placeholder = { Text("Ask anything. It's answered on the phone") })
+                    OutlinedTextField(question, { question = it }, Modifier.fillMaxWidth(), placeholder = { Text(t("Ask anything. It's answered on the phone")) })
                     Spacer(Modifier.height(8.dp))
                     Button(enabled = question.isNotBlank(), onClick = {
                         answer = "…"
                         scope.launch { answer = OnDeviceAi.ask(question) ?: "No answer this time. Try asking again." }
-                    }) { Text("Ask") }
-                    answer?.let { Text(it, fontSize = 16.sp, lineHeight = 23.sp, color = cs.onSurface, modifier = Modifier.padding(top = 12.dp)) }
+                    }) { Text(t("Ask")) }
+                    answer?.let { Text(t(it), fontSize = 16.sp, lineHeight = 23.sp, color = cs.onSurface, modifier = Modifier.padding(top = 12.dp)) }
                 }
             }
         }

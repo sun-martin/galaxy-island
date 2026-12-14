@@ -1,5 +1,6 @@
 package com.galaxyisland.ui
 
+import com.galaxyisland.i18n.t
 import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -102,7 +103,7 @@ fun PhoneTopPreview(
             Modifier.fillMaxWidth().padding(horizontal = 26.dp).height(30.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("12:45", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(t("12:45"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             Icon(Icons.Rounded.Wifi, null, tint = Color.White, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(3.dp))

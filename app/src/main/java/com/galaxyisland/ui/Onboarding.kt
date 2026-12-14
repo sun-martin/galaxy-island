@@ -1,5 +1,6 @@
 package com.galaxyisland.ui
 
+import com.galaxyisland.i18n.t
 import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -115,12 +116,12 @@ fun OnboardingScreen(onFinish: () -> Unit) {
             3 -> (if (p.batteryUnrestricted) "Next" else "Allow") to { if (p.batteryUnrestricted) next() else SystemScreens.ignoreBatteryOptimizations(ctx) }
             else -> "Finish" to { next() }
         }
-        Button(onClick = onPrimary, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(primary, fontSize = 17.sp) }
+        Button(onClick = onPrimary, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(t(primary), fontSize = 17.sp) }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            if (step in 1..2) TextButton(onClick = { SystemScreens.appInfo(ctx) }) { Text("App info") } else Spacer(Modifier.width(1.dp))
+            if (step in 1..2) TextButton(onClick = { SystemScreens.appInfo(ctx) }) { Text(t("App info")) } else Spacer(Modifier.width(1.dp))
             when (step) {
-                0 -> TextButton(onClick = { Onboarding.setDone(ctx); onFinish() }) { Text("Skip setup") }
-                2 -> TextButton(onClick = { SystemScreens.overlay(ctx); next() }) { Text("Use simple mode instead") }
+                0 -> TextButton(onClick = { Onboarding.setDone(ctx); onFinish() }) { Text(t("Skip setup")) }
+                2 -> TextButton(onClick = { SystemScreens.overlay(ctx); next() }) { Text(t("Use simple mode instead")) }
                 in 1..3 -> TextButton(onClick = { next() }) { Text(if (step == 1) "Later" else "Skip") }
                 else -> Spacer(Modifier.width(1.dp))
             }
@@ -139,15 +140,15 @@ private fun Page(icon: ImageVector, color: Color, title: String, body: String, d
             Icon(if (done) Icons.Rounded.Check else icon, null, tint = Color.White, modifier = Modifier.size(48.dp))
         }
         Spacer(Modifier.height(28.dp))
-        Text(title, fontSize = 27.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onBackground)
+        Text(t(title), fontSize = 27.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.height(14.dp))
-        Text(body, fontSize = 17.sp, lineHeight = 25.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(t(body), fontSize = 17.sp, lineHeight = 25.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (done) {
             Spacer(Modifier.height(16.dp))
-            Text("Done ✓", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF30D158))
+            Text(t("Done ✓"), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF30D158))
         } else if (hint != null) {
             Spacer(Modifier.height(16.dp))
-            Text(hint, fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f))
+            Text(t(hint), fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f))
         }
     }
 }

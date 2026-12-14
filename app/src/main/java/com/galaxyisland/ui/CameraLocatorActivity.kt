@@ -1,5 +1,6 @@
 package com.galaxyisland.ui
 
+import com.galaxyisland.i18n.t
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -190,28 +191,27 @@ private fun LocatorScreen(onDone: () -> Unit) {
             Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("Locate front camera", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+            Text(t("Locate front camera"), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
-            Text(
-                "The blue ring should sit exactly around your camera lens. If it doesn't, drag anywhere on the screen or use the arrows. The dashed outline shows where the island will be.",
+            Text(t("The blue ring should sit exactly around your camera lens. If it doesn't, drag anywhere on the screen or use the arrows. The dashed outline shows where the island will be."),
                 color = Color(0xFFB0B2BC), fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 21.sp,
             )
             Spacer(Modifier.height(6.dp))
-            Text(source, color = accent, fontSize = 13.sp, textAlign = TextAlign.Center)
+            Text(t(source), color = accent, fontSize = 13.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(20.dp))
 
             // Fine nudge pad (1 px per tap)
             NudgeButton(Icons.Rounded.KeyboardArrowUp) { cy -= 1f }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 NudgeButton(Icons.AutoMirrored.Rounded.KeyboardArrowLeft) { cx -= 1f }
-                Text("1 px", color = Color(0xFF8E8E93), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 8.dp))
+                Text(t("1 px"), color = Color(0xFF8E8E93), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 8.dp))
                 NudgeButton(Icons.AutoMirrored.Rounded.KeyboardArrowRight) { cx += 1f }
             }
             NudgeButton(Icons.Rounded.KeyboardArrowDown) { cy += 1f }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 NudgeButton(Icons.Rounded.Remove) { d = (d - 2f).coerceAtLeast(6f) }
-                Text("Ring size", color = Color(0xFF8E8E93), fontSize = 13.sp)
+                Text(t("Ring size"), color = Color(0xFF8E8E93), fontSize = 13.sp)
                 NudgeButton(Icons.Rounded.Add) { d += 2f }
             }
             Spacer(Modifier.height(24.dp))
@@ -228,7 +228,7 @@ private fun LocatorScreen(onDone: () -> Unit) {
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = accent),
                 modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { Text("Save — centre the island here", fontSize = 16.sp) }
+            ) { Text(t("Save — centre the island here"), fontSize = 16.sp) }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(
@@ -237,8 +237,8 @@ private fun LocatorScreen(onDone: () -> Unit) {
                         loadAuto()
                     },
                     modifier = Modifier.weight(1f),
-                ) { Text("Automatic") }
-                OutlinedButton(onClick = onDone, modifier = Modifier.weight(1f)) { Text("Cancel") }
+                ) { Text(t("Automatic")) }
+                OutlinedButton(onClick = onDone, modifier = Modifier.weight(1f)) { Text(t("Cancel")) }
             }
         }
     }

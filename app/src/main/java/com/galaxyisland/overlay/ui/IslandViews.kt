@@ -230,7 +230,7 @@ private fun T(
     modifier: Modifier = Modifier,
     tnum: Boolean = false,
 ) = Text(
-    text = text, color = color, fontSize = size, fontWeight = weight, maxLines = lines,
+    text = com.galaxyisland.i18n.t(text), color = color, fontSize = size, fontWeight = weight, maxLines = lines,
     overflow = TextOverflow.Ellipsis, modifier = modifier, style = if (tnum) Tnum else TextStyle.Default,
     lineHeight = (size.value * 1.22f).sp,
 )
