@@ -24,9 +24,10 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        // New ID (was com.galaxyisland): builds signed with the new private key install as a fresh app,
-        // so nobody can push an "update" signed with the old key that was published in this repo.
-        applicationId = "com.universeisland"
+        // Release APKs are signed with the new private key plus a key-rotation proof signed by the
+        // old (leaked) key, so they install as updates over existing copies, and Android refuses any
+        // later "update" signed only with the old key.
+        applicationId = "com.galaxyisland"
         minSdk = 30
         targetSdk = 35
         versionCode = buildNumber

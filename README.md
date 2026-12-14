@@ -52,7 +52,7 @@ Release builds are signed with a private key that is **not** in this repository.
 - **CI:** add two repository secrets (Settings → Secrets and variables → Actions): `SIGNING_KEYSTORE_BASE64` (the `.jks` file, base64-encoded) and `SIGNING_PASSWORD`. Without them, CI still compiles the app but doesn't publish a release.
 - **Locally:** create `keystore.properties` in the project root (it's git-ignored) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Without it, release builds use your debug key, which can't update a copy installed from GitHub Releases.
 
-Builds before 13 December 2026 used a key that was published in this repo. It's retired: the app ID changed to `com.universeisland`, the new app checks every update's signature, and it offers to uninstall the old `com.galaxyisland` copy.
+Builds before 13 December 2026 used a key that was published in this repo. Releases since 1.0.38 are signed with the new key plus a v3 key-rotation proof from the old key, so they update existing installs, and Android refuses later updates signed only with the old key. (1.0.37 was published under a separate app ID, `com.universeisland`; newer builds offer to uninstall it.) Because of the rotation, releases are signed offline with `apksigner --lineage`; CI pushes the unsigned APK to the `unsigned-build` branch, and pushing the signed APK to `signed-release` publishes it.
 
 ## Privacy
 

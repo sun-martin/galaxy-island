@@ -132,8 +132,8 @@ object Updater {
         !mine.isNullOrEmpty() && mine == theirs
     }.getOrDefault(false)
 
-    /** Package name used by builds before the signing-key change. */
-    const val OLD_PACKAGE = "com.galaxyisland"
+    /** Version 1.0.37 briefly installed as a separate app under this name; offer to remove it. */
+    const val OLD_PACKAGE = "com.universeisland"
 
     fun oldVersionInstalled(ctx: Context): Boolean =
         ctx.packageName != OLD_PACKAGE &&

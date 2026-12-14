@@ -11,13 +11,13 @@ import kotlinx.coroutines.flow.asStateFlow
  *  - STANDARD: every island feature plus the on-device assistant.
  */
 enum class AppMode(val title: String, val description: String) {
-    SIMPLE(
-        "Simple",
-        "Big, clear screens with medicine reminders, a friendly voice companion and alerts to family if something seems wrong.",
-    ),
     STANDARD(
         "Standard",
         "The full island plus an on-device assistant: notification summaries, reply suggestions and smart reminders.",
+    ),
+    SIMPLE(
+        "Simple",
+        "Big, clear screens with medicine reminders, a friendly voice companion and alerts to family if something seems wrong.",
     ),
 }
 

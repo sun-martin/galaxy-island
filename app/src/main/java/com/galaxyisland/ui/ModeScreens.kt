@@ -81,11 +81,11 @@ fun ModeChoiceScreen(onBack: (() -> Unit)?, onChosen: (AppMode) -> Unit) {
         Spacer(Modifier.height(10.dp))
         Text("You can change this at any time in settings.", fontSize = 16.sp, color = cs.onSurfaceVariant)
         Spacer(Modifier.height(28.dp))
-        ModeCard(AppMode.SIMPLE, Icons.Rounded.Favorite, Color(0xFFFF6B4A), selected = current == AppMode.SIMPLE,
-            points = listOf("Big text and buttons", "Medicine reminders read out loud", "Talk with a friendly companion", "Text family if a medicine is missed")) { onChosen(AppMode.SIMPLE) }
-        Spacer(Modifier.height(14.dp))
         ModeCard(AppMode.STANDARD, Icons.Rounded.AutoAwesome, Color(0xFF3E91FF), selected = current == AppMode.STANDARD,
             points = listOf("Every island feature", "Catch up on notifications in a few lines", "Reply suggestions in the island", "\"Remind me when I leave work\"")) { onChosen(AppMode.STANDARD) }
+        Spacer(Modifier.height(14.dp))
+        ModeCard(AppMode.SIMPLE, Icons.Rounded.Favorite, Color(0xFFFF6B4A), selected = current == AppMode.SIMPLE,
+            points = listOf("Big text and buttons", "Medicine reminders read out loud", "Talk with a friendly companion", "Text family if a medicine is missed")) { onChosen(AppMode.SIMPLE) }
         Spacer(Modifier.height(20.dp))
         Text("The assistant and the companion run on your phone. What you say and your notifications aren't sent to any server.",
             fontSize = 13.sp, lineHeight = 18.sp, color = cs.onSurfaceVariant)
