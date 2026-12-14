@@ -213,32 +213,23 @@
 
 <!-- ============ Two modes ============ -->
 <style>
-  .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 44px; }
+  .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 44px; }
   .mode { background: var(--paper); border-radius: 28px; padding: clamp(22px, 3vw, 34px); display: flex; flex-direction: column; gap: 14px; }
   .mode h3 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
   .mode > p { color: var(--soft); }
   .mode ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
   .mode .isl { font-size: 15px; --bw: 100%; max-width: 22em; margin-top: auto; }
   .chips { display: flex; flex-wrap: wrap; gap: .4em; margin-top: .8em; }
+  @media (max-width: 1000px) { .modes { grid-template-columns: 1fr; } }
+  .langs { margin-top: 36px; color: var(--soft); max-width: 70ch; }
   .chips span { padding: .45em .8em; border-radius: 99em; background: #8E5BFF38; font-size: .8em; font-weight: 600; }
   @media (max-width: 820px) { .modes { grid-template-columns: 1fr; } }
 </style>
 <section id="modes" class="band" aria-labelledby="h-modes">
   <div class="wrap">
-    <h2 id="h-modes">Simple or Standard, you choose</h2>
-    <p class="intro">The first time you open the app, it asks which one you want. You can switch later in settings.</p>
+    <h2 id="h-modes">Three ways to use it</h2>
+    <p class="intro">The first time you open the app, it asks your language and then which mode you want. You can change both later in settings.</p>
     <div class="modes">
-      <article class="mode">
-        <h3>Simple</h3>
-        <p>For grandparents, or anyone who wants big, clear screens.</p>
-        <ul>
-          <li>Medicine reminders in the island, read out loud</li>
-          <li>A companion to talk with by voice</li>
-          <li>One tap to call family</li>
-          <li>A text to family if a medicine is missed or the day starts unusually late</li>
-        </ul>
-        <div class="isl big" aria-hidden="true"><div class="x-row"><span class="dot" style="background:#FF6B4A;width:2.8em;height:2.8em;font-size:.8em">8:00</span><div class="grow"><div class="t1">Time for Aspirin</div><div class="t2">1 tablet</div></div></div><div class="btns"><span style="background:#30D158">Taken</span><span>In 10 minutes</span></div></div>
-      </article>
       <article class="mode">
         <h3>Standard</h3>
         <p>Every island feature, plus an assistant that runs on your phone.</p>
@@ -250,7 +241,30 @@
         </ul>
         <div class="isl big" aria-hidden="true"><div class="x-row"><span class="dot" style="background:#25D366;width:2.6em;height:2.6em;font-size:1em">J</span><div class="grow"><div class="t1">Jana</div><div class="t2">Are you coming to practice today?</div></div></div><div class="chips"><span>Yes, see you there</span><span>Running late</span><span>Not today</span></div></div>
       </article>
+      <article class="mode">
+        <h3>Student</h3>
+        <p>Your school day in the island, and help with learning.</p>
+        <ul>
+          <li>Your next lesson shows in the island a few minutes before it starts</li>
+          <li>Reminders the evening before a test or homework is due</li>
+          <li>Study help: explains a topic, turns your notes into a quiz or a revision plan</li>
+          <li>Grades and averages, kept only on your phone</li>
+        </ul>
+        <div class="isl big" aria-hidden="true"><div class="x-row"><span class="dot" style="background:#5B8CFF;width:2.6em;height:2.6em;font-size:.8em">8:55</span><div class="grow"><div class="t1">Next: Maths</div><div class="t2">Room 12 · in 5 min</div></div></div><div class="chips"><span>Test tomorrow: Biology</span></div></div>
+      </article>
+      <article class="mode">
+        <h3>Simple</h3>
+        <p>For grandparents, or anyone who wants big, clear screens.</p>
+        <ul>
+          <li>Medicine reminders in the island, read out loud</li>
+          <li>A companion to talk with by voice</li>
+          <li>One tap to call family</li>
+          <li>A text to family if a medicine is missed or the day starts unusually late</li>
+        </ul>
+        <div class="isl big" aria-hidden="true"><div class="x-row"><span class="dot" style="background:#FF6B4A;width:2.8em;height:2.8em;font-size:.8em">8:00</span><div class="grow"><div class="t1">Time for Aspirin</div><div class="t2">1 tablet</div></div></div><div class="btns"><span style="background:#30D158">Taken</span><span>In 10 minutes</span></div></div>
+      </article>
     </div>
+    <p class="langs">The app speaks English, Slovak, Czech, Polish, German, Italian, Romanian, French, Spanish, Portuguese, Irish, Croatian, Serbian, Bosnian, Slovenian, Bulgarian, Macedonian, Albanian and Greek.</p>
   </div>
 </section>
 
