@@ -764,5 +764,6 @@
 "Silent": "Тивко",
 "Sound on": "Звук вклучен",
 "Add {0}": "Додај ({0})",
-"{0} h": "{0} ч"
+"{0} h": "{0} ч",
+"The photo reader is still being set up by Google Play services. Try again in a minute.": "Читачот на фотографии сè уште се подготвува од услугите на Google Play. Обидете се повторно за една минута."
 }

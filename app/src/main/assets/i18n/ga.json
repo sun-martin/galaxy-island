@@ -764,5 +764,6 @@
 "Silent": "Ciúin",
 "Sound on": "Fuaim ar siúl",
 "Add {0}": "Cuir {0} leis",
-"{0} h": "{0} u."
+"{0} h": "{0} u.",
+"The photo reader is still being set up by Google Play services. Try again in a minute.": "Tá seirbhísí Google Play fós ag socrú léitheoir na ngrianghraf. Bain triail eile as i gceann nóiméid."
 }

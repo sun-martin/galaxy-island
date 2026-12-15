@@ -358,6 +358,7 @@ fun MedicinesScreen(back: () -> Unit) {
     var reading by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<List<Medicine>?>(null) }
     val keep = remember { mutableStateListOf<Long>() }
+    var readerError by remember { mutableStateOf<String?>(null) }
 
     OneUiScreen(title = "My medicines", onBack = back) {
         item { ReminderPermissionCards() }
@@ -371,10 +372,12 @@ fun MedicinesScreen(back: () -> Unit) {
                 PhotoButtons(enabled = !reading, fontSize = 17.sp) { uri ->
                     reading = true; found = null
                     scope.launch {
-                        val meds = runCatching {
+                        val r = runCatching {
                             com.galaxyisland.photo.MedicineImport.parse(com.galaxyisland.photo.PhotoText.lines(ctx, uri))
-                        }.getOrDefault(emptyList())
-                        found = meds; keep.clear(); keep.addAll(meds.map { it.id })
+                        }
+                        readerError = r.exceptionOrNull()?.let { t("The photo reader is still being set up by Google Play services. Try again in a minute.") }
+                        val meds = r.getOrDefault(emptyList())
+                        found = if (readerError != null) null else meds; keep.clear(); keep.addAll(meds.map { it.id })
                         reading = false
                     }
                 }
@@ -382,6 +385,7 @@ fun MedicinesScreen(back: () -> Unit) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text(t("Reading the photo…"), fontSize = 17.sp, color = cs.onSurfaceVariant)
                 }
+                readerError?.let { Text(it, fontSize = 17.sp, lineHeight = 24.sp, color = cs.error) }
             }
         }
         found?.let { list ->

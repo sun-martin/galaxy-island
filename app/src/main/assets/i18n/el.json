@@ -764,5 +764,6 @@
 "Silent": "Αθόρυβο",
 "Sound on": "Ήχος ενεργός",
 "Add {0}": "Προσθήκη {0}",
-"{0} h": "{0} ώ."
+"{0} h": "{0} ώ.",
+"The photo reader is still being set up by Google Play services. Try again in a minute.": "Οι υπηρεσίες Google Play ετοιμάζουν ακόμα τον αναγνώστη φωτογραφιών. Δοκιμάστε ξανά σε ένα λεπτό."
 }

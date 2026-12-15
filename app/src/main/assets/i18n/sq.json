@@ -764,5 +764,6 @@
 "Silent": "Heshtje",
 "Sound on": "Zëri aktiv",
 "Add {0}": "Shto {0}",
-"{0} h": "{0} orë"
+"{0} h": "{0} orë",
+"The photo reader is still being set up by Google Play services. Try again in a minute.": "Lexuesi i fotove po përgatitet ende nga shërbimet e Google Play. Provoni sërish pas një minute."
 }

@@ -764,5 +764,6 @@
 "Silent": "Cichy",
 "Sound on": "Dźwięk włączony",
 "Add {0}": "Dodaj ({0})",
-"{0} h": "{0} h"
+"{0} h": "{0} h",
+"The photo reader is still being set up by Google Play services. Try again in a minute.": "Czytnik zdjęć jest jeszcze przygotowywany przez usługi Google Play. Spróbuj ponownie za minutę."
 }

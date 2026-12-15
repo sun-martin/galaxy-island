@@ -217,6 +217,7 @@ fun TimetableScreen(back: () -> Unit) {
     var found by remember { mutableStateOf<List<Lesson>?>(null) }
     val keep = remember { mutableStateListOf<Long>() }
     var replace by remember { mutableStateOf(false) }
+    var readerError by remember { mutableStateOf<String?>(null) }
 
     OneUiScreen(title = "Timetable", onBack = back) {
         group("From a photo") {
@@ -229,8 +230,10 @@ fun TimetableScreen(back: () -> Unit) {
                 PhotoButtons(enabled = !reading) { uri ->
                     reading = true; found = null
                     scope.launch {
-                        val lessons = runCatching { TimetableImport.parse(PhotoText.lines(ctx, uri)) }.getOrDefault(emptyList())
-                        found = lessons; keep.clear(); keep.addAll(lessons.map { it.id }); replace = false
+                        val r = runCatching { TimetableImport.parse(PhotoText.lines(ctx, uri)) }
+                        readerError = r.exceptionOrNull()?.let { t("The photo reader is still being set up by Google Play services. Try again in a minute.") }
+                        val lessons = r.getOrDefault(emptyList())
+                        found = if (readerError != null) null else lessons; keep.clear(); keep.addAll(lessons.map { it.id }); replace = false
                         reading = false
                     }
                 }
@@ -238,6 +241,7 @@ fun TimetableScreen(back: () -> Unit) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text(t("Reading the photo…"), fontSize = 15.sp, color = cs.onSurfaceVariant)
                 }
+                readerError?.let { Text(it, fontSize = 15.sp, lineHeight = 21.sp, color = cs.error) }
             }
         }
         found?.let { list ->
@@ -427,8 +431,11 @@ fun StudyScreen(back: () -> Unit) {
                 PhotoButtons(enabled = !reading && !busy) { uri ->
                     reading = true; photoNote = null
                     scope.launch {
-                        val text = runCatching { PhotoText.plain(ctx, uri) }.getOrDefault("")
-                        if (text.isBlank()) {
+                        val r = runCatching { PhotoText.plain(ctx, uri) }
+                        val text = r.getOrDefault("")
+                        if (r.isFailure) {
+                            photoNote = t("The photo reader is still being set up by Google Play services. Try again in a minute.")
+                        } else if (text.isBlank()) {
                             photoNote = t("I couldn't read any text in this photo. Try a sharper photo in good light.")
                         } else {
                             notes = if (notes.isBlank()) text else notes.trimEnd() + "\n\n" + text

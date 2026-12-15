@@ -764,5 +764,6 @@
 "Silent": "Tichý",
 "Sound on": "Zvuk zapnut",
 "Add {0}": "Přidat {0}",
-"{0} h": "{0} h"
+"{0} h": "{0} h",
+"The photo reader is still being set up by Google Play services. Try again in a minute.": "Čtečku fotek ještě připravují služby Google Play. Zkuste to znovu za minutu."
 }
