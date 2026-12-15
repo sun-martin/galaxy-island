@@ -93,8 +93,8 @@ dependencies {
     // ML Kit Smart Reply as the fallback for reply suggestions.
     implementation("com.google.mlkit:genai-prompt:1.0.0")
     implementation("com.google.mlkit:smart-reply:17.0.4")
-    // Reads text from photos (timetables, medicine plans, lecture notes) on the phone; Latin script.
-    implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Reads text from photos on the phone. Uses the model shared through Google Play services, so the app stays small.
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     // "Remind me when I leave work": geofences, evaluated by the phone.
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.1")
