@@ -59,7 +59,7 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 private val HM = DateTimeFormatter.ofPattern("H:mm")
-private val STUDENT = Color(0xFF34C3A0)
+internal val STUDENT = Color(0xFF34C3A0)
 
 internal fun dayName(d: DayOfWeek) = d.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()).replaceFirstChar { it.uppercase() }
 private fun dayShort(d: DayOfWeek) = d.getDisplayName(TextStyle.SHORT_STANDALONE, Locale.getDefault()).replaceFirstChar { it.uppercase() }
