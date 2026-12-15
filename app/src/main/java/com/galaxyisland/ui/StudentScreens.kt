@@ -6,6 +6,8 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -14,6 +16,8 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.automirrored.rounded.ShortText
+import androidx.compose.material.icons.automirrored.rounded.EventNote
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -107,127 +111,116 @@ fun StudentHomeScreen(go: (Screen) -> Unit) {
     val avg = remember(data) { StudentStore.averages() }
     val today = remember(data) { StudentStore.lessonsOn(now.dayOfWeek) }
     val streak = remember(data) { StudentStore.liveStreak() }
-    var party by remember { mutableIntStateOf(0) }
     var cheer by remember { mutableStateOf<String?>(null) }
-    var showFocus by remember { mutableStateOf(false) }
     var focusNote by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { StudentScheduler.rescheduleAll(ctx) }
-    LaunchedEffect(cheer) { if (cheer != null) { kotlinx.coroutines.delay(3500); cheer = null } }
-    val hello = when { now.hour < 12 -> "Good morning"; now.hour < 18 -> "Good afternoon"; else -> "Good evening" }
+    LaunchedEffect(cheer) { if (cheer != null) { kotlinx.coroutines.delay(3000); cheer = null } }
 
-    Box(Modifier.fillMaxSize()) {
-        OneUiScreen(title = t(hello) + " 👋", subtitle = dayName(now.dayOfWeek) + ", " + now.toLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))) {
-            // Streak
-            item {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.Center) {
-                    Text(
-                        if (streak > 0) t("{0} days in a row", streak) + " 🔥" else t("Start a streak today!") + " 🔥",
-                        fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFFF7A45),
-                        modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFFF7A45).copy(alpha = 0.14f))
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
+    OneUiScreen(title = "School", subtitle = dayName(now.dayOfWeek) + ", " + now.toLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))) {
+        item { NextLessonBlock(data.lessons.isEmpty(), current, next, now) { go(Screen.TIMETABLE) } }
+
+        // Today, as a timetable column
+        if (data.lessons.isNotEmpty()) group("Today") {
+            if (today.isEmpty()) InfoText("No school today.")
+            today.forEachIndexed { i, l ->
+                if (i > 0) RowDivider()
+                val isNow = current?.id == l.id
+                val past = !isNow && l.end.isBefore(now.toLocalTime())
+                Row(
+                    Modifier.fillMaxWidth().graphicsLayer { alpha = if (past) 0.45f else 1f }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.width(52.dp)) {
+                        Text(l.start.format(HM), style = Tabular, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                        Text(l.end.format(HM), style = Tabular, fontSize = 13.sp, color = cs.onSurfaceVariant)
+                    }
+                    SubjectBadge(l.subject, 42.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(l.subject, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface, maxLines = 1)
+                        if (l.room.isNotBlank()) Text(t("Room {0}", l.room), fontSize = 14.sp, color = cs.onSurfaceVariant)
+                    }
+                    if (isNow) Text(t("Now"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(STUDENT).padding(horizontal = 10.dp, vertical = 3.dp))
                 }
-            }
-            // Now / next lesson
-            item { LessonHero(data.lessons.isEmpty(), current, next, now) { go(Screen.TIMETABLE) } }
-            // Today's lessons
-            if (data.lessons.isNotEmpty()) item {
-                Column(Modifier.padding(vertical = 6.dp)) {
-                    Text(t("Today"), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = cs.onSurface, modifier = Modifier.padding(start = 30.dp, bottom = 8.dp))
-                    if (today.isEmpty()) {
-                        Text(t("No school today 🎉"), fontSize = 16.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 30.dp))
-                    } else {
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            today.forEach { l ->
-                                val look = subjectLook(l.subject)
-                                val isNow = current?.id == l.id
-                                val past = !isNow && l.end.isBefore(now.toLocalTime())
-                                Column(
-                                    Modifier.width(96.dp).clip(RoundedCornerShape(20.dp))
-                                        .background(if (isNow) look.color else look.color.copy(alpha = if (past) 0.08f else 0.16f))
-                                        .padding(12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    Text(look.emoji, fontSize = 24.sp)
-                                    Text(l.subject, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                                        color = if (isNow) Color.White else cs.onSurface.copy(alpha = if (past) 0.5f else 1f))
-                                    Text(l.start.format(HM), fontSize = 13.sp, color = if (isNow) Color.White.copy(alpha = 0.9f) else cs.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            // To do
-            item {
-                Card {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(t("To do") + " 📝", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = cs.onSurface, modifier = Modifier.weight(1f))
-                        FilledTonalButton(onClick = { go(Screen.SCHOOL_TASKS) }) { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(t("Add")) }
-                    }
-                    androidx.compose.animation.AnimatedVisibility(cheer != null) {
-                        Text(cheer.orEmpty(), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = STUDENT, modifier = Modifier.padding(top = 6.dp))
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    if (open.isEmpty()) Text(t("All done! 🎉 Nothing to hand in."), fontSize = 16.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
-                    open.take(4).forEach { task -> TaskRow(task) { cheer = randomCheer(); party++ } }
-                    if (open.size > 4) TextButton(onClick = { go(Screen.SCHOOL_TASKS) }) { Text(t("See all {0}", open.size)) }
-                }
-            }
-            // Tiles
-            item {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        FunTile("🗓️", "My timetable", if (data.lessons.isEmpty()) "Not added yet" else t("{0} lessons a week", data.lessons.size),
-                            STUDENT, Modifier.weight(1f)) { go(Screen.TIMETABLE) }
-                        FunTile("🧠", "Help me learn", "Explain, summarize and quiz", Color(0xFF8E5BFF), Modifier.weight(1f)) { go(Screen.STUDY) }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        FunTile("⭐", "My marks", if (avg.isEmpty()) "No marks yet" else t("Average {0}", "%.2f".format(avg.values.average())),
-                            Color(0xFFFF9F0A), Modifier.weight(1f)) { go(Screen.GRADES) }
-                        FunTile("⏱️", "Focus time", "Pick 10, 15 or 25 minutes", Color(0xFFFF5A5F), Modifier.weight(1f)) { showFocus = !showFocus }
-                    }
-                    androidx.compose.animation.AnimatedVisibility(showFocus) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            listOf(10, 15, 25).forEach { m ->
-                                Button(onClick = {
-                                    IslandApp.instance.timer.startCountdown(m * 60_000L, "Focus")
-                                    showFocus = false; focusNote = t("Focus started. Watch the island ⏱️")
-                                }, modifier = Modifier.weight(1f).height(52.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF5A5F))) { Text(t("{0} min", m), fontSize = 17.sp) }
-                            }
-                        }
-                    }
-                    focusNote?.let { Text(it, fontSize = 15.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp)) }
-                }
-            }
-            item { IslandPowerCard(large = false, go = go) }
-            group {
-                NavRow("Island settings", "Everything else the island can do", Icons.Rounded.Settings, Color(0xFF8E8E93)) { go(Screen.CLASSIC) }
-                RowDivider()
-                NavRow("App mode", "Student", Icons.Rounded.Tune, Color(0xFFFF6B4A)) { go(Screen.MODE) }
-                RowDivider()
-                NavRow("Language", I18n.LANGS.first { it.code == I18n.code }.native, Icons.Rounded.Language, Color(0xFF0A84FF)) { go(Screen.LANGUAGE) }
             }
         }
-        Confetti(party)
+
+        // Homework and tests
+        group("To do") {
+            if (streak > 0) {
+                Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.LocalFireDepartment, null, tint = Color(0xFFE4573D), modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(t("{0}-day learning streak", streak), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE4573D))
+                }
+            }
+            androidx.compose.animation.AnimatedVisibility(cheer != null) {
+                Text(cheer.orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = STUDENT, modifier = Modifier.padding(start = 20.dp, top = 12.dp))
+            }
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                if (open.isEmpty()) Text(t("Nothing due. Nice!"), fontSize = 16.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(4.dp, 10.dp))
+                open.take(5).forEach { task -> TaskRow(task) { cheer = randomCheer() } }
+            }
+            RowDivider()
+            NavRow("Add homework or a test", if (open.size > 5) t("See all {0}", open.size) else null, Icons.Rounded.Add, STUDENT) { go(Screen.SCHOOL_TASKS) }
+        }
+
+        group {
+            NavRow("Timetable", if (data.lessons.isEmpty()) "Not added yet" else t("{0} lessons a week", data.lessons.size),
+                Icons.Rounded.CalendarMonth, STUDENT) { go(Screen.TIMETABLE) }
+            RowDivider()
+            NavRow("Help me learn", "Explain, summarize and quiz", Icons.Rounded.School, Color(0xFF6B4FD8)) { go(Screen.STUDY) }
+            RowDivider()
+            NavRow("My marks", if (avg.isEmpty()) "No marks yet" else t("Average {0}", "%.2f".format(avg.values.average())),
+                Icons.Rounded.Grade, Color(0xFFC98A0B)) { go(Screen.GRADES) }
+        }
+
+        group("Focus time") {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
+                Text(t("A timer on the island while you study. Put the phone down until it ends."), fontSize = 15.sp, lineHeight = 21.sp, color = cs.onSurfaceVariant)
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(10, 15, 25).forEach { m ->
+                        OutlinedButton(onClick = {
+                            IslandApp.instance.timer.startCountdown(m * 60_000L, "Focus")
+                            focusNote = t("Focus started. The timer is on the island.")
+                        }, modifier = Modifier.weight(1f).height(48.dp)) { Text(t("{0} min", m), style = Tabular, fontSize = 16.sp) }
+                    }
+                }
+                focusNote?.let { Text(it, fontSize = 14.sp, color = STUDENT, modifier = Modifier.padding(top = 10.dp)) }
+            }
+        }
+
+        item { IslandPowerCard(large = false, go = go) }
+        item { DoublePopupCard() }
+        group {
+            NavRow("Island settings", "Everything else the island can do", Icons.Rounded.Settings, Color(0xFF8E8E93)) { go(Screen.CLASSIC) }
+            RowDivider()
+            NavRow("App mode", "Student", Icons.Rounded.Tune, Color(0xFFFF6B4A)) { go(Screen.MODE) }
+            RowDivider()
+            NavRow("Language", I18n.LANGS.first { it.code == I18n.code }.native, Icons.Rounded.Language, Color(0xFF0A84FF)) { go(Screen.LANGUAGE) }
+        }
     }
 }
 
-/** The big colourful card with the lesson running now, or the next one. */
+/**
+ * The one big element: the lesson running now or the next one, as a solid block in the
+ * subject's colour with its code set large, like a cell lifted out of the timetable.
+ */
 @Composable
-private fun LessonHero(noTimetable: Boolean, current: Lesson?, next: Pair<Lesson, LocalDateTime>?, now: LocalDateTime, addTimetable: () -> Unit) {
-    val shape = RoundedCornerShape(30.dp)
-    val mod = Modifier.padding(horizontal = 14.dp, vertical = 8.dp).fillMaxWidth().clip(shape)
+private fun NextLessonBlock(noTimetable: Boolean, current: Lesson?, next: Pair<Lesson, LocalDateTime>?, now: LocalDateTime, open: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val mod = Modifier.padding(horizontal = 14.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp))
     if (noTimetable) {
-        Column(mod.background(Brush.linearGradient(listOf(STUDENT, Color(0xFF1E9E86)))).padding(24.dp)) {
-            Text("📸", fontSize = 40.sp)
-            Spacer(Modifier.height(8.dp))
-            Text(t("Let's add your timetable! Take a photo of it and I'll fill it in."), fontSize = 20.sp, lineHeight = 27.sp,
-                fontWeight = FontWeight.Bold, color = Color.White)
+        Column(mod.background(cs.surface).border(1.5.dp, STUDENT.copy(alpha = 0.5f), RoundedCornerShape(28.dp)).padding(22.dp)) {
+            Text(t("Add your timetable"), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
+            Spacer(Modifier.height(6.dp))
+            Text(t("Take a photo of it and it fills itself in. Then your next lesson shows here and on the island."),
+                fontSize = 15.sp, lineHeight = 21.sp, color = cs.onSurfaceVariant)
             Spacer(Modifier.height(14.dp))
-            Button(onClick = addTimetable, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF1E9E86))) {
-                Text(t("Add my timetable"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Button(onClick = open, colors = ButtonDefaults.buttonColors(containerColor = STUDENT)) {
+                Icon(Icons.Rounded.PhotoCamera, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("Add timetable"))
             }
         }
         return
@@ -235,57 +228,55 @@ private fun LessonHero(noTimetable: Boolean, current: Lesson?, next: Pair<Lesson
     val lesson = current ?: next?.first ?: return
     val look = subjectLook(lesson.subject)
     val label: String
-    val detail: String
+    val big: String
+    val small: String
     if (current != null) {
         label = t("Now")
-        detail = t("Until {0}", current.end.format(HM))
+        big = current.end.format(HM)
+        small = t("ends at")
     } else {
         val at = next!!.second
         label = t("Next")
         val mins = ChronoUnit.MINUTES.between(now, at)
-        detail = when {
-            at.toLocalDate() == now.toLocalDate() && mins <= 90 -> t("in {0} min", mins.coerceAtLeast(1))
-            at.toLocalDate() == now.toLocalDate() -> at.format(HM)
-            at.toLocalDate() == now.toLocalDate().plusDays(1) -> t("Tomorrow") + " " + at.format(HM)
-            else -> dayName(at.dayOfWeek) + " " + at.format(HM)
-        }
-    }
-    Row(
-        mod.background(Brush.linearGradient(listOf(look.color, look.color.copy(red = look.color.red * 0.7f, green = look.color.green * 0.7f, blue = look.color.blue * 0.7f))))
-            .clickable(onClick = addTimetable).padding(22.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.85f))
-            Text(lesson.subject, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-            Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HeroChip(detail)
-                if (lesson.room.isNotBlank()) HeroChip("📍 " + lesson.room)
+        if (at.toLocalDate() == now.toLocalDate() && mins in 0..99) { big = "${mins.coerceAtLeast(1)}"; small = t("minutes") }
+        else {
+            big = at.format(HM)
+            small = when (at.toLocalDate()) {
+                now.toLocalDate() -> t("today")
+                now.toLocalDate().plusDays(1) -> t("tomorrow")
+                else -> dayName(at.dayOfWeek)
             }
         }
-        Box(Modifier.size(78.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
-            Text(look.emoji, fontSize = 42.sp)
+    }
+    Column(mod.background(look.color).clickable(onClick = open).padding(22.dp)) {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.8f))
+                Text(look.code, fontSize = 56.sp, lineHeight = 58.sp, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(big, style = Tabular, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(small, fontSize = 14.sp, color = Color.White.copy(alpha = 0.8f))
+            }
         }
+        Spacer(Modifier.height(10.dp))
+        Text(lesson.subject + if (lesson.room.isNotBlank()) "  ·  " + t("Room {0}", lesson.room) else "",
+            fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Color.White, maxLines = 1)
     }
 }
 
-@Composable
-private fun HeroChip(text: String) {
-    Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White,
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.22f)).padding(horizontal = 12.dp, vertical = 5.dp))
-}
-
-/** A homework or test row with a big round tick. [onDone] fires when it gets ticked off. */
+/** A homework or test row with a round tick in the subject's colour. [onDone] fires when it gets ticked off. */
 @Composable
 private fun TaskRow(task: SchoolTask, onDone: () -> Unit = {}) {
     val cs = MaterialTheme.colorScheme
     val overdue = task.due.isBefore(LocalDate.now()) && !task.done
-    val look = subjectLook(task.subject)
-    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+    val color = subjectLook(task.subject).color
+    val fill by androidx.compose.animation.core.animateFloatAsState(if (task.done) 1f else 0f, label = "tick")
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(34.dp).clip(CircleShape)
-                .background(if (task.done) STUDENT else look.color.copy(alpha = 0.16f))
+            Modifier.size(30.dp).clip(CircleShape)
+                .background(color.copy(alpha = fill))
+                .border(2.dp, color, CircleShape)
                 .clickable {
                     val on = !task.done
                     StudentStore.update { d -> d.copy(tasks = d.tasks.map { if (it.id == task.id) it.copy(done = on) else it }) }
@@ -293,23 +284,22 @@ private fun TaskRow(task: SchoolTask, onDone: () -> Unit = {}) {
                 },
             contentAlignment = Alignment.Center,
         ) {
-            if (task.done) Icon(Icons.Rounded.Check, t("Done"), tint = Color.White, modifier = Modifier.size(22.dp))
-            else Text(look.emoji, fontSize = 17.sp)
+            if (task.done) Icon(Icons.Rounded.Check, t("Done"), tint = Color.White, modifier = Modifier.size(20.dp).graphicsLayer { scaleX = fill; scaleY = fill })
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (task.type == TaskType.TEST) {
-                    Text(t("Test"), fontSize = 13.sp, color = Color.White, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFFFF453A)).padding(horizontal = 7.dp, vertical = 2.dp))
-                    Spacer(Modifier.width(6.dp))
-                }
                 Text(task.subject, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface.copy(alpha = if (task.done) 0.5f else 1f))
+                if (task.type == TaskType.TEST) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(t("Test"), fontSize = 12.sp, color = Color(0xFFE4573D), fontWeight = FontWeight.Bold,
+                        modifier = Modifier.border(1.dp, Color(0xFFE4573D), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 1.dp))
+                }
             }
             if (task.title.isNotBlank()) Text(task.title, fontSize = 15.sp, color = cs.onSurfaceVariant)
         }
-        Text(dueText(task.due), fontSize = 15.sp, fontWeight = if (overdue) FontWeight.Bold else FontWeight.Normal,
-            color = if (overdue) Color(0xFFFF453A) else cs.onSurfaceVariant)
+        Text(dueText(task.due), fontSize = 14.sp, fontWeight = if (overdue) FontWeight.Bold else FontWeight.Normal,
+            color = if (overdue) Color(0xFFE4573D) else cs.onSurfaceVariant)
     }
 }
 
@@ -412,7 +402,7 @@ fun TimetableScreen(back: () -> Unit) {
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(l.subject, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
-                        Text("${l.start.format(HM)}–${l.end.format(HM)}" + if (l.room.isNotBlank()) "  ·  📍 " + l.room else "",
+                        Text("${l.start.format(HM)}–${l.end.format(HM)}" + if (l.room.isNotBlank()) "  ·  " + t("Room {0}", l.room) else "",
                             fontSize = 15.sp, color = cs.onSurfaceVariant)
                     }
                     IconButton(onClick = {
@@ -469,11 +459,9 @@ fun SchoolTasksScreen(back: () -> Unit) {
     var what by remember { mutableStateOf("") }
     var due by remember { mutableStateOf(LocalDate.now().plusDays(1)) }
     var showDone by remember { mutableStateOf(false) }
-    var party by remember { mutableIntStateOf(0) }
     var cheer by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(cheer) { if (cheer != null) { kotlinx.coroutines.delay(3500); cheer = null } }
+    LaunchedEffect(cheer) { if (cheer != null) { kotlinx.coroutines.delay(3000); cheer = null } }
 
-    Box(Modifier.fillMaxSize()) {
     OneUiScreen(title = "Homework and tests", onBack = back) {
         item { ReminderPermissionCards() }
         group("Add") {
@@ -503,7 +491,7 @@ fun SchoolTasksScreen(back: () -> Unit) {
         group(if (showDone) "All" else "To do") {
             if (list.isEmpty()) InfoText("Nothing due. Nice!")
             cheer?.let { Text(it, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = STUDENT, modifier = Modifier.padding(start = 20.dp, top = 10.dp)) }
-            list.forEach { Box(Modifier.padding(horizontal = 16.dp)) { TaskRow(it) { cheer = randomCheer(); party++ } } }
+            list.forEach { Box(Modifier.padding(horizontal = 16.dp)) { TaskRow(it) { cheer = randomCheer() } } }
             SwitchRow("Show finished", null, showDone) { showDone = it }
         }
         if (data.tasks.any { it.done }) {
@@ -513,8 +501,6 @@ fun SchoolTasksScreen(back: () -> Unit) {
             }
         }
         footnote("You get a reminder at the evening time you set in Timetable for anything due the next day, and again at 7:00 on the day.")
-    }
-    Confetti(party)
     }
 }
 
@@ -535,15 +521,13 @@ fun StudyScreen(back: () -> Unit) {
     var notes by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<String?>(null) }
     var resultKind by remember { mutableStateOf<StudyHelper.Kind?>(null) }
-    var party by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var reading by remember { mutableStateOf(false) }
     var photoNote by remember { mutableStateOf<String?>(null) }
     var photos by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { OnDeviceAi.refresh() }
 
-    Box(Modifier.fillMaxSize()) {
-    OneUiScreen(title = t("Help me learn") + " 🧠", subtitle = if (ai == OnDeviceAi.State.READY) "Runs on your phone" else null, onBack = back) {
+    OneUiScreen(title = "Help me learn", subtitle = if (ai == OnDeviceAi.State.READY) "Runs on your phone" else null, onBack = back) {
         item {
             Text(
                 if (ai == OnDeviceAi.State.READY) t("Tell me what you're learning, or snap a photo of the board. I can explain it, quiz you or make a plan.")
@@ -559,7 +543,7 @@ fun StudyScreen(back: () -> Unit) {
                 SubjectField(subject) { subject = it }
                 OutlinedTextField(topic, { topic = it }, Modifier.fillMaxWidth(), label = { Text(t("Topic, for example Photosynthesis")) }, singleLine = true)
                 OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 320.dp), label = { Text(t("Your notes (optional)")) })
-                Text("📸 " + t("Photo of the board, a handout or your notes"), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                Text(t("Photo of the board, a handout or your notes"), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
                 PhotoButtons(enabled = !reading && !busy) { uri ->
                     reading = true; photoNote = null
                     scope.launch {
@@ -585,35 +569,38 @@ fun StudyScreen(back: () -> Unit) {
                 }
                 Text(t("What should I do?"), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface, modifier = Modifier.padding(top = 6.dp))
                 val ready = !busy && (subject.isNotBlank() || topic.isNotBlank() || notes.isNotBlank())
-                StudyHelper.Kind.entries.chunked(2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        pair.forEach { k ->
-                            val (emoji, color) = kindLook(k)
-                            Column(
-                                Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
-                                    .background(if (ready) color.copy(alpha = 0.16f) else cs.surfaceVariant.copy(alpha = 0.5f))
-                                    .clickable(enabled = ready) {
-                                        busy = true; result = null; resultKind = k
-                                        scope.launch {
-                                            result = StudyHelper.run(k, subject.trim(), topic.trim(), notes.trim(),
-                                                nextTest?.takeIf { it.subject.equals(subject.trim(), true) }?.due)
-                                            busy = false
-                                            if (StudentStore.markProgress()) party++
-                                        }
-                                    }
-                                    .padding(14.dp),
-                            ) {
-                                Text(emoji, fontSize = 26.sp)
-                                Text(t(k.label), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (ready) cs.onSurface else cs.onSurfaceVariant)
+                StudyHelper.Kind.entries.forEach { k ->
+                    val (icon, hint) = kindLook(k)
+                    val selected = resultKind == k && (busy || result != null)
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                            .background(if (selected) LEARN.copy(alpha = 0.12f) else Color.Transparent)
+                            .border(1.dp, if (selected) LEARN else cs.onSurfaceVariant.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+                            .clickable(enabled = ready) {
+                                busy = true; result = null; resultKind = k
+                                scope.launch {
+                                    result = StudyHelper.run(k, subject.trim(), topic.trim(), notes.trim(),
+                                        nextTest?.takeIf { it.subject.equals(subject.trim(), true) }?.due)
+                                    busy = false
+                                    StudentStore.markProgress()
+                                }
                             }
+                            .graphicsLayer { alpha = if (ready || selected) 1f else 0.5f }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(icon, null, tint = LEARN, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(t(k.label), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                            Text(t(hint), fontSize = 14.sp, color = cs.onSurfaceVariant)
                         }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
                 if (!ready && !busy) Text(t("Write a subject, a topic or some notes first."), fontSize = 14.sp, color = cs.onSurfaceVariant)
                 if (busy) {
                     LinearProgressIndicator(Modifier.fillMaxWidth(), color = STUDENT)
-                    Text(t("Thinking…") + " 🤔", fontSize = 15.sp, color = cs.onSurfaceVariant)
+                    Text(t("Thinking…"), fontSize = 15.sp, color = cs.onSurfaceVariant)
                 }
             }
         }
@@ -622,7 +609,7 @@ fun StudyScreen(back: () -> Unit) {
             item {
                 Card {
                     if (cards.size >= 2) {
-                        QuizCards(cards) { score -> if (score * 2 >= cards.size) party++ }
+                        QuizCards(cards, LEARN) { }
                     } else {
                         SelectionContainer { Text(r, fontSize = 17.sp, lineHeight = 25.sp, color = cs.onSurface) }
                     }
@@ -634,16 +621,16 @@ fun StudyScreen(back: () -> Unit) {
         footnote("Photos are read on your phone and aren't saved. Printed text and neat handwriting work best.")
         footnote("Answers can contain mistakes. Check important facts in your textbook.")
     }
-    Confetti(party)
-    }
 }
 
-private fun kindLook(k: StudyHelper.Kind): Pair<String, Color> = when (k) {
-    StudyHelper.Kind.SUMMARY -> "📝" to Color(0xFF4F7CFF)
-    StudyHelper.Kind.LESSON -> "👩‍🏫" to Color(0xFF8E5BFF)
-    StudyHelper.Kind.NOTES -> "✏️" to Color(0xFFFF9F0A)
-    StudyHelper.Kind.QUIZ -> "❓" to Color(0xFF34C3A0)
-    StudyHelper.Kind.PLAN -> "🗓️" to Color(0xFFFF5A5F)
+private val LEARN = Color(0xFF6B4FD8)
+
+private fun kindLook(k: StudyHelper.Kind): Pair<androidx.compose.ui.graphics.vector.ImageVector, String> = when (k) {
+    StudyHelper.Kind.SUMMARY -> Icons.AutoMirrored.Rounded.ShortText to "The main ideas in a few lines"
+    StudyHelper.Kind.LESSON -> Icons.Rounded.School to "Explained simply, with an example"
+    StudyHelper.Kind.NOTES -> Icons.Rounded.EditNote to "Key facts and words to learn"
+    StudyHelper.Kind.QUIZ -> Icons.Rounded.Quiz to "Flip cards to test yourself"
+    StudyHelper.Kind.PLAN -> Icons.AutoMirrored.Rounded.EventNote to "What to learn on which day"
 }
 
 // ============================================================================

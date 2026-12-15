@@ -2,6 +2,7 @@ package com.galaxyisland.ui
 
 import com.galaxyisland.i18n.t
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asImageBitmap
 import android.Manifest
 import android.app.TimePickerDialog
 import android.content.Intent
@@ -214,6 +215,7 @@ fun SimpleHomeScreen(go: (Screen) -> Unit) {
     ) {
         item { ReminderPermissionCards() }
         item { IslandPowerCard(large = true, go = go) }
+        item { DoublePopupCard() }
         item {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(cs.surface).padding(20.dp)) {
                 Text(t("Today's medicines"), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
@@ -738,5 +740,52 @@ internal fun IslandPowerCard(large: Boolean, go: (Screen) -> Unit) {
             onCheckedChange = { v -> if (perms.canRun) app.settings.update { it.copy(enabled = v) } else go(Screen.PERMISSIONS) },
             modifier = if (large) Modifier.graphicsLayer { scaleX = 1.25f; scaleY = 1.25f } else Modifier,
         )
+    }
+}
+
+/**
+ * "Seeing messages twice?": apps whose notifications still pop up on their own while the
+ * island shows them. One tap opens the exact setting where Pop-up is turned off. Shows
+ * nothing when there's nothing to fix.
+ */
+@Composable
+internal fun DoublePopupCard() {
+    val ctx = LocalContext.current
+    val all by com.galaxyisland.core.PopupTracker.channels.collectAsState()
+    val list = com.galaxyisland.core.PopupTracker.visible(all)
+    if (list.isEmpty()) return
+    val cs = MaterialTheme.colorScheme
+    Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(cs.surface).padding(vertical = 16.dp)) {
+        Text(t("Seeing messages twice?"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = cs.onSurface, modifier = Modifier.padding(horizontal = 20.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(
+            t("These apps also show their own pop-up at the top of the screen. Tap one and turn off \"Pop-up\" (or \"Show as pop-up\"). The message still shows on the island, with sound."),
+            fontSize = 15.sp, lineHeight = 21.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp),
+        )
+        Spacer(Modifier.height(6.dp))
+        list.take(6).forEach { c ->
+            Row(
+                Modifier.fillMaxWidth().clickable { com.galaxyisland.core.PopupTracker.openSettings(ctx, c) }.padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val icon = remember(c.pkg) {
+                    runCatching { ctx.packageManager.getApplicationIcon(c.pkg) }.getOrNull()?.let { d ->
+                        val b = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888)
+                        val cv = android.graphics.Canvas(b); d.setBounds(0, 0, 96, 96); d.draw(cv); b.asImageBitmap()
+                    }
+                }
+                if (icon != null) androidx.compose.foundation.Image(icon, null, Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)))
+                else IconBadge(Icons.Rounded.Notifications, Color(0xFF8E8E93))
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(c.appLabel, fontSize = 17.sp, color = cs.onSurface)
+                    if (c.channelName.isNotBlank()) Text(c.channelName, fontSize = 14.sp, color = cs.onSurfaceVariant)
+                }
+                Text(t("Fix"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = cs.primary)
+                IconButton(onClick = { com.galaxyisland.core.PopupTracker.ignore(c) }) {
+                    Icon(Icons.Rounded.Close, t("Keep it this way"), tint = cs.onSurfaceVariant)
+                }
+            }
+        }
     }
 }

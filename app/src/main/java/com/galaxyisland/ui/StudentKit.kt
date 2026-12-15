@@ -1,20 +1,14 @@
 package com.galaxyisland.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -26,137 +20,81 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.galaxyisland.i18n.t
 import java.text.Normalizer
 import java.util.Locale
-import kotlin.random.Random
+
+/** Tabular figures, so times and countdowns don't jump around. */
+val Tabular = TextStyle(fontFeatureSettings = "tnum")
 
 // ============================================================================
-// Subject look: a colour and an emoji for every subject
+// Subjects look like timetable blocks: a solid colour and a short bold code
 // ============================================================================
 
-data class SubjectLook(val emoji: String, val color: Color)
+data class SubjectLook(val code: String, val color: Color)
 
+/** Solid tones that read well with white text on both light and dark backgrounds. */
 private val PALETTE = listOf(
-    Color(0xFF4F7CFF), Color(0xFFFF7A45), Color(0xFF2EC4B6), Color(0xFF7C4DFF), Color(0xFF43A047),
-    Color(0xFFEC407A), Color(0xFFFFB300), Color(0xFF1E88E5), Color(0xFF00ACC1), Color(0xFFAB47BC),
+    Color(0xFF3D6BE0), Color(0xFFE4573D), Color(0xFF1B9E8A), Color(0xFF6B4FD8), Color(0xFF3E9B4F),
+    Color(0xFFD6457A), Color(0xFFC98A0B), Color(0xFF1D82C4), Color(0xFF56657A), Color(0xFF8B6A55),
 )
 
 private fun plain(s: String) = Normalizer.normalize(s.lowercase(Locale.ROOT), Normalizer.Form.NFD)
     .replace(Regex("\\p{Mn}+"), "").trimStart { it.isDigit() || it == ' ' }
 
-private val LOOKS: List<Pair<List<String>, SubjectLook>> = listOf(
-    listOf("mat", "math", "ma", "rach") to SubjectLook("📐", Color(0xFF4F7CFF)),
-    listOf("sjl", "sj", "slov", "cj", "cesk", "jazyk", "lit", "deutsch", "polski", "hrvat", "srps", "bosan", "romana", "lengua", "italiano", "francais", "portug", "gaeilge") to SubjectLook("📖", Color(0xFFFF7A45)),
-    listOf("anj", "aj", "eng", "angl", "ingl", "engl", "nej", "nj", "nem", "germ", "fra", "fj", "spa", "ruj", "rus", "taj", "fren", "span") to SubjectLook("🗣️", Color(0xFF2EC4B6)),
-    listOf("fyz", "phy", "fiz", "fis") to SubjectLook("⚛️", Color(0xFF7C4DFF)),
-    listOf("che", "chem", "kem", "hem", "kim", "quim") to SubjectLook("🧪", Color(0xFF00BFA5)),
-    listOf("bio", "prir", "scien", "nat") to SubjectLook("🌿", Color(0xFF43A047)),
-    listOf("dej", "hist", "his", "stor", "povij", "istor", "gesch") to SubjectLook("🏛️", Color(0xFFA1887F)),
-    listOf("geo", "zem", "erdk") to SubjectLook("🌍", Color(0xFF1E88E5)),
-    listOf("inf", "ict", "comp", "it", "pro", "prog", "api", "tic") to SubjectLook("💻", Color(0xFF546E7A)),
-    listOf("tsv", "tv", "pe", "sport", "teles", "tjeles", "wf", "eps", "edfis") to SubjectLook("⚽", Color(0xFFFF5252)),
-    listOf("huv", "hv", "mus", "hud", "glazb", "muz") to SubjectLook("🎵", Color(0xFFEC407A)),
-    listOf("vyv", "vv", "art", "vytv", "kunst", "likov", "plast", "desen") to SubjectLook("🎨", Color(0xFFFFB300)),
-    listOf("etv", "et", "nbv", "nab", "rel", "etik", "ethi", "vjer") to SubjectLook("💭", Color(0xFF8D6E63)),
-    listOf("obn", "ob", "obc", "citiz", "polit", "drus") to SubjectLook("⚖️", Color(0xFF5C6BC0)),
-    listOf("tdk", "tech", "prx", "elk", "pcy", "thd", "tch", "dt", "pra", "dilna") to SubjectLook("🛠️", Color(0xFF607D8B)),
+/** Subject families share a colour, so Maths is always blue, PE always coral, and so on. */
+private val FAMILIES: List<Pair<List<String>, Color>> = listOf(
+    listOf("mat", "math", "ma") to PALETTE[0],
+    listOf("tsv", "tv", "pe", "sport", "teles", "tjeles", "wf", "eps") to PALETTE[1],
+    listOf("che", "chem", "kem", "hem", "kim", "quim") to PALETTE[2],
+    listOf("fyz", "phy", "fiz", "fis") to PALETTE[3],
+    listOf("bio", "prir", "scien", "nat") to PALETTE[4],
+    listOf("huv", "hv", "mus", "hud", "glazb", "muz", "vyv", "vv", "art", "vytv", "kunst", "likov", "plast") to PALETTE[5],
+    listOf("sjl", "sj", "slov", "cj", "cesk", "jazyk", "lit", "deutsch", "polski", "hrvat", "srps", "romana", "lengua") to PALETTE[6],
+    listOf("anj", "aj", "eng", "angl", "ingl", "nej", "nj", "nem", "germ", "fra", "fj", "spa", "ruj", "rus") to PALETTE[7],
+    listOf("inf", "ict", "comp", "it", "pro", "prog", "api", "tdk", "tech", "prx", "elk", "pcy", "thd") to PALETTE[8],
+    listOf("dej", "hist", "his", "stor", "geo", "zem", "obn", "obc", "etv", "et", "nbv", "nab", "rel", "etik") to PALETTE[9],
 )
 
-fun subjectLook(subject: String): SubjectLook {
-    val p = plain(subject.trim())
-    val first = p.split(' ', '-', '/').firstOrNull().orEmpty()
-    for ((keys, look) in LOOKS) {
-        if (keys.any { k -> first == k || (k.length >= 3 && first.startsWith(k)) }) return look
-    }
-    return SubjectLook("📚", PALETTE[(subject.lowercase(Locale.ROOT).hashCode() and 0x7fffffff) % PALETTE.size])
+/** "Matematika" → "MAT", "Slovenský jazyk" → "SJ", "1AJ" stays "1AJ". */
+fun subjectCode(subject: String): String {
+    val s = subject.trim()
+    if (s.length <= 4 && !s.contains(' ')) return s.uppercase(Locale.ROOT)
+    val words = s.split(' ', '-', '/').filter { it.isNotBlank() && it.first().isLetter() }
+    return if (words.size >= 2) words.take(3).joinToString("") { it.first().uppercase() }
+    else s.filter { it.isLetterOrDigit() }.take(3).uppercase(Locale.ROOT)
 }
 
+fun subjectLook(subject: String): SubjectLook {
+    val first = plain(subject.trim()).split(' ', '-', '/').firstOrNull().orEmpty()
+    val color = FAMILIES.firstOrNull { (keys, _) -> keys.any { k -> first == k || (k.length >= 3 && first.startsWith(k)) } }?.second
+        ?: PALETTE[(subject.lowercase(Locale.ROOT).hashCode() and 0x7fffffff) % PALETTE.size]
+    return SubjectLook(subjectCode(subject), color)
+}
+
+/** A small timetable block: solid subject colour with the code in bold white. */
 @Composable
 fun SubjectBadge(subject: String, size: Dp = 44.dp) {
     val look = subjectLook(subject)
-    Box(
-        Modifier.size(size).clip(RoundedCornerShape(size * 0.32f))
-            .background(Brush.linearGradient(listOf(look.color, look.color.copy(alpha = 0.72f)))),
-        contentAlignment = Alignment.Center,
-    ) { Text(look.emoji, fontSize = (size.value * 0.48f).sp) }
-}
-
-// ============================================================================
-// Tiles
-// ============================================================================
-
-@Composable
-fun FunTile(emoji: String, title: String, subtitle: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(
-        modifier.clip(RoundedCornerShape(26.dp))
-            .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.78f))))
-            .clickable(onClick = onClick)
-            .padding(16.dp)
-            .heightIn(min = 118.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
-            Text(emoji, fontSize = 22.sp)
-        }
-        Spacer(Modifier.height(10.dp))
-        Text(t(title), fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
-        Text(t(subtitle), fontSize = 14.sp, lineHeight = 19.sp, color = Color.White.copy(alpha = 0.88f), maxLines = 2)
+    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.26f)).background(look.color), contentAlignment = Alignment.Center) {
+        Text(look.code, color = Color.White, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+            fontSize = (size.value * if (look.code.length >= 3) 0.3f else 0.38f).sp, letterSpacing = 0.sp)
     }
 }
 
 // ============================================================================
-// Celebrations
+// A short word of praise for ticking things off
 // ============================================================================
 
-private val CHEERS = listOf(
-    "Great job! 🎉",
-    "Done! You're on fire 🔥",
-    "One less thing to worry about ✨",
-    "Nice work! 💪",
-    "Boom! Crossed off 🚀",
-)
+private val CHEERS = listOf("Great job!", "Done. One less thing to worry about.", "Nice work!", "Crossed off.")
 
 fun randomCheer(): String = t(CHEERS.random())
-
-/** Colourful paper falling over the screen for about two seconds. Change [key] to fire again. */
-@Composable
-fun Confetti(key: Int, modifier: Modifier = Modifier) {
-    if (key == 0) return
-    val progress = remember(key) { Animatable(0f) }
-    val pieces = remember(key) {
-        List(70) {
-            Triple(
-                Offset(Random.nextFloat(), -Random.nextFloat() * 0.4f), // start (fraction of width/height)
-                PALETTE.random(),
-                Random.nextFloat() * 360f,
-            ) to (0.6f + Random.nextFloat() * 0.8f)                     // speed
-        }
-    }
-    LaunchedEffect(key) { progress.snapTo(0f); progress.animateTo(1f, tween(2200, easing = LinearEasing)) }
-    if (progress.value >= 1f) return
-    Canvas(modifier.fillMaxSize()) {
-        val p = progress.value
-        pieces.forEach { (piece, speed) ->
-            val (start, color, rot) = piece
-            val y = (start.y + p * 1.5f * speed) * size.height
-            val x = start.x * size.width + kotlin.math.sin((p * 6f + start.x * 10f).toDouble()).toFloat() * 30f
-            rotate(rot + p * 720f * speed, Offset(x, y)) {
-                drawRect(color.copy(alpha = (1f - p).coerceIn(0f, 1f)), Offset(x - 6f, y - 10f), Size(12f, 20f))
-            }
-        }
-    }
-}
 
 // ============================================================================
 // Quiz as flip cards
@@ -185,18 +123,17 @@ fun parseQuiz(text: String): List<QuizCard> {
 
 /** One card at a time: read, guess, flip, say if you knew it. Score at the end. */
 @Composable
-fun QuizCards(cards: List<QuizCard>, onFinished: (score: Int) -> Unit) {
+fun QuizCards(cards: List<QuizCard>, accent: Color, onFinished: (score: Int) -> Unit) {
     var index by remember(cards) { mutableIntStateOf(0) }
     var flipped by remember(cards) { mutableStateOf(false) }
     var score by remember(cards) { mutableIntStateOf(0) }
     val cs = MaterialTheme.colorScheme
-    val accent = Color(0xFF8E5BFF)
 
     if (index >= cards.size) {
-        Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (score == cards.size) "🏆" else if (score * 2 >= cards.size) "🌟" else "💪", fontSize = 56.sp)
-            Text(if (score == cards.size) t("Perfect score! 🏆") else t("You got {0} of {1}!", score, cards.size),
-                fontSize = 22.sp, fontWeight = FontWeight.Bold, color = cs.onSurface, textAlign = TextAlign.Center)
+        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            Text("$score / ${cards.size}", style = Tabular, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold, color = accent)
+            Text(if (score == cards.size) t("Perfect score!") else t("You got {0} of {1}!", score, cards.size),
+                fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
             Spacer(Modifier.height(12.dp))
             OutlinedButton(onClick = { index = 0; score = 0; flipped = false }) { Text(t("Try again")) }
         }
@@ -204,25 +141,27 @@ fun QuizCards(cards: List<QuizCard>, onFinished: (score: Int) -> Unit) {
     }
     val card = cards[index]
     Column(Modifier.fillMaxWidth()) {
-        Text(t("Question {0} of {1}", index + 1, cards.size), fontSize = 14.sp, color = accent, fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(t("Question {0} of {1}", index + 1, cards.size), fontSize = 14.sp, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+            Text(t("{0} right", score), style = Tabular, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = accent)
+        }
         Spacer(Modifier.height(6.dp))
-        LinearProgressIndicator(progress = { index.toFloat() / cards.size }, modifier = Modifier.fillMaxWidth(), color = accent)
-        Spacer(Modifier.height(12.dp))
-        AnimatedContent(
-            targetState = flipped to index,
-            transitionSpec = { (fadeIn(tween(220)) + scaleIn(spring(Spring.DampingRatioMediumBouncy), 0.92f)) togetherWith fadeOut(tween(120)) },
-            label = "card",
-        ) { (isFlipped, _) ->
-            Box(
-                Modifier.fillMaxWidth().heightIn(min = 160.dp).clip(RoundedCornerShape(24.dp))
-                    .background(if (isFlipped) Brush.linearGradient(listOf(Color(0xFF34C3A0), Color(0xFF2EA88A)))
-                        else Brush.linearGradient(listOf(accent, Color(0xFF6A4BD8))))
+        LinearProgressIndicator(progress = { index.toFloat() / cards.size }, modifier = Modifier.fillMaxWidth(), color = accent, trackColor = accent.copy(alpha = 0.15f))
+        Spacer(Modifier.height(14.dp))
+        AnimatedContent(targetState = flipped to index, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "card") { (isFlipped, _) ->
+            Column(
+                Modifier.fillMaxWidth().heightIn(min = 170.dp).clip(RoundedCornerShape(22.dp))
+                    .background(if (isFlipped) accent else cs.surfaceVariant)
+                    .border(1.5.dp, if (isFlipped) accent else accent.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
                     .clickable { flipped = !flipped }
                     .padding(22.dp),
-                contentAlignment = Alignment.Center,
+                verticalArrangement = Arrangement.Center,
             ) {
-                Text(if (isFlipped) card.answer else card.question, fontSize = 20.sp, lineHeight = 27.sp,
-                    fontWeight = FontWeight.SemiBold, color = Color.White, textAlign = TextAlign.Center)
+                Text(if (isFlipped) t("Answer") else t("Question"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (isFlipped) Color.White.copy(alpha = 0.8f) else accent)
+                Spacer(Modifier.height(6.dp))
+                Text(if (isFlipped) card.answer else card.question, fontSize = 21.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (isFlipped) Color.White else cs.onSurface)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -232,10 +171,11 @@ fun QuizCards(cards: List<QuizCard>, onFinished: (score: Int) -> Unit) {
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = { flipped = false; index++; if (index >= cards.size) onFinished(score) },
-                    modifier = Modifier.weight(1f).height(50.dp)) { Text(t("Not yet 🤔"), fontSize = 16.sp) }
+                    modifier = Modifier.weight(1f).height(50.dp)) { Text(t("Not yet"), fontSize = 16.sp) }
                 Button(onClick = { score++; flipped = false; index++; if (index >= cards.size) onFinished(score) },
-                    modifier = Modifier.weight(1f).height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF34C3A0))) { Text(t("I knew it 👍"), fontSize = 16.sp) }
+                    modifier = Modifier.weight(1f).height(50.dp), colors = ButtonDefaults.buttonColors(containerColor = accent)) {
+                    Text(t("I knew it"), fontSize = 16.sp)
+                }
             }
         }
     }

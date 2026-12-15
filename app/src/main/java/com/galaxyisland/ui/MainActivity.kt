@@ -270,6 +270,7 @@ private fun HomeScreen(go: (Screen) -> Unit) {
                 SetupCard(perms) { go(Screen.PERMISSIONS) }
             }
         }
+        item { DoublePopupCard() }
         if (com.galaxyisland.mode.ModeStore.isStandard) {
             group {
                 NavRow("Assistant", "Catch up, reply suggestions and smart reminders, all on your phone",

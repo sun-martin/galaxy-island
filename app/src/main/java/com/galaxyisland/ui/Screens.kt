@@ -106,6 +106,7 @@ fun FeaturesScreen(onBack: () -> Unit) {
             }
         }
         footnote("Do Not Disturb and each app's notification importance are respected: silent notifications never pop up on the island.")
+        item { DoublePopupCard() }
         group("Pop-ups only on the island") {
             InfoText(
                 "Android doesn't allow one app to switch off another app's pop-up. The only workaround is deleting the notification right after it arrives, and then you'd lose it from your notification panel. Instead, switch off the pop-up for each app below. The message still appears on the island, plays its sound and stays in your notification panel."

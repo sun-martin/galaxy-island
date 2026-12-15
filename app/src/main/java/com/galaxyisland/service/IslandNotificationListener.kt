@@ -138,6 +138,7 @@ class IslandNotificationListener : NotificationListenerService() {
                 app.hub.remove(sbn.key)
                 app.hub.flash(r.alert, app.settings.current.notificationSec * 1000L)
                 (r.alert as? com.galaxyisland.model.NotificationAlert)?.let { com.galaxyisland.assistant.Digest.onAlert(it) }
+                if (freshUpdate && r.alert is com.galaxyisland.model.NotificationAlert) com.galaxyisland.core.PopupTracker.onShown(sbn.packageName, ranking)
             }
             Parsed.Ignore -> {
                 app.hub.remove(sbn.key)
