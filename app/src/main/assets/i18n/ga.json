@@ -765,5 +765,8 @@
 "Sound on": "Fuaim ar siúl",
 "Add {0}": "Cuir {0} leis",
 "{0} h": "{0} u.",
-"The photo reader is still being set up by Google Play services. Try again in a minute.": "Tá seirbhísí Google Play fós ag socrú léitheoir na ngrianghraf. Bain triail eile as i gceann nóiméid."
+"The photo reader is still being set up by Google Play services. Try again in a minute.": "Tá seirbhísí Google Play fós ag socrú léitheoir na ngrianghraf. Bain triail eile as i gceann nóiméid.",
+"Island": "Oileán",
+"On · shown around the camera": "Ar siúl · le feiceáil timpeall an cheamara",
+"Off · nothing is shown": "Múchta · níl aon rud le feiceáil"
 }

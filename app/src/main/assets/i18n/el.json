@@ -765,5 +765,8 @@
 "Sound on": "Ήχος ενεργός",
 "Add {0}": "Προσθήκη {0}",
 "{0} h": "{0} ώ.",
-"The photo reader is still being set up by Google Play services. Try again in a minute.": "Οι υπηρεσίες Google Play ετοιμάζουν ακόμα τον αναγνώστη φωτογραφιών. Δοκιμάστε ξανά σε ένα λεπτό."
+"The photo reader is still being set up by Google Play services. Try again in a minute.": "Οι υπηρεσίες Google Play ετοιμάζουν ακόμα τον αναγνώστη φωτογραφιών. Δοκιμάστε ξανά σε ένα λεπτό.",
+"Island": "Νησί",
+"On · shown around the camera": "Ενεργό · εμφανίζεται γύρω από την κάμερα",
+"Off · nothing is shown": "Ανενεργό · δεν εμφανίζεται τίποτα"
 }

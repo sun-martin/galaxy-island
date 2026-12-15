@@ -112,6 +112,7 @@ fun StudentHomeScreen(go: (Screen) -> Unit) {
                 fontSize = 15.sp, lineHeight = 22.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 30.dp, vertical = 4.dp),
             )
         }
+        item { IslandPowerCard(large = false, go = go) }
         item {
             Card {
                 if (data.lessons.isEmpty()) {

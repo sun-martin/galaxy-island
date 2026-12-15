@@ -765,5 +765,8 @@
 "Sound on": "Son activé",
 "Add {0}": "Ajouter {0}",
 "{0} h": "{0} h",
-"The photo reader is still being set up by Google Play services. Try again in a minute.": "Le lecteur de photos est encore en cours d'installation par les services Google Play. Réessayez dans une minute."
+"The photo reader is still being set up by Google Play services. Try again in a minute.": "Le lecteur de photos est encore en cours d'installation par les services Google Play. Réessayez dans une minute.",
+"Island": "Île",
+"On · shown around the camera": "Activée · affichée autour de la caméra",
+"Off · nothing is shown": "Désactivée · rien n'est affiché"
 }

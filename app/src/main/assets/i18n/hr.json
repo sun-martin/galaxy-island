@@ -765,5 +765,8 @@
 "Sound on": "Zvuk uključen",
 "Add {0}": "Dodaj ({0})",
 "{0} h": "{0} h",
-"The photo reader is still being set up by Google Play services. Try again in a minute.": "Usluge Google Play još pripremaju čitač fotografija. Pokušajte ponovno za minutu."
+"The photo reader is still being set up by Google Play services. Try again in a minute.": "Usluge Google Play još pripremaju čitač fotografija. Pokušajte ponovno za minutu.",
+"Island": "Otok",
+"On · shown around the camera": "Uključen · prikazuje se oko kamere",
+"Off · nothing is shown": "Isključen · ništa se ne prikazuje"
 }

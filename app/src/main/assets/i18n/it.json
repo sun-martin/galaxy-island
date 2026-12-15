@@ -765,5 +765,8 @@
 "Sound on": "Suono attivo",
 "Add {0}": "Aggiungi {0}",
 "{0} h": "{0} h",
-"The photo reader is still being set up by Google Play services. Try again in a minute.": "Il lettore di foto è ancora in preparazione da parte di Google Play Services. Riprova tra un minuto."
+"The photo reader is still being set up by Google Play services. Try again in a minute.": "Il lettore di foto è ancora in preparazione da parte di Google Play Services. Riprova tra un minuto.",
+"Island": "Isola",
+"On · shown around the camera": "Attiva · mostrata intorno alla fotocamera",
+"Off · nothing is shown": "Disattivata · non viene mostrato nulla"
 }

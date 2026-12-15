@@ -1,6 +1,7 @@
 package com.galaxyisland.ui
 
 import com.galaxyisland.i18n.t
+import androidx.compose.ui.graphics.graphicsLayer
 import android.Manifest
 import android.app.TimePickerDialog
 import android.content.Intent
@@ -212,6 +213,7 @@ fun SimpleHomeScreen(go: (Screen) -> Unit) {
         subtitle = today.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)),
     ) {
         item { ReminderPermissionCards() }
+        item { IslandPowerCard(large = true, go = go) }
         item {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(cs.surface).padding(20.dp)) {
                 Text(t("Today's medicines"), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
@@ -694,5 +696,47 @@ fun AssistantScreen(back: () -> Unit) {
             }
         }
         footnote("Summaries, reply suggestions and reminders are worked out on this phone. Reminders and places are saved only on this phone.")
+    }
+}
+
+/**
+ * The island's main on/off switch, for the Student and Simple home screens (Standard has it on
+ * its own home). [large] gives bigger text and a taller row for Simple mode. If setup isn't
+ * finished, switching on opens the permissions screen instead.
+ */
+@Composable
+internal fun IslandPowerCard(large: Boolean, go: (Screen) -> Unit) {
+    val ctx = LocalContext.current
+    val app = com.galaxyisland.IslandApp.instance
+    val tick = LocalResumeTick.current
+    val perms = remember(tick) { PermissionState.read(ctx) }
+    val config by app.settings.config.collectAsState()
+    val cs = MaterialTheme.colorScheme
+    val on = config.enabled && perms.canRun
+    Row(
+        Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(cs.surface)
+            .clickable { if (perms.canRun) app.settings.update { it.copy(enabled = !config.enabled) } else go(Screen.PERMISSIONS) }
+            .padding(horizontal = 20.dp, vertical = if (large) 20.dp else 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconBadge(Icons.Rounded.AutoAwesome, if (on) Color(0xFF3E91FF) else Color(0xFF8E8E93))
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(t("Island"), fontSize = if (large) 21.sp else 17.sp, fontWeight = FontWeight.Medium, color = cs.onSurface)
+            Text(
+                when {
+                    !perms.canRun -> t("Finish setup to turn it on")
+                    on -> t("On · shown around the camera")
+                    else -> t("Off · nothing is shown")
+                },
+                fontSize = if (large) 17.sp else 15.sp, lineHeight = if (large) 23.sp else 21.sp, color = cs.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(
+            checked = on,
+            onCheckedChange = { v -> if (perms.canRun) app.settings.update { it.copy(enabled = v) } else go(Screen.PERMISSIONS) },
+            modifier = if (large) Modifier.graphicsLayer { scaleX = 1.25f; scaleY = 1.25f } else Modifier,
+        )
     }
 }

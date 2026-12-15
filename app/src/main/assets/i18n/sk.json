@@ -765,5 +765,8 @@
 "Sound on": "Zvuk zapnutý",
 "Add {0}": "Pridať {0}",
 "{0} h": "{0} h",
-"The photo reader is still being set up by Google Play services. Try again in a minute.": "Čítačku fotiek ešte pripravujú služby Google Play. Skúste to znova o minútu."
+"The photo reader is still being set up by Google Play services. Try again in a minute.": "Čítačku fotiek ešte pripravujú služby Google Play. Skúste to znova o minútu.",
+"Island": "Ostrov",
+"On · shown around the camera": "Zapnutý · zobrazuje sa okolo kamery",
+"Off · nothing is shown": "Vypnutý · nič sa nezobrazuje"
 }
