@@ -114,7 +114,7 @@ class HandsFreeController(private val service: AccessibilityService) {
         ContextCompat.registerReceiver(service, screenReceiver, f, ContextCompat.RECEIVER_NOT_EXPORTED)
         val parts = startInputs()
         val how = if (parts.isEmpty()) "nothing enabled" else parts.joinToString(" · ")
-        feedback("Scroll Pilot on", if (fgs) "$how · say \"help\" for commands" else "$how (limited in background)")
+        feedback("Scroll Pilot on", if (fgs) com.galaxyisland.i18n.t("{0} · say “help” for commands", com.galaxyisland.i18n.t(how)) else com.galaxyisland.i18n.t("{0} (limited in background)", com.galaxyisland.i18n.t(how)))
     }
 
     private var inputsOn = false
@@ -302,7 +302,7 @@ class HandsFreeController(private val service: AccessibilityService) {
                 val step = if (app.settings.current.autoScrollSec <= 10) 2 else 5
                 val cur = app.settings.current.autoScrollSec
                 val v = setInterval(if (cmd == HandsFreeCommand.FASTER) cur - step else cur + step)
-                label = "${cmd.label} · every $v s"
+                label = com.galaxyisland.i18n.t("{0} · every {1} s", com.galaxyisland.i18n.t(cmd.label), v)
                 if (!autoOn) sub = "say \"auto\" to start"
                 true
             }

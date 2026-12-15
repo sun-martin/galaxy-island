@@ -208,7 +208,7 @@ private fun MotionTester(flickSens: Float, shakeSens: Float) {
         val sm = ctx.getSystemService(SensorManager::class.java)
         val detector = MotionDetector(
             flickSensitivity = { fs }, shakeSensitivity = { ss },
-            onCommand = { cmd, src -> last = "Detected: ${cmd.label} ($src)" },
+            onCommand = { cmd, src -> last = t("Detected: {0} ({1})", t(cmd.label), t(src)) },
             onLevels = { f, s ->
                 // Smooth decay so peaks stay visible.
                 flick = maxOf(f, flick * 0.92f)

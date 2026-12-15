@@ -749,7 +749,7 @@ private fun ChargingExpanded(a: ChargingActivity, dims: IslandDims, c: IslandCol
                 T("${a.level}%", c.fg, 26.sp, FontWeight.SemiBold, tnum = true)
                 val details = buildList {
                     a.temperatureC?.let { add("%.1f °C".format(it)) }
-                    a.minutesToFull?.let { add(if (it >= 60) "full in ${it / 60} h ${it % 60} min" else "full in $it min") }
+                    a.minutesToFull?.let { add(if (it >= 60) com.galaxyisland.i18n.t("full in {0} h {1} min", it / 60, it % 60) else com.galaxyisland.i18n.t("full in {0} min", it)) }
                 }.joinToString(" · ")
                 if (details.isNotEmpty()) T(details, c.dim, 13.sp)
             }

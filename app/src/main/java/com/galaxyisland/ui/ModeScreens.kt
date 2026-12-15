@@ -253,7 +253,7 @@ fun SimpleHomeScreen(go: (Screen) -> Unit) {
                 care.family.forEach { c ->
                     BigButton(t("Call {0}", c.name), c.phone, Icons.Rounded.Call, Color(0xFF30D158)) { Companion.dial(ctx, c) }
                 }
-                BigButton("My medicines", "${care.medicines.size} added", Icons.Rounded.Medication, Color(0xFF5E5CE6)) { go(Screen.MEDICINES) }
+                BigButton("My medicines", t("{0} added", care.medicines.size), Icons.Rounded.Medication, Color(0xFF5E5CE6)) { go(Screen.MEDICINES) }
                 BigButton("Family & alerts", if (care.family.isEmpty()) "Add who to call and tell" else care.family.joinToString { it.name },
                     Icons.Rounded.FamilyRestroom, Color(0xFF0A84FF)) { go(Screen.FAMILY) }
                 BigButton("Island settings", "Everything else", Icons.Rounded.Settings, Color(0xFF8E8E93)) { go(Screen.CLASSIC) }
@@ -354,8 +354,65 @@ fun MedicinesScreen(back: () -> Unit) {
         TimePickerDialog(ctx, { _, h, m -> onPicked(LocalTime.of(h, m)) }, now.hour, 0, true).show()
     }
 
+    val scope = rememberCoroutineScope()
+    var reading by remember { mutableStateOf(false) }
+    var found by remember { mutableStateOf<List<Medicine>?>(null) }
+    val keep = remember { mutableStateListOf<Long>() }
+
     OneUiScreen(title = "My medicines", onBack = back) {
         item { ReminderPermissionCards() }
+        group("From a photo") {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(t("Take a photo of your medicine plan from the doctor or pharmacy, and I'll add the medicines and times for you."),
+                    fontSize = 18.sp, lineHeight = 25.sp, color = cs.onSurface)
+                if (com.galaxyisland.i18n.I18n.code in com.galaxyisland.photo.PhotoText.unsupportedScript) {
+                    Text(t("Photo reading works with Latin letters only, so Cyrillic or Greek text can't be read yet."), fontSize = 16.sp, lineHeight = 22.sp, color = cs.onSurfaceVariant)
+                }
+                PhotoButtons(enabled = !reading, fontSize = 17.sp) { uri ->
+                    reading = true; found = null
+                    scope.launch {
+                        val meds = runCatching {
+                            com.galaxyisland.photo.MedicineImport.parse(com.galaxyisland.photo.PhotoText.lines(ctx, uri))
+                        }.getOrDefault(emptyList())
+                        found = meds; keep.clear(); keep.addAll(meds.map { it.id })
+                        reading = false
+                    }
+                }
+                if (reading) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text(t("Reading the photo…"), fontSize = 17.sp, color = cs.onSurfaceVariant)
+                }
+            }
+        }
+        found?.let { list ->
+            if (list.isEmpty()) {
+                item { NoticeCard(t("I couldn't find medicines with times in this photo. Try a sharper photo in good light, or add them by hand below."), t("OK")) { found = null } }
+            } else {
+                group(t("Found {0} medicines. Please check them.", list.size)) {
+                    list.forEach { m ->
+                        Row(Modifier.fillMaxWidth().clickable { if (m.id in keep) keep.remove(m.id) else keep.add(m.id) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(m.id in keep, { c -> if (c) keep.add(m.id) else keep.remove(m.id) })
+                            Column(Modifier.weight(1f)) {
+                                Text(m.label, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = cs.onSurface)
+                                Text(m.times.joinToString("  ") { it.format(HHMM) }, fontSize = 18.sp, color = cs.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    Text(t("Compare with the paper before saving. Untick anything that's wrong and add it by hand."),
+                        fontSize = 16.sp, lineHeight = 22.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+                    Row(Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(onClick = { found = null }, modifier = Modifier.weight(1f).height(54.dp)) { Text(t("Cancel"), fontSize = 17.sp) }
+                        Button(enabled = keep.isNotEmpty(), modifier = Modifier.weight(1f).height(54.dp), onClick = {
+                            val chosen = list.filter { it.id in keep }
+                            CareStore.update { it.copy(medicines = it.medicines + chosen) }
+                            CareScheduler.rescheduleAll(ctx)
+                            found = null
+                        }) { Text(t("Add {0}", keep.size), fontSize = 17.sp) }
+                    }
+                }
+            }
+        }
         care.medicines.forEach { m ->
             group {
                 Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -465,7 +522,7 @@ fun FamilyScreen(back: () -> Unit) {
             }
             RowDivider()
             SliderRow(
-                "Wait before telling them", "${care.routineGraceMin / 60} h${if (care.routineGraceMin % 60 != 0) " ${care.routineGraceMin % 60} min" else ""}",
+                "Wait before telling them", if (care.routineGraceMin % 60 != 0) t("{0} h {1} min", care.routineGraceMin / 60, care.routineGraceMin % 60) else t("{0} h", care.routineGraceMin / 60),
                 care.routineGraceMin.toFloat(), 60f..240f, 5,
             ) { v -> CareStore.update { it.copy(routineGraceMin = ((v / 30).toInt() * 30).coerceIn(60, 240)) } }
             InfoText(CareStore.usualFirstUse()?.let { t("Usually the phone is first used around {0}.", LocalTime.of(it / 60, it % 60).format(HHMM)) }
@@ -482,7 +539,7 @@ fun FamilyScreen(back: () -> Unit) {
                 } else if (care.family.isNotEmpty()) {
                     OutlinedButton(
                         onClick = {
-                            val n = FamilyAlert.send(ctx, "Universe Island test: this is how ${care.userName.ifBlank { "your family member" }}'s alerts will look.", "Test message")
+                            val n = FamilyAlert.send(ctx, t("Universe Island test: this is how alerts about {0} will look.", care.userName.ifBlank { t("your family member") }), t("Test message"))
                             testResult = if (n > 0) t("Test sent to {0}.", n) else t("Couldn't send the test.")
                         },
                         modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -546,7 +603,7 @@ fun AssistantScreen(back: () -> Unit) {
                 if (ai == OnDeviceAi.State.DOWNLOADING) {
                     Spacer(Modifier.height(10.dp))
                     LinearProgressIndicator(Modifier.fillMaxWidth())
-                    bytes?.let { Text("${it / 1_000_000} MB so far", fontSize = 15.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
+                    bytes?.let { Text(t("{0} MB so far", it / 1_000_000), fontSize = 15.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
                 }
             }
         }
@@ -554,7 +611,7 @@ fun AssistantScreen(back: () -> Unit) {
             Column(Modifier.padding(20.dp)) {
                 Text(
                     if (digest.isEmpty()) "New notifications will be collected here while the app runs. They stay in memory and are never saved."
-                    else "${Digest.unread().size} new notifications since your last catch-up.",
+                    else t("{0} new notifications since your last catch-up.", Digest.unread().size),
                     fontSize = 15.sp, color = cs.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(10.dp))
@@ -608,7 +665,7 @@ fun AssistantScreen(back: () -> Unit) {
                     }
                     TextButton(onClick = {
                         if (!hasLoc) locLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-                        else scope.launch { message = if (Reminders.saveHere(ctx, n)) "${Places.title(n)} saved." else "Couldn't get your location. Is location on?" }
+                        else scope.launch { message = if (Reminders.saveHere(ctx, n)) t("{0} saved.", t(Places.title(n))) else "Couldn't get your location. Is location on?" }
                     }) { Text(t("I'm here")) }
                 }
             }

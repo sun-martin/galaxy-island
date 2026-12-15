@@ -52,7 +52,7 @@ object Digest {
             val prompt = buildString {
                 appendLine("Summarize these phone notifications for the user in at most 4 short bullet points.")
                 appendLine("Group by person or app, mention anything that needs an answer or action first, skip ads and promotions.")
-                appendLine("Write in the language most notifications use. Start each bullet with \"• \".")
+                appendLine("Write in ${com.galaxyisland.i18n.I18n.languageName()}. Start each bullet with \"• \".")
                 list.takeLast(40).forEach { appendLine("[${it.app}] ${it.title}: ${it.text.take(200)}") }
             }
             OnDeviceAi.ask(prompt)?.let { return it }
@@ -66,8 +66,8 @@ object Digest {
         return groups.take(6).joinToString("\n") { (k, v) ->
             val (app, title) = k
             val who = if (title == app) app else "$title ($app)"
-            val n = if (v.size > 1) "${v.size} notifications" else "1 notification"
-            "• $who: $n, latest: \"${v.last().text.take(80)}\""
-        } + if (groups.size > 6) "\n• and ${groups.size - 6} more" else ""
+            val n = if (v.size > 1) com.galaxyisland.i18n.t("{0} notifications", v.size) else com.galaxyisland.i18n.t("1 notification")
+            "• $who: " + com.galaxyisland.i18n.t("{0}, latest: “{1}”", n, v.last().text.take(80))
+        } + if (groups.size > 6) "\n• " + com.galaxyisland.i18n.t("and {0} more", groups.size - 6) else ""
     }
 }

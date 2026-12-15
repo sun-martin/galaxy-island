@@ -99,6 +99,9 @@ object I18n {
         code = c
     }
 
+    /** English name of the app language, for AI prompts ("Slovak"). */
+    fun languageName(): String = LANGS.firstOrNull { it.code == code }?.english ?: "English"
+
     /** Language tag for speech recognition and text-to-speech. */
     fun localeTag(): String = when (code) {
         "sr" -> "sr-Latn-RS"

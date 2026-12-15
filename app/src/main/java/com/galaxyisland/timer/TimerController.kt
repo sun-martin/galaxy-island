@@ -173,8 +173,8 @@ class TimerController(
         if (Build.VERSION.SDK_INT >= 33 && !nm.areNotificationsEnabled()) return
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("${s.label} finished")
-            .setContentText("Your ${formatDuration(s.totalMs)} timer is done")
+            .setContentTitle(com.galaxyisland.i18n.t("{0} finished", com.galaxyisland.i18n.t(s.label)))
+            .setContentText(com.galaxyisland.i18n.t("Your {0} timer is done", formatDuration(s.totalMs)))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)

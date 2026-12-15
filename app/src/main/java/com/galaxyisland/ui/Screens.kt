@@ -448,7 +448,7 @@ fun TimerScreen(onBack: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { m ->
                         OutlinedButton(onClick = { app.timer.startCountdown(m * 60_000L) }, modifier = Modifier.weight(1f)) {
-                            Text("$m min", fontSize = 15.sp)
+                            Text(t("{0} min", m), fontSize = 15.sp)
                         }
                     }
                 }

@@ -169,7 +169,7 @@ class SystemSignals(
             if (full && !fullAnnounced) {
                 fullAnnounced = true
                 hub.flash(
-                    StatusAlert(StatusKind.BATTERY_FULL, "Fully charged", "$pct% · you can unplug", 1f,
+                    StatusAlert(StatusKind.BATTERY_FULL, "Fully charged", com.galaxyisland.i18n.t("{0}% · you can unplug", pct), 1f,
                         feature = Feature.CHARGING),
                     4000,
                 )
@@ -188,7 +188,7 @@ class SystemSignals(
             val threshold = when { pct <= 5 -> 5; pct <= 15 -> 15; else -> 100 }
             if (threshold < lowAnnounced && wasPlugged != null && lastLevel > pct) {
                 hub.flash(
-                    StatusAlert(StatusKind.BATTERY_LOW, "Low battery", "$pct% remaining", pct / 100f,
+                    StatusAlert(StatusKind.BATTERY_LOW, "Low battery", com.galaxyisland.i18n.t("{0}% remaining", pct), pct / 100f,
                         feature = Feature.BATTERY),
                     4500,
                 )

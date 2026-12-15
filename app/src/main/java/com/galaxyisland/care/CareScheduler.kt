@@ -113,12 +113,12 @@ object CareScheduler {
         val key = "$today|routine"
         if (CareStore.alertSent(key)) return
         CareStore.recordAlert(key)
-        val who = d.userName.ifBlank { "Your family member" }
+        val who = d.userName.ifBlank { t("Your family member") }
         val usualText = LocalTime.of(usual / 60, usual % 60).format(HHMM)
         FamilyAlert.send(
             ctx,
-            "Universe Island: $who hasn't used their phone yet today. They usually do by $usualText. You may want to give them a call.",
-            reason = "The phone hasn't been used since yesterday",
+            t("Universe Island: {0} hasn't used their phone yet today. They usually do by {1}. You may want to give them a call.", who, usualText),
+            reason = t("The phone hasn't been used since yesterday"),
         )
     }
 }
@@ -153,11 +153,11 @@ class CareReceiver : BroadcastReceiver() {
                 val key = "${CareStore.doseKey(today, med.id, time)}|missed"
                 if (d.alertMissedDose && d.family.isNotEmpty() && !CareStore.alertSent(key)) {
                     CareStore.recordAlert(key)
-                    val who = d.userName.ifBlank { "Your family member" }
+                    val who = d.userName.ifBlank { t("Your family member") }
                     FamilyAlert.send(
                         ctx,
-                        "Universe Island: $who hasn't confirmed taking ${med.label} (due at ${time.format(HHMM)}). You may want to check in.",
-                        reason = "${med.name} wasn't confirmed",
+                        t("Universe Island: {0} hasn't confirmed taking {1} (due at {2}). You may want to check in.", who, med.label, time.format(HHMM)),
+                        reason = t("{0} wasn't confirmed", med.name),
                     )
                 }
             }

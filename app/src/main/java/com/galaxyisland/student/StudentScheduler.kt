@@ -132,19 +132,27 @@ class StudentReceiver : BroadcastReceiver() {
 /** Study helper: lessons, notes and quizzes. Uses Gemini Nano on the phone when it's available. */
 object StudyHelper {
     enum class Kind(val label: String) {
+        SUMMARY("Summarize"),
         LESSON("Teach me"),
         NOTES("Make notes"),
         QUIZ("Quiz me"),
         PLAN("Study plan"),
     }
 
-    private fun language(): String = com.galaxyisland.i18n.I18n.LANGS.firstOrNull { it.code == com.galaxyisland.i18n.I18n.code }?.english ?: "English"
+    private fun language(): String = com.galaxyisland.i18n.I18n.languageName()
 
-    suspend fun run(kind: Kind, subject: String, topic: String, notes: String, testDate: LocalDate?): String {
+    suspend fun run(kind: Kind, subject: String, topic: String, allNotes: String, testDate: LocalDate?): String {
+        // Gemini Nano reads about 4,000 tokens, so very long photo text is cut.
+        val notes = allNotes.take(6000)
         val lang = language()
         val about = listOf(subject, topic).filter { it.isNotBlank() }.joinToString(": ")
         if (OnDeviceAi.ready) {
             val prompt = when (kind) {
+                Kind.SUMMARY -> "Summarize this lecture for a secondary-school student in $lang" +
+                    (if (about.isNotBlank()) " (topic: \"$about\")" else "") +
+                    ": a one-sentence overview, then 5 to 8 short bullet points with the main ideas, terms and definitions. " +
+                    "The text was read from photos, so ignore obvious reading errors." +
+                    (if (notes.isNotBlank()) "\n$notes" else "")
                 Kind.LESSON -> "You are a patient teacher for a secondary-school student. Write a short lesson in $lang about \"$about\": " +
                     "a simple explanation (max 6 sentences), one worked example, and 3 practice questions with answers at the end." +
                     (if (notes.isNotBlank()) " Base it on these class notes:\n$notes" else "")
@@ -174,7 +182,7 @@ object StudyHelper {
                     "${i + 1}. " + s.replaceFirst(word, "_____") + "\n→ " + word.trim('.', '!', '?')
                 }.joinToString("\n\n")
             }
-            Kind.NOTES -> {
+            Kind.NOTES, Kind.SUMMARY -> {
                 if (sentences.isEmpty()) return t("Paste your notes and I'll pick out the key points.")
                 sentences.sortedByDescending { it.length }.take(6).sortedBy { sentences.indexOf(it) }.joinToString("\n") { "• $it" }
             }

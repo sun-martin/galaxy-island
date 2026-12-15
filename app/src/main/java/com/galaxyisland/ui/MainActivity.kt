@@ -277,7 +277,7 @@ private fun HomeScreen(go: (Screen) -> Unit) {
             }
         }
         group("Customise") {
-            NavRow("Live activities", "${config.features.size} of ${com.galaxyisland.settings.Feature.entries.size} enabled",
+            NavRow("Live activities", t("{0} of {1} enabled", config.features.size, com.galaxyisland.settings.Feature.entries.size),
                 Icons.Rounded.Widgets, Color(0xFF5E5CE6)) { go(Screen.FEATURES) }
             RowDivider()
             NavRow(
@@ -296,7 +296,7 @@ private fun HomeScreen(go: (Screen) -> Unit) {
         }
         group("System") {
             NavRow(
-                "Permissions", if (perms.missingRequired == 0) "All required permissions granted" else "${perms.missingRequired} required step(s) left",
+                "Permissions", if (perms.missingRequired == 0) "All required permissions granted" else t("{0} required step(s) left", perms.missingRequired),
                 Icons.Rounded.Security, Color(0xFF30D158),
                 trailing = if (perms.missingRequired == 0) null else "Action needed", trailingColor = Color(0xFFFF9F0A),
             ) { go(Screen.PERMISSIONS) }

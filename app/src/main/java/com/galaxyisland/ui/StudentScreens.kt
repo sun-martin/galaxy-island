@@ -38,6 +38,8 @@ import com.galaxyisland.student.StudentScheduler
 import com.galaxyisland.student.StudentStore
 import com.galaxyisland.student.StudyHelper
 import com.galaxyisland.student.TaskType
+import com.galaxyisland.photo.PhotoText
+import com.galaxyisland.photo.TimetableImport
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -210,7 +212,65 @@ fun TimetableScreen(back: () -> Unit) {
     fun pick(initial: LocalTime, onPicked: (LocalTime) -> Unit) =
         TimePickerDialog(ctx, { _, h, m -> onPicked(LocalTime.of(h, m)) }, initial.hour, initial.minute, true).show()
 
+    val scope = rememberCoroutineScope()
+    var reading by remember { mutableStateOf(false) }
+    var found by remember { mutableStateOf<List<Lesson>?>(null) }
+    val keep = remember { mutableStateListOf<Long>() }
+    var replace by remember { mutableStateOf(false) }
+
     OneUiScreen(title = "Timetable", onBack = back) {
+        group("From a photo") {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(t("Take a photo of your school timetable and I'll fill it in. Hold the phone straight above it so the day names are visible."),
+                    fontSize = 15.sp, lineHeight = 21.sp, color = cs.onSurfaceVariant)
+                if (I18n.code in PhotoText.unsupportedScript) {
+                    Text(t("Photo reading works with Latin letters only, so Cyrillic or Greek text can't be read yet."), fontSize = 15.sp, lineHeight = 21.sp, color = cs.onSurfaceVariant)
+                }
+                PhotoButtons(enabled = !reading) { uri ->
+                    reading = true; found = null
+                    scope.launch {
+                        val lessons = runCatching { TimetableImport.parse(PhotoText.lines(ctx, uri)) }.getOrDefault(emptyList())
+                        found = lessons; keep.clear(); keep.addAll(lessons.map { it.id }); replace = false
+                        reading = false
+                    }
+                }
+                if (reading) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text(t("Reading the photo…"), fontSize = 15.sp, color = cs.onSurfaceVariant)
+                }
+            }
+        }
+        found?.let { list ->
+            if (list.isEmpty()) {
+                item { NoticeCard(t("I couldn't find a timetable in this photo. Try a sharper photo taken straight from above with the day names visible, or add lessons by hand below."), t("OK")) { found = null } }
+            } else {
+                group(t("Found {0} lessons. Check them before adding.", list.size)) {
+                    list.groupBy { it.day }.toSortedMap().forEach { (d, ls) ->
+                        Text(dayName(d), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = STUDENT, modifier = Modifier.padding(start = 20.dp, top = 12.dp))
+                        ls.sortedBy { it.start }.forEach { l ->
+                            Row(Modifier.fillMaxWidth().clickable { if (l.id in keep) keep.remove(l.id) else keep.add(l.id) }.padding(horizontal = 12.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(l.id in keep, { c -> if (c) keep.add(l.id) else keep.remove(l.id) })
+                                Text("${l.start.format(HM)}–${l.end.format(HM)}", fontSize = 15.sp, color = cs.onSurfaceVariant, modifier = Modifier.width(108.dp))
+                                Text(l.subject + if (l.room.isNotBlank()) " · " + l.room else "", fontSize = 17.sp, color = cs.onSurface, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    if (data.lessons.isNotEmpty()) SwitchRow("Replace my current timetable", null, replace) { replace = it }
+                    Row(Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(onClick = { found = null }, modifier = Modifier.weight(1f)) { Text(t("Cancel")) }
+                        Button(enabled = keep.isNotEmpty(), modifier = Modifier.weight(1f), onClick = {
+                            val chosen = list.filter { it.id in keep }
+                            StudentStore.update { it.copy(lessons = (if (replace) emptyList() else it.lessons) + chosen) }
+                            StudentScheduler.rescheduleAll(ctx)
+                            chosen.firstOrNull()?.let { day = it.day }
+                            found = null
+                        }) { Text(t("Add {0} lessons", keep.size)) }
+                    }
+                    InfoText("You can delete or fix any lesson afterwards in the list for each day.")
+                }
+            }
+        }
         item {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -342,6 +402,9 @@ fun StudyScreen(back: () -> Unit) {
     var notes by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var reading by remember { mutableStateOf(false) }
+    var photoNote by remember { mutableStateOf<String?>(null) }
+    var photos by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { OnDeviceAi.refresh() }
 
     OneUiScreen(title = "Study helper", subtitle = if (ai == OnDeviceAi.State.READY) "Runs on your phone" else null, onBack = back) {
@@ -359,7 +422,28 @@ fun StudyScreen(back: () -> Unit) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SubjectField(subject) { subject = it }
                 OutlinedTextField(topic, { topic = it }, Modifier.fillMaxWidth(), label = { Text(t("Topic, for example Photosynthesis")) }, singleLine = true)
-                OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth().heightIn(min = 120.dp), label = { Text(t("Your notes (optional)")) })
+                OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 320.dp), label = { Text(t("Your notes (optional)")) })
+                Text(t("Photo of the board, a handout or your notes"), fontSize = 15.sp, color = cs.onSurface)
+                PhotoButtons(enabled = !reading && !busy) { uri ->
+                    reading = true; photoNote = null
+                    scope.launch {
+                        val text = runCatching { PhotoText.plain(ctx, uri) }.getOrDefault("")
+                        if (text.isBlank()) {
+                            photoNote = t("I couldn't read any text in this photo. Try a sharper photo in good light.")
+                        } else {
+                            notes = if (notes.isBlank()) text else notes.trimEnd() + "\n\n" + text
+                            photos++
+                            photoNote = if (photos == 1) t("Added the text from the photo to your notes. Check it, then choose what to make.")
+                                else t("Added the text from {0} photos to your notes.", photos)
+                        }
+                        reading = false
+                    }
+                }
+                if (reading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                photoNote?.let { Text(it, fontSize = 15.sp, lineHeight = 21.sp, color = STUDENT) }
+                if (I18n.code in PhotoText.unsupportedScript) {
+                    Text(t("Photo reading works with Latin letters only, so Cyrillic or Greek text can't be read yet."), fontSize = 14.sp, lineHeight = 20.sp, color = cs.onSurfaceVariant)
+                }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StudyHelper.Kind.entries.forEach { k ->
                         Button(enabled = !busy && (subject.isNotBlank() || topic.isNotBlank() || notes.isNotBlank()), onClick = {
@@ -384,6 +468,7 @@ fun StudyScreen(back: () -> Unit) {
                 }
             }
         }
+        footnote("Photos are read on your phone and aren't saved. Printed text and neat handwriting work best.")
         footnote("Answers can contain mistakes. Check important facts in your textbook.")
     }
 }

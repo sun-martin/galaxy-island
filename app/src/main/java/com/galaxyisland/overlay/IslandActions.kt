@@ -96,7 +96,7 @@ class IslandActions(private val context: Context) : IslandCallbacks {
         app.hub.removeTransient(alert.key)
         app.hub.flash(
             com.galaxyisland.model.StatusAlert(
-                com.galaxyisland.model.StatusKind.INFO, if (ok) "Sent to ${alert.title}" else "Couldn't send", text,
+                com.galaxyisland.model.StatusKind.INFO, if (ok) com.galaxyisland.i18n.t("Sent to {0}", alert.title) else "Couldn't send", text,
                 feature = com.galaxyisland.settings.Feature.NOTIFICATIONS,
             ),
             1800,
@@ -157,7 +157,7 @@ class IslandActions(private val context: Context) : IslandCallbacks {
         val own = call.actions.firstOrNull { a -> END_WORDS.any { it in a.label.lowercase() } }
         if (own?.intent != null) { own.intent.sendSafely(context); return }
         if (call.packageName in PHONE_APPS && PhoneControl.endCall(context)) return
-        info("Can't hang up from the island", "${call.appLabel} doesn't allow it — opening the call")
+        info("Can't hang up from the island", com.galaxyisland.i18n.t("{0} doesn't allow it — opening the call", call.appLabel))
         open(call)
     }
 

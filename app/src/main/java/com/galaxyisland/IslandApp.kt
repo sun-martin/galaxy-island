@@ -80,7 +80,7 @@ class IslandApp : Application() {
         timer = TimerController(this, scope) { finished ->
             hub.flash(
                 StatusAlert(
-                    StatusKind.TIMER_DONE, "${finished.label} finished",
+                    StatusKind.TIMER_DONE, com.galaxyisland.i18n.t("{0} finished", com.galaxyisland.i18n.t(finished.label)),
                     formatDuration(finished.totalMs), 0f, feature = Feature.TIMER,
                     contentIntent = timer.openTimerIntent(),
                 ),
