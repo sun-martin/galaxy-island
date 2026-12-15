@@ -143,6 +143,16 @@ object TimetableImport {
     private val SURNAME = Regex("\\p{Ll}(?:ová|ova|ský|ská|cký|cká|ný|ná|ski|ska|cka|ović|ević|ić|escu|eanu|oglu)$")
     private val ROOM_TOKEN = Regex("^(?:(?:uč|uc|tr|č|c|r|rm|room|raum|sala|aula|učebňa)\\.?\\s?)?[A-Za-z]{0,3}[-.]?\\d{1,3}[a-zA-Z]?$", RegexOption.IGNORE_CASE)
 
+    /** A capitalised word with a typical surname ending ("Nováková", "Kovačević"); lower-case words like "výchova" are not. */
+    private fun looksLikeSurname(w: String) = w.firstOrNull()?.isUpperCase() == true && SURNAME.containsMatchIn(w)
+
+    /** Matches a subject name ("Matematika", "Biology"), not just a short code. */
+    private fun isSubjectName(text: String): Boolean {
+        val n = norm(text)
+        return n.split(' ', '-', '/').any { w -> w.length >= 3 && SUBJECT_STARTS.any { w.startsWith(it) } } ||
+            SUBJECT_STARTS.any { it.contains(' ') && n.startsWith(it) }
+    }
+
     private fun isSubject(text: String): Boolean {
         val n = norm(text)
         if (n in SUBJECT_CODES) return true
@@ -153,7 +163,7 @@ object TimetableImport {
     private fun isTeacher(text: String): Boolean {
         val t = text.trim()
         if (isSubject(t)) return false
-        return TITLE.containsMatchIn(t) || INITIAL_NAME.containsMatchIn(t) || t.split(' ').any { SURNAME.containsMatchIn(it) }
+        return TITLE.containsMatchIn(t) || INITIAL_NAME.containsMatchIn(t) || t.split(' ').any { looksLikeSurname(it) }
     }
 
     /**
@@ -173,11 +183,11 @@ object TimetableImport {
             if (kept.length >= 1 && kept.any { it.isLetter() }) pieces += kept to l.box.height()
         }
         if (pieces.isEmpty()) return null
-        val raw = pieces.firstOrNull { isSubject(it.first) || it.first.split(' ').any { w -> isSubject(w) } }?.first
+        // 1. A real subject name wins. 2. Otherwise the biggest text that isn't a person (timetables
+        //    print the subject largest; short codes like "MAT" land here). 3. Only a teacher: skip.
+        val raw = pieces.filter { isSubjectName(it.first) }.maxByOrNull { it.second }?.first
             ?: pieces.filter { !isTeacher(it.first) }.maxByOrNull { it.second }?.first
-            // A lone line that isn't clearly a person is most likely the subject.
-            ?: pieces.singleOrNull()?.first?.takeIf { !TITLE.containsMatchIn(it) && !INITIAL_NAME.containsMatchIn(it) }
-            ?: return null // only a teacher's name in this cell
+            ?: return null
         val subject = withoutTeacher(raw)
         if (subject.length < 2 && norm(subject) !in SUBJECT_CODES) return null
         return subject to room
@@ -192,13 +202,13 @@ object TimetableImport {
         if (first >= 0) {
             val out = mutableListOf(words[first])
             for (w in words.drop(first + 1)) {
-                val continues = isSubject(w) || (w.firstOrNull()?.isLowerCase() == true && !SURNAME.containsMatchIn(w)) || w.all { !it.isLetter() } && w.length <= 2
+                val continues = isSubject(w) || w.firstOrNull()?.isLowerCase() == true || w.all { !it.isLetter() } && w.length <= 2
                 if (!continues) break
                 out += w
             }
             return out.joinToString(" ")
         }
-        return words.filter { w -> !SURNAME.containsMatchIn(w) && !TITLE.containsMatchIn("$w ") }.joinToString(" ").ifBlank { text }
+        return words.filter { w -> !looksLikeSurname(w) && !TITLE.containsMatchIn("$w ") }.joinToString(" ").ifBlank { text }
     }
 
     private fun geometric(lines: List<TextLine>): List<Lesson> {
