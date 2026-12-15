@@ -45,7 +45,23 @@ object TimetableImport {
         m
     }
 
-    fun dayOf(text: String): DayOfWeek? = dayWords[norm(text)]
+    /** Same words with accents kept: "št" is Thursday, "st" is Wednesday in Slovak. */
+    private val exactDayWords: Map<String, DayOfWeek> by lazy {
+        val m = HashMap<String, DayOfWeek>()
+        val codes = listOf(I18n.code, "en") + I18n.LANGS.map { it.code }
+        for (code in codes.distinct()) {
+            val loc = Locale.forLanguageTag(if (code == "sr") "sr-Latn" else code)
+            for (d in DayOfWeek.entries) for (style in listOf(TextStyle.FULL, TextStyle.FULL_STANDALONE, TextStyle.SHORT, TextStyle.SHORT_STANDALONE)) {
+                val w = d.getDisplayName(style, loc).lowercase(Locale.ROOT).trim('.', ' ')
+                if (w.length >= 2) m.putIfAbsent(w, d)
+            }
+        }
+        m["št"] = DayOfWeek.THURSDAY; m["čt"] = DayOfWeek.THURSDAY; m["st"] = DayOfWeek.WEDNESDAY
+        m
+    }
+
+    fun dayOf(text: String): DayOfWeek? =
+        exactDayWords[text.lowercase(Locale.ROOT).trim().trim('.', ':', ',', ';', ' ')] ?: dayWords[norm(text)]
 
     private val TIME = Regex("(\\d{1,2})[:.](\\d{2})")
     private val SLOT_NO = Regex("^(\\d{1,2})\\s*\\.?$")
@@ -61,23 +77,29 @@ object TimetableImport {
         return start to start.plusMinutes(45)
     }
 
-    suspend fun parse(lines: List<TextLine>): List<Lesson> {
-        if (lines.isEmpty()) return emptyList()
-        if (OnDeviceAi.ready) ai(lines).takeIf { it.isNotEmpty() }?.let { return it }
-        return geometric(lines)
+    /** [words] are single words with their boxes, from [PhotoText.words]. */
+    suspend fun parse(words: List<TextLine>): List<Lesson> {
+        if (words.isEmpty()) return emptyList()
+        // The layout reader is exact for grid timetables; the AI is the fallback for unusual ones.
+        geometric(words).takeIf { it.size >= 3 }?.let { return it }
+        if (OnDeviceAi.ready) ai(words).takeIf { it.isNotEmpty() }?.let { return it }
+        return geometric(words)
     }
 
     // ---- with Gemini Nano ----
 
     private suspend fun ai(lines: List<TextLine>): List<Lesson> {
         val prompt = buildString {
-            appendLine("This is the text of a photographed school timetable, row by row, cells separated by \" | \".")
+            appendLine("This is the text of a photographed school timetable, row by row, words separated by \" | \".")
             appendLine("List every lesson, one per line, exactly as: DAY|START|END|SUBJECT|ROOM")
             appendLine("DAY is MON, TUE, WED, THU, FRI, SAT or SUN. START and END are 24-hour HH:MM. If the table only numbers the lessons, use 08:00-08:45, 08:55-09:40, 10:00-10:45, 10:55-11:40, 11:50-12:35, 12:45-13:30, 13:40-14:25, 14:35-15:20 for lessons 1 to 8.")
             appendLine("Cells often hold three things: the SUBJECT (a school subject such as Maths, Matematika, MAT, SJL, Biology), the TEACHER (a person's name, initials or a short code such as Nov, Mgr. Nováková, J. Smith) and the ROOM (usually a number such as 112 or U3).")
             appendLine("SUBJECT must be the school subject, never the teacher. Leave the teacher out completely. ROOM may be empty. Keep subject names as written. Output nothing else.")
             appendLine()
-            append(PhotoText.table(lines))
+            appendLine("Words marked with * are printed small: in school timetables those are almost always the teacher or the room, not the subject.")
+            appendLine()
+            val big = median(lines.map { it.box.height().toFloat() }.sortedDescending().take((lines.size / 3).coerceAtLeast(1)))
+            append(PhotoText.rows(lines).joinToString("\n") { r -> r.joinToString(" | ") { w -> if (w.box.height() < big * 0.6f) "*" + w.text else w.text } })
         }
         val out = OnDeviceAi.ask(prompt, 45_000) ?: return emptyList()
         val days = mapOf("MON" to DayOfWeek.MONDAY, "TUE" to DayOfWeek.TUESDAY, "WED" to DayOfWeek.WEDNESDAY, "THU" to DayOfWeek.THURSDAY,
@@ -171,16 +193,16 @@ object TimetableImport {
      * subject is the part that looks like a school subject; failing that, the biggest text in
      * the cell (timetables print the subject largest). Teachers are left out.
      */
-    private fun readCell(slot: List<TextLine>): Pair<String, String>? {
+    private fun readCell(lines: List<Pair<String, Int>>): Pair<String, String>? {
         var room = ""
         val pieces = mutableListOf<Pair<String, Int>>() // text, letter height
-        for (l in slot) {
-            val kept = l.text.trim().split(Regex("\\s+")).filter { tok ->
+        for ((text, height) in lines) {
+            val kept = text.trim().split(Regex("\\s+")).filter { tok ->
                 val isRoom = ROOM_TOKEN.matches(tok) && tok.any(Char::isDigit)
                 if (isRoom && room.isEmpty()) room = tok
                 !isRoom && !ROOM_WORD.matches(tok)
             }.joinToString(" ").trim().trim(',', ';', '/', '|', '-', '·')
-            if (kept.length >= 1 && kept.any { it.isLetter() }) pieces += kept to l.box.height()
+            if (kept.length >= 1 && kept.any { it.isLetter() }) pieces += kept to height
         }
         if (pieces.isEmpty()) return null
         // 1. A real subject name wins. 2. Otherwise the biggest text that isn't a person (timetables
@@ -211,58 +233,96 @@ object TimetableImport {
         return words.filter { w -> !looksLikeSurname(w) && !TITLE.containsMatchIn("$w ") }.joinToString(" ").ifBlank { text }
     }
 
-    private fun geometric(lines: List<TextLine>): List<Lesson> {
-        val dayLabels = lines.mapNotNull { l -> dayOf(l.text)?.let { l to it } }
-            .groupBy { it.second }.map { (_, v) -> v.minByOrNull { it.first.box.left + it.first.box.top }!! }
-        if (dayLabels.size < 2) return emptyList()
-        val xs = dayLabels.map { it.first.cx }; val ys = dayLabels.map { it.first.cy }
-        val daysInColumn = (ys.max() - ys.min()) > (xs.max() - xs.min()) // days listed down the left side
+    private fun median(v: List<Float>) = v.sorted().let { if (it.isEmpty()) 0f else it[it.size / 2] }
+
+    /**
+     * Lays the table out from where each word sits. Works with days down the side (EduPage,
+     * most school systems) or across the top. Lesson columns come from the header (numbers or
+     * times); without a header, from where the big subject words sit. Inside each cell the
+     * big word is the subject; small ones are the teacher and the room.
+     */
+    private fun geometric(words: List<TextLine>): List<Lesson> {
+        val candidates = words.mapNotNull { l -> dayOf(l.text)?.let { l to it } }
+        if (candidates.size < 2) return emptyList()
+        val daysInColumn = candidates.map { it.first.cy }.let { it.max() - it.min() } >
+            candidates.map { it.first.cx }.let { it.max() - it.min() }
+        // Real day labels line up along one edge; drop stray matches inside the table.
+        val edge = median(candidates.map { if (daysInColumn) it.first.cx else it.first.cy })
+        val tol = median(candidates.map { (if (daysInColumn) it.first.box.width() else it.first.box.height()).toFloat() }) * 2f + 20f
+        val aligned = candidates.filter { abs((if (daysInColumn) it.first.cx else it.first.cy) - edge) < tol }
+            .sortedBy { if (daysInColumn) it.first.cy else it.first.cx }
+        if (aligned.size < 2 || aligned.size > 7) return emptyList()
+        // Days always run in order; if one was misread (št → st), count on from the first.
+        val inOrder = aligned.zipWithNext().all { (a, b) -> b.second > a.second }
+        val dayLabels = if (inOrder) aligned else aligned.mapIndexed { i, (l, _) -> l to aligned[0].second.plus(i.toLong()) }
+
+        val across = { l: TextLine -> if (daysInColumn) l.cy else l.cx } // which day
+        val along = { l: TextLine -> if (daysInColumn) l.cx else l.cy }  // which lesson
         val labelSet = dayLabels.map { it.first }.toSet()
-        val others = lines.filter { it !in labelSet }
+        val labelEnd = if (daysInColumn) dayLabels.maxOf { it.first.box.right } else dayLabels.maxOf { it.first.box.bottom }
+        // The first day's band starts halfway between its label and the next one's, mirrored upwards.
+        val firstBand = across(dayLabels[0].first) - (across(dayLabels[1].first) - across(dayLabels[0].first)) / 2
+        val beforeDays = { l: TextLine -> across(l) < firstBand }
 
-        // Slot headers: lesson numbers or times running along the other axis.
-        val firstDayEdge = if (daysInColumn) dayLabels.minOf { it.first.box.top } else dayLabels.minOf { it.first.box.left }
-        val headers = others.filter { l ->
-            val before = if (daysInColumn) l.box.bottom <= firstDayEdge + 4 else l.box.right <= firstDayEdge + 4
-            before && (times(l.text).isNotEmpty() || SLOT_NO.matches(l.text.trim()))
+        // ---- lesson columns ----
+        val headerWords = words.filter { it !in labelSet && beforeDays(it) }
+        val rangeHeaders = headerWords.filter { times(it.text).size >= 2 }
+        val numberHeaders = headerWords.filter { SLOT_NO.matches(it.text.trim()) }
+        data class Col(val pos: Float, val start: LocalTime, val end: LocalTime)
+        var cols: List<Col> = when {
+            rangeHeaders.size >= 2 -> rangeHeaders.map { h -> val ts = times(h.text); Col(along(h), ts[0], ts[1]) }
+            numberHeaders.size >= 2 -> numberHeaders.map { h ->
+                val n = h.text.trim().trimEnd('.').toInt()
+                // A time range printed right under or beside the number wins over the default.
+                val near = headerWords.filter { times(it.text).isNotEmpty() && abs(along(it) - along(h)) < h.box.width() * 3 + 30 }
+                    .minByOrNull { abs(along(it) - along(h)) }?.let { times(it.text) }
+                val (s0, e0) = when {
+                    near != null && near.size >= 2 -> near[0] to near[1]
+                    near != null && near.size == 1 -> near[0] to near[0].plusMinutes(45)
+                    else -> defaultSlot(n)
+                }
+                Col(along(h), s0, e0)
+            }
+            else -> emptyList()
+        }.sortedBy { it.pos }.distinctBy { (it.pos / 8).toInt() }
+
+        val body = words.filter { it !in labelSet && !beforeDays(it) &&
+            (if (daysInColumn) it.box.left >= labelEnd - 4 else it.box.top >= labelEnd - 4) &&
+            !SLOT_NO.matches(it.text.trim()) && times(it.text).isEmpty() }
+        if (body.isEmpty()) return emptyList()
+
+        // No header: the big words (subjects) mark the columns.
+        if (cols.size < 2) {
+            val big = median(body.map { it.box.height().toFloat() }.sortedDescending().take((body.size / 3).coerceAtLeast(1)))
+            val anchors = body.filter { it.box.height() >= big * 0.75f }.map(along).sorted()
+            val centers = mutableListOf<MutableList<Float>>()
+            for (a in anchors) if (centers.isNotEmpty() && a - centers.last().last() < big * 1.5f) centers.last() += a else centers += mutableListOf(a)
+            cols = centers.map { it.average().toFloat() }.mapIndexed { n, p -> val (s0, e0) = defaultSlot(n + 1); Col(p, s0, e0) }
+                .distinctBy { (it.pos / 8).toInt() }
         }
-        val cells = others.filter { it !in headers && !SLOT_NO.matches(it.text.trim()) && times(it.text).isEmpty() }
+        if (cols.isEmpty()) return emptyList()
+        val spacing = if (cols.size >= 2) median(cols.zipWithNext { a, b -> b.pos - a.pos }) else Float.MAX_VALUE
 
-        val sortedDays = dayLabels.sortedBy { if (daysInColumn) it.first.cy else it.first.cx }
+        // ---- fill the cells ----
         var id = System.currentTimeMillis()
         val lessons = mutableListOf<Lesson>()
-        sortedDays.forEachIndexed { i, (label, day) ->
-            // The band of this day reaches halfway to its neighbours.
-            val pos = { l: TextLine -> if (daysInColumn) l.cy else l.cx }
-            val prev = sortedDays.getOrNull(i - 1)?.first?.let(pos)
-            val next = sortedDays.getOrNull(i + 1)?.first?.let(pos)
-            val me = pos(label)
-            val lo = prev?.let { (it + me) / 2 } ?: (me - (next?.let { it - me } ?: 200f) / 2)
-            val hi = next?.let { (it + me) / 2 } ?: (me + (prev?.let { me - it } ?: 200f) / 2)
-            val mine = cells.filter { val p = pos(it); p >= lo && p < hi }
-                .filter { if (daysInColumn) it.box.left >= label.box.right - 4 else it.box.top >= label.box.bottom - 4 }
-                .sortedBy { if (daysInColumn) it.cx else it.cy }
-            // Cells that sit at the same slot (subject + room on two lines) belong together.
-            val slots = mutableListOf<MutableList<TextLine>>()
-            for (c in mine) {
-                val last = slots.lastOrNull()?.last()
-                val along = { l: TextLine -> if (daysInColumn) l.cx else l.cy }
-                val size = if (daysInColumn) c.box.width() / 2f else c.box.height().toFloat()
-                if (last != null && abs(along(last) - along(c)) < size.coerceAtLeast(20f)) slots.last() += c else slots += mutableListOf(c)
+        dayLabels.forEachIndexed { i, (label, day) ->
+            val me = across(label)
+            val prev = dayLabels.getOrNull(i - 1)?.first?.let(across)
+            val next = dayLabels.getOrNull(i + 1)?.first?.let(across)
+            val lo = prev?.let { (it + me) / 2 } ?: (me - (next?.let { it - me } ?: 400f) / 2)
+            val hi = next?.let { (it + me) / 2 } ?: (me + (prev?.let { me - it } ?: 400f) / 2)
+            val inDay = body.filter { across(it) >= lo && across(it) < hi }
+            val byCol = inDay.groupBy { w ->
+                val c = cols.minByOrNull { abs(it.pos - along(w)) }!!
+                if (abs(c.pos - along(w)) <= spacing * 0.6f) c else null
             }
-            slots.forEachIndexed { n, slot ->
-                val along = slot.map { if (daysInColumn) it.cx else it.cy }.average().toFloat()
-                val header = headers.minByOrNull { abs((if (daysInColumn) it.cx else it.cy) - along) }
-                val (start, end) = header?.let { h ->
-                    val ts = times(h.text)
-                    when {
-                        ts.size >= 2 -> ts[0] to ts[1]
-                        ts.size == 1 -> ts[0] to ts[0].plusMinutes(45)
-                        else -> defaultSlot(SLOT_NO.find(h.text.trim())?.groupValues?.get(1)?.toInt() ?: (n + 1))
-                    }
-                } ?: defaultSlot(n + 1)
-                val (subject, room) = readCell(slot) ?: return@forEachIndexed
-                lessons += Lesson(id++, day, start, end, subject, room)
+            for (c in cols) {
+                val cellWords = byCol[c] ?: continue
+                // Words on the same line inside the cell form one piece ("Telesná výchova").
+                val pieces = PhotoText.rows(cellWords).map { r -> r.joinToString(" ") { it.text } to r.maxOf { it.box.height() } }
+                val (subject, room) = readCell(pieces) ?: continue
+                lessons += Lesson(id++, day, c.start, c.end, subject, room)
             }
         }
         return lessons

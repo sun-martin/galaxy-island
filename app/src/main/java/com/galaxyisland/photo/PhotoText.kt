@@ -36,6 +36,24 @@ object PhotoText {
         }
     }
 
+    /**
+     * Single words with their boxes. Tables need this: the recogniser happily joins neighbouring
+     * cells ("TDK MAT PRO") into one line, but each word keeps its own position and size.
+     */
+    suspend fun words(ctx: Context, uri: Uri): List<TextLine> {
+        val image = InputImage.fromFilePath(ctx, uri)
+        val client = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        try {
+            val result = client.process(image).await()
+            return result.textBlocks.flatMap { b -> b.lines }.flatMap { l -> l.elements }.mapNotNull { e ->
+                val box = e.boundingBox ?: return@mapNotNull null
+                e.text.trim().takeIf { it.isNotEmpty() }?.let { TextLine(it, box) }
+            }
+        } finally {
+            client.close()
+        }
+    }
+
     /** Plain text in reading order: blocks top to bottom, lines inside each block. */
     suspend fun plain(ctx: Context, uri: Uri): String {
         val image = InputImage.fromFilePath(ctx, uri)

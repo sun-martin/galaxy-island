@@ -231,7 +231,7 @@ fun TimetableScreen(back: () -> Unit) {
                 PhotoButtons(enabled = !reading) { uri ->
                     reading = true; found = null
                     scope.launch {
-                        val r = runCatching { TimetableImport.parse(PhotoText.lines(ctx, uri)) }
+                        val r = runCatching { TimetableImport.parse(PhotoText.words(ctx, uri)) }
                         readerError = r.exceptionOrNull()?.let { t("The photo reader is still being set up by Google Play services. Try again in a minute.") }
                         val lessons = r.getOrDefault(emptyList())
                         found = if (readerError != null) null else lessons; keep.clear(); keep.addAll(lessons.map { it.id }); replace = false
