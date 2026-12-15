@@ -30,6 +30,9 @@ data class StudentData(
     val eveningHour: Int = 18,
     /** True where 1 is the best grade (Slovakia, Czechia, Germany…); false where higher is better. */
     val lowIsBest: Boolean = true,
+    /** Days in a row with some learning done (homework ticked, study help used, quiz finished). */
+    val streak: Int = 0,
+    val streakDay: LocalDate? = null,
 )
 
 object StudentStore {
@@ -70,6 +73,21 @@ object StudentStore {
         return null
     }
 
+    /** Counts today towards the streak. Returns true the first time it's called on a new day. */
+    fun markProgress(today: LocalDate = LocalDate.now()): Boolean {
+        val d = current
+        if (d.streakDay == today) return false
+        val next = if (d.streakDay == today.minusDays(1)) d.streak + 1 else 1
+        update { it.copy(streak = next, streakDay = today) }
+        return true
+    }
+
+    /** The streak as it stands today (0 if the last learning day was before yesterday). */
+    fun liveStreak(today: LocalDate = LocalDate.now()): Int {
+        val d = current
+        return if (d.streakDay == today || d.streakDay == today.minusDays(1)) d.streak else 0
+    }
+
     fun openTasks() = current.tasks.filter { !it.done }.sortedWith(compareBy({ it.due }, { it.type != TaskType.TEST }))
 
     /** Weighted average per subject. */
@@ -99,6 +117,8 @@ object StudentStore {
                 lessonHeadsUpMin = o.optInt("headsUp", d.lessonHeadsUpMin),
                 eveningHour = o.optInt("evening", d.eveningHour),
                 lowIsBest = o.optBoolean("lowIsBest", d.lowIsBest),
+                streak = o.optInt("streak", 0),
+                streakDay = o.optString("streakDay").takeIf { it.isNotBlank() }?.let { LocalDate.parse(it) },
             )
         }.getOrDefault(StudentData())
     }
@@ -119,6 +139,8 @@ object StudentStore {
             .put("headsUp", d.lessonHeadsUpMin)
             .put("evening", d.eveningHour)
             .put("lowIsBest", d.lowIsBest)
+            .put("streak", d.streak)
+            .put("streakDay", d.streakDay?.toString() ?: "")
         appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("data", o.toString()).apply()
     }
 }

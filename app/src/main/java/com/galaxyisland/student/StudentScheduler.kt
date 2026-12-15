@@ -147,7 +147,8 @@ object StudyHelper {
         val lang = language()
         val about = listOf(subject, topic).filter { it.isNotBlank() }.joinToString(": ")
         if (OnDeviceAi.ready) {
-            val prompt = when (kind) {
+            val tone = " Write for a student aged 10 to 15: friendly and encouraging, simple words, short sentences, a couple of fitting emojis are fine."
+            val prompt = tone + " " + when (kind) {
                 Kind.SUMMARY -> "Summarize this lecture for a secondary-school student in $lang" +
                     (if (about.isNotBlank()) " (topic: \"$about\")" else "") +
                     ": a one-sentence overview, then 5 to 8 short bullet points with the main ideas, terms and definitions. " +
@@ -158,7 +159,7 @@ object StudyHelper {
                     (if (notes.isNotBlank()) " Base it on these class notes:\n$notes" else "")
                 Kind.NOTES -> "Write clear study notes in $lang about \"$about\" for a student: 5 to 8 short bullet points with the key facts and terms." +
                     (if (notes.isNotBlank()) " Use only these class notes:\n$notes" else "")
-                Kind.QUIZ -> "Write a quiz in $lang about \"$about\" for a student: 5 questions, each with the answer on the next line starting with \"→\"." +
+                Kind.QUIZ -> "Write a quiz in $lang about \"$about\" for a student: 6 short questions, one per line, each followed on the next line by its short answer starting with \"→\". No numbering, no other text." +
                     (if (notes.isNotBlank()) " Use these class notes:\n$notes" else "")
                 Kind.PLAN -> {
                     val days = testDate?.let { java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), it).coerceAtLeast(1) } ?: 5
