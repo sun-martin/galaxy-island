@@ -46,6 +46,7 @@ import com.galaxyisland.student.StudyHelper
 import com.galaxyisland.student.TaskType
 import com.galaxyisland.photo.PhotoText
 import com.galaxyisland.photo.TimetableImport
+import com.galaxyisland.photo.HomeworkImport
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -60,10 +61,10 @@ import java.util.Locale
 private val HM = DateTimeFormatter.ofPattern("H:mm")
 private val STUDENT = Color(0xFF34C3A0)
 
-private fun dayName(d: DayOfWeek) = d.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()).replaceFirstChar { it.uppercase() }
+internal fun dayName(d: DayOfWeek) = d.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()).replaceFirstChar { it.uppercase() }
 private fun dayShort(d: DayOfWeek) = d.getDisplayName(TextStyle.SHORT_STANDALONE, Locale.getDefault()).replaceFirstChar { it.uppercase() }
 
-private fun dueText(d: LocalDate): String {
+internal fun dueText(d: LocalDate): String {
     val days = ChronoUnit.DAYS.between(LocalDate.now(), d)
     return when {
         days < 0 -> t("Overdue")
@@ -85,7 +86,7 @@ private fun Card(content: @Composable ColumnScope.() -> Unit) {
 
 /** Subject field with one-tap chips of subjects already used. */
 @Composable
-private fun SubjectField(value: String, onChange: (String) -> Unit) {
+internal fun SubjectField(value: String, onChange: (String) -> Unit) {
     val subjects = remember(StudentStore.data.collectAsState().value) { StudentStore.subjects() }
     OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text(t("Subject")) }, singleLine = true)
     if (subjects.isNotEmpty()) {
@@ -163,12 +164,14 @@ fun StudentHomeScreen(go: (Screen) -> Unit) {
                 open.take(5).forEach { task -> TaskRow(task) { cheer = randomCheer() } }
             }
             RowDivider()
-            NavRow("Add homework or a test", if (open.size > 5) t("See all {0}", open.size) else null, Icons.Rounded.Add, STUDENT) { go(Screen.SCHOOL_TASKS) }
+            NavRow("Add homework or a test", if (open.size > 5) t("See all {0}", open.size) else "Type it in or add a screenshot", Icons.Rounded.Add, STUDENT) { go(Screen.SCHOOL_TASKS) }
         }
 
         group {
+            NavRow("Calendar", "Homework and tests by day", Icons.Rounded.CalendarMonth, Color(0xFFE4573D)) { go(Screen.CALENDAR) }
+            RowDivider()
             NavRow("Timetable", if (data.lessons.isEmpty()) "Not added yet" else t("{0} lessons a week", data.lessons.size),
-                Icons.Rounded.CalendarMonth, STUDENT) { go(Screen.TIMETABLE) }
+                Icons.Rounded.ViewWeek, STUDENT) { go(Screen.TIMETABLE) }
             RowDivider()
             NavRow("Help me learn", "Explain, summarize and quiz", Icons.Rounded.School, Color(0xFF6B4FD8)) { go(Screen.STUDY) }
             RowDivider()
@@ -462,8 +465,80 @@ fun SchoolTasksScreen(back: () -> Unit) {
     var cheer by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(cheer) { if (cheer != null) { kotlinx.coroutines.delay(3000); cheer = null } }
 
+    val scope = rememberCoroutineScope()
+    var reading by remember { mutableStateOf(false) }
+    var readError by remember { mutableStateOf<String?>(null) }
+    var found by remember { mutableStateOf(false) }
+    val drafts = remember { mutableStateListOf<HomeworkImport.Draft>() }
+    val keep = remember { mutableStateListOf<Long>() }
+
     OneUiScreen(title = "Homework and tests", onBack = back) {
         item { ReminderPermissionCards() }
+        group("From a screenshot") {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(t("Add a screenshot of your homework or tests (from EduPage, a class chat or the board) and I'll remind you before each one."),
+                    fontSize = 15.sp, lineHeight = 21.sp, color = cs.onSurfaceVariant)
+                PhotoButtons(enabled = !reading) { uri ->
+                    reading = true; readError = null; found = false
+                    scope.launch {
+                        val r = runCatching { HomeworkImport.parse(PhotoText.lines(ctx, uri), data.lessons.map { it.subject }.distinct()) }
+                        readError = r.exceptionOrNull()?.let { t("The photo reader is still being set up by Google Play services. Try again in a minute.") }
+                        drafts.clear(); drafts.addAll(r.getOrDefault(emptyList()))
+                        keep.clear(); keep.addAll(drafts.map { it.id })
+                        found = readError == null
+                        reading = false
+                    }
+                }
+                if (reading) { LinearProgressIndicator(Modifier.fillMaxWidth(), color = STUDENT); Text(t("Reading the photo…"), fontSize = 15.sp, color = cs.onSurfaceVariant) }
+                readError?.let { Text(it, fontSize = 15.sp, color = cs.error) }
+            }
+        }
+        if (found && drafts.isEmpty()) item {
+            NoticeCard(t("I couldn't find homework or tests in this picture. Make sure the subject and the date are in the screenshot, or add them by hand below."), t("OK")) { found = false }
+        }
+        if (found && drafts.isNotEmpty()) group(t("Found {0}. Check them before adding.", drafts.size)) {
+            drafts.forEachIndexed { i, d ->
+                if (i > 0) RowDivider()
+                Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(d.id in keep, { c -> if (c) keep.add(d.id) else keep.remove(d.id) })
+                    SubjectBadge(d.subject, 38.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(d.subject, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                        if (d.title.isNotBlank()) Text(d.title, fontSize = 14.sp, color = cs.onSurfaceVariant, maxLines = 2)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                            val isTest = d.type == TaskType.TEST
+                            Text(if (isTest) t("Test") else t("Homework"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                                color = if (isTest) Color(0xFFE4573D) else STUDENT,
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                                    .border(1.dp, if (isTest) Color(0xFFE4573D) else STUDENT, RoundedCornerShape(8.dp))
+                                    .clickable { drafts[i] = d.copy(type = if (isTest) TaskType.HOMEWORK else TaskType.TEST) }
+                                    .padding(horizontal = 8.dp, vertical = 3.dp))
+                            Text(if (d.dateGuessed) t("Pick a date") else dueText(d.due), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                                color = if (d.dateGuessed) cs.error else cs.onSurface,
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                                    .border(1.dp, if (d.dateGuessed) cs.error else cs.onSurfaceVariant.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        DatePickerDialog(ctx, { _, y, m, dd -> drafts[i] = d.copy(due = LocalDate.of(y, m + 1, dd), dateGuessed = false) },
+                                            d.due.year, d.due.monthValue - 1, d.due.dayOfMonth).show()
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 3.dp))
+                        }
+                    }
+                }
+            }
+            InfoText("Tap the type or the date to change it.")
+            Row(Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = { found = false; drafts.clear() }, modifier = Modifier.weight(1f)) { Text(t("Cancel")) }
+                Button(enabled = keep.isNotEmpty(), modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = STUDENT), onClick = {
+                    val chosen = drafts.filter { it.id in keep }.map { it.toTask() }
+                    StudentStore.update { it.copy(tasks = it.tasks + chosen) }
+                    StudentScheduler.rescheduleAll(ctx)
+                    found = false; drafts.clear()
+                    cheer = t("Added. I'll remind you the evening before.")
+                }) { Text(t("Add {0}", keep.size)) }
+            }
+        }
         group("Add") {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {

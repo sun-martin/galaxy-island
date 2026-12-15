@@ -70,7 +70,7 @@ enum class Screen {
     /** Mode switch, assistant (Standard) and the Simple-mode screens. */
     MODE, ASSISTANT, COMPANION, MEDICINES, FAMILY,
     /** Language picker and the Student-mode screens. */
-    LANGUAGE, TIMETABLE, SCHOOL_TASKS, STUDY, GRADES,
+    LANGUAGE, TIMETABLE, SCHOOL_TASKS, STUDY, GRADES, CALENDAR,
     /** The full island settings, reached from the Simple-mode home. */
     CLASSIC,
 }
@@ -175,6 +175,7 @@ private fun AppRoot(requested: Screen?, consumed: () -> Unit) {
             Screen.SCHOOL_TASKS -> SchoolTasksScreen(back)
             Screen.STUDY -> StudyScreen(back)
             Screen.GRADES -> GradesScreen(back)
+            Screen.CALENDAR -> StudentCalendarScreen(back) { go(Screen.SCHOOL_TASKS) }
             Screen.CLASSIC -> HomeScreen(go)
             Screen.MODE -> ModeChoiceScreen(onBack = back) { m ->
                 com.galaxyisland.mode.ModeStore.set(ctx, m)

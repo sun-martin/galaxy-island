@@ -175,7 +175,7 @@ object TimetableImport {
             SUBJECT_STARTS.any { it.contains(' ') && n.startsWith(it) }
     }
 
-    private fun isSubject(text: String): Boolean {
+    internal fun isSubject(text: String): Boolean {
         val n = norm(text)
         if (n in SUBJECT_CODES) return true
         return n.split(' ', '-', '/').any { w -> w.length >= 3 && SUBJECT_STARTS.any { w.startsWith(it) } } ||

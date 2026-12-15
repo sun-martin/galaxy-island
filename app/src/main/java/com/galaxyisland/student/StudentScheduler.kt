@@ -101,6 +101,16 @@ object StudentScheduler {
         val today = LocalDate.now()
         val morning = LocalDateTime.now().hour < 12
         val day = if (morning) today else today.plusDays(1)
+        // An early heads-up three days before a test, with the evening digest.
+        if (!morning) {
+            val soon = StudentStore.openTasks().filter { it.type == TaskType.TEST && it.due == today.plusDays(3) }
+            if (soon.isNotEmpty()) {
+                Notify.post(ctx, 55_000 + today.dayOfYear, Notify.CH_SCHOOL,
+                    t("Test in 3 days: {0}", soon.joinToString { it.subject }),
+                    t("A good time to start revising. Help me learn can make you flip cards from your notes."),
+                    Notify.openApp(ctx, "student", 56))
+            }
+        }
         val items = StudentStore.openTasks().filter { it.due == day }
         if (items.isEmpty()) return
         val tests = items.filter { it.type == TaskType.TEST }
