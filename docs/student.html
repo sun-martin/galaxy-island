@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Universe Student – timetable, homework, marks and focus in one app</title>
+<meta name="description" content="Universe Student keeps your timetable, homework, tests and marks in one place, reads them from photos, reminds you on time and helps you learn. Free Android app.">
+<meta name="theme-color" content="#BFEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E2620" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='8' width='22' height='22' rx='5' fill='%2334C3A0'/%3E%3Crect x='34' y='8' width='22' height='22' rx='5' fill='%233D6BE0'/%3E%3Crect x='8' y='34' width='22' height='22' rx='5' fill='%23E4573D'/%3E%3Crect x='34' y='34' width='22' height='22' rx='5' fill='%23C98A0B'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: "Schibsted Grotesk"; font-style: normal; font-display: swap; font-weight: 400 900;
+    src: url(fonts/schibsted-grotesk-latin-ext-wght-normal.woff2) format("woff2");
+    unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0,U+2C60-2C7F,U+A720-A7FF; }
+  @font-face { font-family: "Schibsted Grotesk"; font-style: normal; font-display: swap; font-weight: 400 900;
+    src: url(fonts/schibsted-grotesk-latin-wght-normal.woff2) format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
+  /* Same system as the Universe Island site, with the app's teal as the field. */
+  :root {
+    color-scheme: light dark;
+    --field: light-dark(#BFEDE0, #0E2620);
+    --paper: light-dark(#FFFFFF, #0A1A16);
+    --ink: light-dark(#10241F, #E6FBF4);
+    --soft: light-dark(#3E5C54, #9CC9BC);
+    --line: light-dark(#10241F26, #E6FBF424);
+    --link: light-dark(#13806E, #5FE0BE);
+    --dark: #07110E;
+    --teal: #34C3A0; --blue: #3D6BE0; --red: #E4573D; --gold: #C98A0B; --violet: #6B4FD8; --green: #3E9B4F;
+    --font: "Schibsted Grotesk", "Helvetica Neue", Arial, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  html { scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--field); color: var(--ink); font: 400 17px/1.55 var(--font); overflow-x: clip; }
+  h1, h2, h3, p { margin: 0; }
+  h2 { font-size: clamp(32px, 5vw, 56px); font-weight: 800; line-height: 1.02; letter-spacing: -.025em; }
+  h3 { font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+  a { color: var(--link); text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 6px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 40px); }
+  .band { padding: clamp(64px, 10vw, 120px) 0; }
+  .paper { background: var(--paper); }
+  .intro { max-width: 40ch; color: var(--soft); margin-top: 14px; font-size: 18px; }
+
+  .bar { position: fixed; inset: 0 0 auto; z-index: 20; height: 60px; background: var(--field);
+    display: flex; justify-content: space-between; align-items: center; padding: 0 clamp(14px, 3vw, 28px); box-shadow: 0 1px 0 var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; color: var(--ink); text-decoration: none; }
+  .brand svg { width: 28px; height: 28px; }
+  .bar nav { display: flex; gap: 4px; align-items: center; }
+  .bar nav a { color: var(--ink); text-decoration: none; font-size: 15px; font-weight: 500; padding: 8px 10px; border-radius: 99px; }
+  .bar nav a:hover { background: var(--line); }
+  .bar nav .get { background: var(--dark); color: #fff; padding: 8px 16px; }
+  @media (max-width: 760px) { .bar nav a:not(.get) { display: none; } }
+
+  .btn { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 24px; border-radius: 99px; font-weight: 700; font-size: 17px; text-decoration: none; }
+  .btn svg { width: 20px; height: 20px; fill: currentColor; }
+  .btn.solid { background: var(--dark); color: #fff; }
+  .btn.solid:hover { background: #1b2e29; }
+  .btn.plain { color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+  .btn.plain:hover { background: var(--line); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+  /* Hero */
+  .hero { padding-top: clamp(104px, 11vw, 132px); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 48px; align-items: center; }
+  .hero h1 { font-size: clamp(46px, 8.6vw, 108px); font-weight: 850; line-height: .95; letter-spacing: -.045em; }
+  .hero p.sub { font-size: clamp(18px, 1.7vw, 21px); color: var(--soft); max-width: 34ch; margin: 24px 0 28px; }
+  .meta { font-size: 14px; color: var(--soft); margin-top: 14px; }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
+
+  /* Phone mock-up of the Today screen */
+  .phone { justify-self: center; width: min(320px, 100%); background: var(--dark); border-radius: 44px; padding: 12px; box-shadow: 0 30px 60px -30px #0008; }
+  .screen { background: #000; border-radius: 34px; padding: 34px 14px 14px; color: #fff; font-size: 13px; }
+  .screen .ttl { text-align: center; font-size: 26px; font-weight: 700; }
+  .screen .date { text-align: center; color: #b8b8bf; margin-bottom: 14px; }
+  .next { background: var(--blue); border-radius: 22px; padding: 16px; display: flex; justify-content: space-between; }
+  .next .lbl { color: #ffffffcc; font-weight: 600; }
+  .next .code { font-size: 44px; font-weight: 900; line-height: 1; }
+  .next .num { font-size: 28px; font-weight: 700; text-align: right; line-height: 1.1; }
+  .next .sm { color: #ffffffcc; text-align: right; }
+  .card { background: #17171a; border-radius: 20px; padding: 6px 12px; margin-top: 10px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+  .row + .row { border-top: 1px solid #ffffff18; }
+  .tick { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--c); flex: none; }
+  .tick.on { background: var(--c); }
+  .row .g { flex: 1; } .row b { display: block; font-size: 14px; } .row span { color: #b8b8bf; }
+  .tag { font-size: 10px; font-weight: 800; color: var(--red); border: 1px solid var(--red); border-radius: 5px; padding: 0 4px; margin-left: 6px; }
+  .tabs { display: flex; justify-content: space-around; margin-top: 12px; color: #b8b8bf; font-size: 11px; }
+  .tabs i { display: block; width: 18px; height: 18px; border-radius: 6px; background: #ffffff30; margin: 0 auto 3px; }
+  .tabs .on { color: var(--teal); } .tabs .on i { background: var(--teal); }
+
+  /* Features */
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 40px; }
+  .feat { background: var(--field); border-radius: 26px; padding: 24px; }
+  .feat .ic { width: 44px; height: 44px; border-radius: 12px; background: var(--c); display: grid; place-items: center; margin-bottom: 16px; }
+  .feat .ic svg { width: 24px; height: 24px; fill: #fff; }
+  .feat p { color: var(--soft); margin-top: 8px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+  /* Steps */
+  .steps { list-style: none; padding: 0; margin: 36px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; counter-reset: s; }
+  .steps li { counter-increment: s; background: var(--paper); border-radius: 22px; padding: 22px; }
+  .steps li::before { content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--dark); color: #fff; font-weight: 800; margin-bottom: 14px; }
+  .steps b { display: block; font-size: 18px; } .steps span { color: var(--soft); }
+  @media (max-width: 860px) { .steps { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .steps { grid-template-columns: 1fr; } }
+  .tip { margin-top: 24px; padding: 18px 20px; border-radius: 18px; background: var(--paper); color: var(--soft); }
+  .tip b { color: var(--ink); }
+
+  /* Download band */
+  #download { background: var(--dark); color: #fff; text-align: center; }
+  #download h2 { font-size: clamp(40px, 7.5vw, 96px); letter-spacing: -.04em; max-width: 12ch; margin: 0 auto; }
+  #download p { color: #ffffffa6; margin-top: 18px; }
+  #download .actions { justify-content: center; margin-top: 34px; }
+  #download .btn.solid { background: var(--teal); color: #04110d; }
+  #download .btn.solid:hover { background: #5fe0be; }
+  #download .btn.plain { color: #fff; box-shadow: inset 0 0 0 2px #ffffff66; }
+  .blocks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 56px; margin: 0 auto 36px; }
+  .blocks i { aspect-ratio: 1; border-radius: 7px; background: var(--c); }
+
+  footer { padding: 36px 0 48px; color: var(--soft); font-size: 15px; }
+  footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-bottom: 12px; }
+  footer a { color: var(--ink); text-decoration: none; font-weight: 500; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></symbol>
+  <symbol id="i-gh" viewBox="0 0 24 24"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3"/></symbol>
+  <symbol id="i-week" viewBox="0 0 24 24"><path d="M3 5h4v14H3zm5 0h4v14H8zm5 0h4v14h-4zm5 0h3v14h-3z"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M9 3 7.17 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.17L15 3H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></symbol>
+  <symbol id="i-learn" viewBox="0 0 24 24"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.96 8.96 0 0 0 12 4a9 9 0 1 0 9 9c0-2.12-.74-4.07-1.97-5.61zM12 20a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z"/></symbol>
+</svg>
+
+<header class="bar">
+  <a class="brand" href="#top" aria-label="Universe Student, back to top">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="8" width="22" height="22" rx="5" fill="#34C3A0"/><rect x="34" y="8" width="22" height="22" rx="5" fill="#3D6BE0"/><rect x="8" y="34" width="22" height="22" rx="5" fill="#E4573D"/><rect x="34" y="34" width="22" height="22" rx="5" fill="#C98A0B"/></svg>
+    Universe Student
+  </a>
+  <nav aria-label="Sections">
+    <a href="#features">Features</a>
+    <a href="#install">Install</a>
+    <a href="index.html">Universe Island</a>
+    <a class="get" href="#download">Download</a>
+  </nav>
+</header>
+
+<main id="top">
+<section class="wrap hero" aria-labelledby="h-hero">
+  <div>
+    <h1 id="h-hero">School, sorted.</h1>
+    <p class="sub">Your timetable, homework, tests and marks in one app. Snap a photo and it fills itself in, then it reminds you before anything is due.</p>
+    <div class="actions">
+      <a class="btn solid" href="https://github.com/sun-martin/galaxy-island/releases/download/student-latest/UniverseStudent.apk"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download the APK</a>
+      <a class="btn plain" href="#features">See what it does</a>
+    </div>
+    <p class="meta">Free. Android 11 or newer. 19 languages. Everything stays on your phone.</p>
+  </div>
+  <div class="phone" aria-label="The Today screen of Universe Student" role="img">
+    <div class="screen">
+      <div class="ttl">Today</div>
+      <div class="date">Wednesday, 16 December</div>
+      <div class="next">
+        <div><div class="lbl">Next</div><div class="code">MAT</div></div>
+        <div><div class="num">12</div><div class="sm">minutes</div></div>
+      </div>
+      <div class="card">
+        <div class="row"><div class="tick on" style="--c:#3E9B4F"></div><div class="g"><b>Biology</b><span>Workbook p. 42</span></div><span>Today</span></div>
+        <div class="row"><div class="tick" style="--c:#3D6BE0"></div><div class="g"><b>Maths<span class="tag">TEST</span></b><span>Fractions</span></div><span>Friday</span></div>
+        <div class="row"><div class="tick" style="--c:#1D82C4"></div><div class="g"><b>English</b><span>Essay, 150 words</span></div><span>Monday</span></div>
+      </div>
+      <div class="tabs"><span class="on"><i></i>Today</span><span><i></i>Calendar</span><span><i></i>Learn</span><span><i></i>Focus</span><span><i></i>Marks</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="features" class="band paper" aria-labelledby="h-feat" style="margin-top:clamp(56px,8vw,96px)">
+  <div class="wrap">
+    <h2 id="h-feat">Everything for school, nothing else</h2>
+    <p class="intro">The Student mode from Universe Island, now as its own app. No special permissions, just notifications.</p>
+    <div class="grid">
+      <div class="feat"><div class="ic" style="--c:var(--teal)"><svg><use href="#i-week"/></svg></div><h3>Timetable from a photo</h3><p>Take a picture of your timetable and the lessons fill themselves in. Your next lesson is always at the top.</p></div>
+      <div class="feat"><div class="ic" style="--c:var(--red)"><svg><use href="#i-cam"/></svg></div><h3>Homework from a screenshot</h3><p>Screenshot EduPage, a class chat or the board, and the homework and tests go straight into your calendar.</p></div>
+      <div class="feat"><div class="ic" style="--c:var(--blue)"><svg><use href="#i-bell"/></svg></div><h3>Reminders on time</h3><p>A heads-up before each lesson, the evening before anything is due, and three days before a test.</p></div>
+      <div class="feat"><div class="ic" style="--c:var(--violet)"><svg><use href="#i-learn"/></svg></div><h3>Help me learn</h3><p>Summaries, short lessons, notes, flip-card quizzes and study plans from your notes or a photo of the board.</p></div>
+      <div class="feat"><div class="ic" style="--c:var(--green)"><svg><use href="#i-timer"/></svg></div><h3>Focus timer</h3><p>Study without the phone. The countdown keeps going with the app closed and builds your learning streak.</p></div>
+      <div class="feat"><div class="ic" style="--c:var(--gold)"><svg><use href="#i-flag"/></svg></div><h3>Marks and goals</h3><p>Weighted averages for every subject. Set a goal and see the mark you need next time to reach it.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="install" class="band" aria-labelledby="h-inst">
+  <div class="wrap">
+    <h2 id="h-inst">Install in a minute</h2>
+    <ol class="steps">
+      <li><b>Download the APK</b><span>Tap the download button on your phone.</span></li>
+      <li><b>Open it</b><span>If your phone asks, let your browser or My Files install apps.</span></li>
+      <li><b>Pick your language</b><span>19 languages, from Slovak to Greek.</span></li>
+      <li><b>Add your timetable</b><span>Take a photo of it and allow notifications.</span></li>
+    </ol>
+    <p class="tip"><b>Using Universe Island already?</b> On its School screen tap Save school data. Then in Universe Student open Settings and tap Restore a backup, and everything moves across.</p>
+  </div>
+</section>
+
+<section id="download" class="band" aria-labelledby="h-dl">
+  <div class="wrap">
+    <div class="blocks" aria-hidden="true"><i style="--c:#34C3A0"></i><i style="--c:#3D6BE0"></i><i style="--c:#E4573D"></i><i style="--c:#C98A0B"></i></div>
+    <h2 id="h-dl">Never miss a test again</h2>
+    <p>Free. Android 11 or newer. No account, no ads in the app.</p>
+    <div class="actions">
+      <a class="btn solid" href="https://github.com/sun-martin/galaxy-island/releases/download/student-latest/UniverseStudent.apk"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download UniverseStudent.apk</a>
+      <a class="btn plain" href="https://github.com/sun-martin/galaxy-island/tree/main/student"><svg aria-hidden="true"><use href="#i-gh"/></svg>Source code on GitHub</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <nav aria-label="Footer">
+      <a href="#features">Features</a><a href="#install">Install</a><a href="index.html">Universe Island</a><a href="privacy.html">Privacy policy</a><a href="mailto:mapoke133@gmail.com">mapoke133@gmail.com</a>
+    </nav>
+    <p>Universe Student is an independent app. Photos are read on the phone and nothing is sent to a server.</p>
+  </div>
+</footer>
+</body>
+</html>

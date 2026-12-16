@@ -91,6 +91,25 @@ jobs:
           git commit -qm "Universe Student debug build ${{ github.run_number }} from ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" student-debug-build
 
+      # A fixed download link for the website:
+      # https://github.com/sun-martin/galaxy-island/releases/download/student-latest/UniverseStudent.apk
+      # It's a pre-release, so .../releases/latest keeps pointing at Universe Island.
+      - name: Update the download link
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp student/build/outputs/apk/release/student-release.apk UniverseStudent.apk
+          NOTES="Universe Student 1.0.${{ github.run_number }}, built from ${GITHUB_SHA::7}. Install on your phone and open it."
+          if [ "${{ steps.key.outputs.signed }}" != "true" ]; then
+            NOTES="$NOTES Test build: before installing a newer test build, save a backup in Settings and uninstall the old one."
+          fi
+          if gh release view student-latest >/dev/null 2>&1; then
+            gh release edit student-latest --title "Universe Student (latest)" --notes "$NOTES" --prerelease --latest=false
+          else
+            gh release create student-latest --target "$GITHUB_SHA" --title "Universe Student (latest)" --notes "$NOTES" --prerelease --latest=false
+          fi
+          gh release upload student-latest UniverseStudent.apk --clobber
+
       # Without the signing secrets the release APK goes to "student-unsigned-build", is signed
       # offline with the private key, and pushing it to "student-signed-release" publishes it.
       - name: Hand over APK for offline signing

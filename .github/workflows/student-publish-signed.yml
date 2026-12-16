@@ -28,3 +28,7 @@ jobs:
             --target "$C" \
             --title "Universe Student 1.0.$N" \
             --notes "Signed Universe Student APK built from ${C::7}."
+          # Signed builds replace the APK behind the website's download button.
+          gh release upload student-latest UniverseStudent.apk --clobber || \
+            gh release create student-latest UniverseStudent.apk --target "$C" --title "Universe Student (latest)" \
+              --notes "Signed Universe Student APK built from ${C::7}." --prerelease --latest=false
