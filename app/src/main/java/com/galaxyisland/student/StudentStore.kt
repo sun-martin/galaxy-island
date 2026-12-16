@@ -95,6 +95,10 @@ object StudentStore {
         g.sumOf { it.value * it.weight } / g.sumOf { it.weight }.coerceAtLeast(1)
     }
 
+    /** The school data as JSON, so it can be moved into the Universe Student app. */
+    fun exportJson(): String = JSONObject(appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("data", null) ?: "{}")
+        .put("app", "universe-island").toString(2)
+
     // ---- persistence ----
 
     private fun load(): StudentData {

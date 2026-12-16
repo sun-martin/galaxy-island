@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "GalaxyIsland"
 include(":app")
+include(":student")

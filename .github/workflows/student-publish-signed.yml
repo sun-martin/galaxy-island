@@ -1,0 +1,30 @@
+name: Publish signed Universe Student
+
+# The owner signs the APK from "student-unsigned-build" with the private key (never stored on
+# GitHub) and pushes UniverseStudent.apk, BUILD_NUMBER and COMMIT to "student-signed-release".
+on:
+  push:
+    branches: [student-signed-release]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: student-signed-release
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          N=$(tr -d '[:space:]' < BUILD_NUMBER)
+          C=$(tr -d '[:space:]' < COMMIT)
+          cp UniverseStudent.apk "UniverseStudent-v1.0.$N.apk"
+          gh release create "student-v1.0.$N" "UniverseStudent-v1.0.$N.apk" UniverseStudent.apk --latest=false \
+            --target "$C" \
+            --title "Universe Student 1.0.$N" \
+            --notes "Signed Universe Student APK built from ${C::7}."

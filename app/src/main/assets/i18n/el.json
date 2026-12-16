@@ -848,5 +848,9 @@
 "Found {0}. Check them before adding.": "Βρέθηκαν {0}. Έλεγξέ τα πριν τα προσθέσεις.",
 "Pick a date": "Διάλεξε ημερομηνία",
 "Tap the type or the date to change it.": "Πάτα τον τύπο ή την ημερομηνία για να τα αλλάξεις.",
-"Test in # days: {0}": "Διαγώνισμα σε # μέρες: {0}"
+"Test in # days: {0}": "Διαγώνισμα σε # μέρες: {0}",
+"Move it to the Universe Student app": "Μετάφερέ τα στην εφαρμογή Universe Student",
+"Save school data": "Αποθήκευση σχολικών δεδομένων",
+"Saved. Open Universe Student → Settings → Restore a backup.": "Αποθηκεύτηκε. Άνοιξε το Universe Student → Ρυθμίσεις → Επαναφορά αντιγράφου ασφαλείας.",
+"The file couldn't be saved.": "Δεν ήταν δυνατή η αποθήκευση του αρχείου."
 }

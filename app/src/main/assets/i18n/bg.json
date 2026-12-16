@@ -848,5 +848,9 @@
 "Found {0}. Check them before adding.": "Намерени: {0}. Провери ги преди добавяне.",
 "Pick a date": "Избери дата",
 "Tap the type or the date to change it.": "Докосни вида или датата, за да ги промениш.",
-"Test in # days: {0}": "Контролно след # дни: {0}"
+"Test in # days: {0}": "Контролно след # дни: {0}",
+"Move it to the Universe Student app": "Премести ги в приложението Universe Student",
+"Save school data": "Запази училищните данни",
+"Saved. Open Universe Student → Settings → Restore a backup.": "Запазено. Отвори Universe Student → Настройки → Възстанови резервно копие.",
+"The file couldn't be saved.": "Файлът не можа да се запази."
 }

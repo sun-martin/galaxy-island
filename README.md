@@ -54,6 +54,21 @@ Release builds are signed with a private key that is **not** in this repository.
 
 Builds before 13 December 2026 used a key that was published in this repo. Releases since 1.0.38 are signed with the new key plus a v3 key-rotation proof from the old key, so they update existing installs, and Android refuses later updates signed only with the old key. (1.0.37 was published under a separate app ID, `com.universeisland`; newer builds offer to uninstall it.) Because of the rotation, releases are signed offline with `apksigner --lineage`; CI pushes the unsigned APK to the `unsigned-build` branch, and pushing the signed APK to `signed-release` publishes it.
 
+## Universe Student
+
+The Student mode as its own app (`student/` module, app ID `com.universestudent`). It doesn't need notification access, accessibility or overlay permissions.
+
+- **Today**: the lesson now or next, today's timetable, homework and tests, learning streak.
+- **Calendar**: homework and tests by day, tests ringed in red, quick add for any day.
+- **Learn**: summaries, lessons, notes, flip-card quizzes and study plans from photos or notes (Gemini Nano on the phone when available, offline fallback otherwise).
+- **Focus**: a study timer that keeps running with the app closed (countdown notification, alarm at the end) and a 7-day chart.
+- **Marks**: weighted averages, goals per subject and the mark you need next time.
+- Timetable and homework read from photos or screenshots, lesson and homework reminders, backup/restore to a file, 19 languages.
+
+Moving from Universe Island: on the School screen tap **Save school data**, then in Universe Student open **Settings → Restore a backup**.
+
+Build: `./gradlew :student:assembleRelease`. CI (`.github/workflows/student.yml`) builds it on pushes that touch `student/`, attaches a debug APK to the run, and publishes `student-v1.0.N` releases the same way as Universe Island (signed with the secrets if present, otherwise via the `student-unsigned-build` → `student-signed-release` branches). Student releases are never marked *latest*, so Universe Island's update link keeps working.
+
 ## Privacy
 
 See [the privacy policy](https://sun-martin.github.io/galaxy-island/privacy.html) (`docs/privacy.html`).

@@ -848,5 +848,9 @@
 "Found {0}. Check them before adding.": "Aimsíodh {0}. Seiceáil iad sula gcuireann tú leis iad.",
 "Pick a date": "Roghnaigh dáta",
 "Tap the type or the date to change it.": "Tapáil an cineál nó an dáta chun é a athrú.",
-"Test in # days: {0}": "Scrúdú i gceann # lá: {0}"
+"Test in # days: {0}": "Scrúdú i gceann # lá: {0}",
+"Move it to the Universe Student app": "Bog chuig an aip Universe Student iad",
+"Save school data": "Sábháil sonraí scoile",
+"Saved. Open Universe Student → Settings → Restore a backup.": "Sábháilte. Oscail Universe Student → Socruithe → Athchóirigh cúltaca.",
+"The file couldn't be saved.": "Níorbh fhéidir an comhad a shábháil."
 }

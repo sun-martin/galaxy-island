@@ -114,6 +114,14 @@ fun StudentHomeScreen(go: (Screen) -> Unit) {
     val streak = remember(data) { StudentStore.liveStreak() }
     var cheer by remember { mutableStateOf<String?>(null) }
     var focusNote by remember { mutableStateOf<String?>(null) }
+    var exportNote by remember { mutableStateOf<String?>(null) }
+    val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) exportNote = runCatching {
+            ctx.contentResolver.openOutputStream(uri)?.use { it.write(StudentStore.exportJson().toByteArray()) }
+            t("Saved. Open Universe Student → Settings → Restore a backup.")
+        }.getOrElse { t("The file couldn't be saved.") }
+    }
     LaunchedEffect(Unit) { StudentScheduler.rescheduleAll(ctx) }
     LaunchedEffect(cheer) { if (cheer != null) { kotlinx.coroutines.delay(3000); cheer = null } }
 
@@ -198,6 +206,10 @@ fun StudentHomeScreen(go: (Screen) -> Unit) {
         item { IslandPowerCard(large = false, go = go) }
         item { DoublePopupCard() }
         group {
+            NavRow("Save school data", exportNote ?: "Move it to the Universe Student app", Icons.Rounded.Download, Color(0xFF3E9B4F)) {
+                exportLauncher.launch("school-data-${LocalDate.now()}.json")
+            }
+            RowDivider()
             NavRow("Island settings", "Everything else the island can do", Icons.Rounded.Settings, Color(0xFF8E8E93)) { go(Screen.CLASSIC) }
             RowDivider()
             NavRow("App mode", "Student", Icons.Rounded.Tune, Color(0xFFFF6B4A)) { go(Screen.MODE) }

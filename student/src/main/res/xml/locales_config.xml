@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lets people pick the app's language in Android settings (Settings → Apps → Universe Island → Language). -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="sk" />
+    <locale android:name="cs" />
+    <locale android:name="pl" />
+    <locale android:name="de" />
+    <locale android:name="it" />
+    <locale android:name="ro" />
+    <locale android:name="fr" />
+    <locale android:name="es" />
+    <locale android:name="pt" />
+    <locale android:name="ga" />
+    <locale android:name="hr" />
+    <locale android:name="sr" />
+    <locale android:name="bs" />
+    <locale android:name="sl" />
+    <locale android:name="bg" />
+    <locale android:name="mk" />
+    <locale android:name="sq" />
+    <locale android:name="el" />
+</locale-config>

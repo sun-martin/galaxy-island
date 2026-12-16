@@ -848,5 +848,9 @@
 "Found {0}. Check them before adding.": "Našiel som {0}. Pred pridaním ich skontroluj.",
 "Pick a date": "Vyber dátum",
 "Tap the type or the date to change it.": "Ťukni na typ alebo dátum a zmeň ho.",
-"Test in # days: {0}": "Písomka o # dni: {0}"
+"Test in # days: {0}": "Písomka o # dni: {0}",
+"Move it to the Universe Student app": "Presuň ich do aplikácie Universe Student",
+"Save school data": "Uložiť školské údaje",
+"Saved. Open Universe Student → Settings → Restore a backup.": "Uložené. Otvor Universe Student → Nastavenia → Obnoviť zálohu.",
+"The file couldn't be saved.": "Súbor sa nepodarilo uložiť."
 }

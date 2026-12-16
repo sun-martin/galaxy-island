@@ -848,5 +848,9 @@
 "Found {0}. Check them before adding.": "{0} gefunden. Prüfe sie vor dem Hinzufügen.",
 "Pick a date": "Datum wählen",
 "Tap the type or the date to change it.": "Tippe auf Art oder Datum, um sie zu ändern.",
-"Test in # days: {0}": "Test in # Tagen: {0}"
+"Test in # days: {0}": "Test in # Tagen: {0}",
+"Move it to the Universe Student app": "Übertrage sie in die App Universe Student",
+"Save school data": "Schuldaten speichern",
+"Saved. Open Universe Student → Settings → Restore a backup.": "Gespeichert. Öffne Universe Student → Einstellungen → Sicherung wiederherstellen.",
+"The file couldn't be saved.": "Die Datei konnte nicht gespeichert werden."
 }

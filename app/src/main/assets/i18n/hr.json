@@ -848,5 +848,9 @@
 "Found {0}. Check them before adding.": "Pronađeno: {0}. Provjeri prije dodavanja.",
 "Pick a date": "Odaberi datum",
 "Tap the type or the date to change it.": "Dodirni vrstu ili datum da ih promijeniš.",
-"Test in # days: {0}": "Test za # dana: {0}"
+"Test in # days: {0}": "Test za # dana: {0}",
+"Move it to the Universe Student app": "Prebaci ih u aplikaciju Universe Student",
+"Save school data": "Spremi školske podatke",
+"Saved. Open Universe Student → Settings → Restore a backup.": "Spremljeno. Otvori Universe Student → Postavke → Vrati sigurnosnu kopiju.",
+"The file couldn't be saved.": "Datoteku nije moguće spremiti."
 }
