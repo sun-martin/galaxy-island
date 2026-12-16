@@ -78,6 +78,19 @@ jobs:
           name: UniverseStudent-debug-apk
           path: student/build/outputs/apk/debug/student-debug.apk
 
+      # The same debug APK on its own branch, so it can be downloaded without the Actions page.
+      - name: Push debug APK to student-debug-build
+        run: |
+          mkdir -p /tmp/dbg
+          cp student/build/outputs/apk/debug/student-debug.apk /tmp/dbg/UniverseStudent-debug.apk
+          cd /tmp/dbg
+          git init -q -b student-debug-build
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Universe Student debug build ${{ github.run_number }} from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" student-debug-build
+
       # Without the signing secrets the release APK goes to "student-unsigned-build", is signed
       # offline with the private key, and pushing it to "student-signed-release" publishes it.
       - name: Hand over APK for offline signing
