@@ -78,6 +78,23 @@ object StudentStore {
         return null
     }
 
+    /** The day of the next lesson of [subject] after [today], looking up to two weeks ahead. */
+    fun nextLessonDate(subject: String, today: LocalDate = LocalDate.now()): LocalDate? {
+        val s = subject.trim()
+        if (s.isEmpty()) return null
+        for (d in 1..14) {
+            val date = today.plusDays(d.toLong())
+            if (current.lessons.any { it.day == date.dayOfWeek && it.subject.equals(s, ignoreCase = true) }) return date
+        }
+        return null
+    }
+
+    /** Subjects in timetable order (most lessons first), then the others the student has used. */
+    fun quickSubjects(): List<String> {
+        val fromTimetable = current.lessons.groupBy { it.subject.trim() }.entries.sortedByDescending { it.value.size }.map { it.key }
+        return (fromTimetable + subjects()).filter { it.isNotBlank() }.distinctBy { it.lowercase() }
+    }
+
     /** Counts today towards the streak. Returns true the first time it's called on a new day. */
     fun markProgress(today: LocalDate = LocalDate.now()): Boolean {
         val d = current

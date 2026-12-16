@@ -1,0 +1,5 @@
+<resources>
+    <string name="shortcut_add_short">Pridať úlohu</string>
+    <string name="shortcut_add_long">Pridať úlohu alebo písomku</string>
+    <string name="shortcut_focus_short">Sústredenie</string>
+</resources>

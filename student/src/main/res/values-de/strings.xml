@@ -1,0 +1,5 @@
+<resources>
+    <string name="shortcut_add_short">Hausaufgabe</string>
+    <string name="shortcut_add_long">Hausaufgabe oder Test hinzufügen</string>
+    <string name="shortcut_focus_short">Fokus</string>
+</resources>

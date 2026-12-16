@@ -1,0 +1,5 @@
+<resources>
+    <string name="shortcut_add_short">Přidat úkol</string>
+    <string name="shortcut_add_long">Přidat úkol nebo test</string>
+    <string name="shortcut_focus_short">Soustředění</string>
+</resources>

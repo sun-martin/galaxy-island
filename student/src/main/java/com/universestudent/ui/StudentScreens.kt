@@ -112,6 +112,7 @@ fun StudentHomeScreen(go: (Screen) -> Unit) {
     val avg = remember(data) { StudentStore.averages() }
     val today = remember(data) { StudentStore.lessonsOn(now.dayOfWeek) }
     val streak = remember(data) { StudentStore.liveStreak() }
+    val addTask = LocalAddTask.current
     var cheer by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { StudentScheduler.rescheduleAll(ctx) }
     LaunchedEffect(cheer) { if (cheer != null) { kotlinx.coroutines.delay(3000); cheer = null } }
@@ -163,8 +164,24 @@ fun StudentHomeScreen(go: (Screen) -> Unit) {
                 if (open.isEmpty()) Text(t("Nothing due. Nice!"), fontSize = 16.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(4.dp, 10.dp))
                 open.take(5).forEach { task -> TaskRow(task) { cheer = randomCheer() } }
             }
+            // Straight after class: one tap per lesson you had today.
+            val hadToday = remember(data) { today.filter { !it.start.isAfter(now.toLocalTime()) }.map { it.subject }.distinctBy { it.lowercase() } }
+            if (hadToday.isNotEmpty()) {
+                Text(t("Homework from today's lessons?"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 20.dp, top = 4.dp))
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    hadToday.forEach { subj ->
+                        Box(Modifier.clip(RoundedCornerShape(14.dp)).clickable { addTask(AddRequest(subject = subj)) }) { SubjectBadge(subj, 44.dp) }
+                    }
+                }
+            }
             RowDivider()
-            NavRow("Add homework or a test", if (open.size > 5) t("See all {0}", open.size) else "Type it in or add a screenshot", Icons.Rounded.Add, STUDENT) { go(Screen.SCHOOL_TASKS) }
+            NavRow("Add homework or a test", "Type or say it in one go", Icons.Rounded.Add, STUDENT) { addTask(AddRequest()) }
+            if (data.tasks.isNotEmpty()) {
+                RowDivider()
+                NavRow("All homework and tests", t("{0} to do", open.size), Icons.Rounded.Checklist, Color(0xFF3D6BE0)) { go(Screen.SCHOOL_TASKS) }
+            }
         }
 
         group {
@@ -292,7 +309,8 @@ private fun TaskRow(task: SchoolTask, onDone: () -> Unit = {}) {
             if (task.done) Icon(Icons.Rounded.Check, t("Done"), tint = Color.White, modifier = Modifier.size(20.dp).graphicsLayer { scaleX = fill; scaleY = fill })
         }
         Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
+        val addTask = LocalAddTask.current
+        Column(Modifier.weight(1f).clickable { addTask(AddRequest(edit = task)) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(task.subject, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface.copy(alpha = if (task.done) 0.5f else 1f))
                 if (task.type == TaskType.TEST) {
@@ -457,12 +475,9 @@ fun TimetableScreen(back: () -> Unit) {
 @Composable
 fun SchoolTasksScreen(back: () -> Unit) {
     val ctx = LocalContext.current
+    val addTask = LocalAddTask.current
     val data by StudentStore.data.collectAsState()
     val cs = MaterialTheme.colorScheme
-    var type by remember { mutableStateOf(TaskType.HOMEWORK) }
-    var subject by remember { mutableStateOf("") }
-    var what by remember { mutableStateOf("") }
-    var due by remember { mutableStateOf(LocalDate.now().plusDays(1)) }
     var showDone by remember { mutableStateOf(false) }
     var cheer by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(cheer) { if (cheer != null) { kotlinx.coroutines.delay(3000); cheer = null } }
@@ -476,6 +491,17 @@ fun SchoolTasksScreen(back: () -> Unit) {
 
     OneUiScreen(title = "Homework and tests", onBack = back) {
         item { ReminderPermissionCards() }
+        item {
+            Button(
+                onClick = { addTask(AddRequest()) },
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth().height(58.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = STUDENT),
+                shape = RoundedCornerShape(20.dp),
+            ) {
+                Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp))
+                Text(t("Add homework or a test"), fontSize = 17.sp)
+            }
+        }
         group("From a screenshot") {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(t("Add a screenshot of your homework or tests (from EduPage, a class chat or the board) and I'll remind you before each one."),
@@ -541,29 +567,6 @@ fun SchoolTasksScreen(back: () -> Unit) {
                 }) { Text(t("Add {0}", keep.size)) }
             }
         }
-        group("Add") {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SegmentedButton(type == TaskType.HOMEWORK, { type = TaskType.HOMEWORK }, SegmentedButtonDefaults.itemShape(0, 2)) { Text(t("Homework")) }
-                    SegmentedButton(type == TaskType.TEST, { type = TaskType.TEST }, SegmentedButtonDefaults.itemShape(1, 2)) { Text(t("Test")) }
-                }
-                SubjectField(subject) { subject = it }
-                OutlinedTextField(what, { what = it }, Modifier.fillMaxWidth(),
-                    label = { Text(if (type == TaskType.TEST) t("What's in the test (optional)") else t("What to do")) })
-                OutlinedButton(onClick = {
-                    DatePickerDialog(ctx, { _, y, m, d -> due = LocalDate.of(y, m + 1, d) }, due.year, due.monthValue - 1, due.dayOfMonth).show()
-                }, modifier = Modifier.fillMaxWidth()) { Text(t("Due: {0}", dueText(due))) }
-                Button(
-                    enabled = subject.isNotBlank(),
-                    onClick = {
-                        StudentStore.update { it.copy(tasks = it.tasks + SchoolTask(System.currentTimeMillis(), subject.trim(), what.trim(), type, due)) }
-                        StudentScheduler.rescheduleAll(ctx)
-                        subject = ""; what = ""
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(if (type == TaskType.TEST) t("Add test") else t("Add homework")) }
-            }
-        }
         val list = data.tasks.filter { showDone || !it.done }.sortedWith(compareBy({ it.done }, { it.due }))
         group(if (showDone) "All" else "To do") {
             if (list.isEmpty()) InfoText("Nothing due. Nice!")
@@ -577,7 +580,8 @@ fun SchoolTasksScreen(back: () -> Unit) {
                     modifier = Modifier.padding(horizontal = 20.dp)) { Text(t("Delete finished")) }
             }
         }
-        footnote("You get a reminder at the evening time you set in Timetable for anything due the next day, and again at 7:00 on the day.")
+        footnote("Tap a homework or test to change or delete it.")
+        footnote("You get a reminder at the evening time you set in Settings for anything due the next day, and again at 7:00 on the day.")
     }
 }
 

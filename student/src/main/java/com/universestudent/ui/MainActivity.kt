@@ -26,6 +26,12 @@ import androidx.compose.material.icons.rounded.Grade
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -66,15 +72,17 @@ private val TABS = listOf(
 class MainActivity : ComponentActivity() {
     private var resumeTick by mutableIntStateOf(0)
     private var requestedScreen by mutableStateOf<Screen?>(null)
+    private var requestedAdd by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         requestedScreen = screenFrom(intent)
+        if (intent?.getStringExtra(EXTRA_SCREEN) == "add") requestedAdd++
         setContent {
             StudentTheme {
                 CompositionLocalProvider(LocalResumeTick provides resumeTick) {
-                    AppRoot(requestedScreen) { requestedScreen = null }
+                    AppRoot(requestedScreen, requestedAdd) { requestedScreen = null }
                 }
             }
         }
@@ -83,6 +91,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         requestedScreen = screenFrom(intent)
+        if (intent.getStringExtra(EXTRA_SCREEN) == "add") requestedAdd++
     }
 
     override fun onResume() {
@@ -96,6 +105,7 @@ class MainActivity : ComponentActivity() {
         "learn" -> Screen.STUDY
         "focus" -> Screen.FOCUS
         "calendar" -> Screen.CALENDAR
+        "add" -> Screen.HOME
         else -> null
     }
 
@@ -106,7 +116,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AppRoot(requested: Screen?, consumed: () -> Unit) {
+private fun AppRoot(requested: Screen?, addTick: Int, consumed: () -> Unit) {
     // First launch: pick the language before anything else.
     var langChosen by remember { mutableStateOf(I18n.chosen) }
     if (!langChosen) {
@@ -123,6 +133,10 @@ private fun AppRoot(requested: Screen?, consumed: () -> Unit) {
     }
     fun back() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) else tab = Screen.HOME }
 
+    var adding by remember { mutableStateOf<AddRequest?>(null) }
+    LaunchedEffect(addTick) { if (addTick > 0) adding = AddRequest() }
+    adding?.let { r -> AddTaskSheet(r) { adding = null } }
+
     LaunchedEffect(requested) {
         if (requested != null) { go(requested); consumed() }
     }
@@ -131,6 +145,7 @@ private fun AppRoot(requested: Screen?, consumed: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().background(cs.background)) {
         Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(WindowInsets.navigationBars)) {
+            CompositionLocalProvider(LocalAddTask provides { r: AddRequest -> adding = r }) {
             AnimatedContent(shown, transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(110)) }, label = "screen") { s ->
                 when (s) {
                     Screen.HOME -> StudentHomeScreen(::go)
@@ -143,6 +158,17 @@ private fun AppRoot(requested: Screen?, consumed: () -> Unit) {
                     Screen.SETTINGS -> SettingsScreen(::back, ::go)
                     Screen.LANGUAGE -> LanguageScreen(::back) { back() }
                 }
+            }
+            }
+            // One tap to add homework or a test from the main screens.
+            if (shown == Screen.HOME || shown == Screen.CALENDAR || shown == Screen.SCHOOL_TASKS) {
+                ExtendedFloatingActionButton(
+                    onClick = { adding = AddRequest() },
+                    icon = { Icon(Icons.Rounded.Add, null) },
+                    text = { Text(t("Add")) },
+                    containerColor = STUDENT, contentColor = Color.White,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(18.dp),
+                )
             }
         }
         NavigationBar(containerColor = cs.surface) {

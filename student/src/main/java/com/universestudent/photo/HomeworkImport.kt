@@ -148,6 +148,34 @@ object HomeworkImport {
     private fun clean(s: String) = s.replace(LABEL_COLON, " ").replace(LABEL_START, "").replace(LABEL_END, "")
         .replace(Regex("\\s{2,}"), " ").trim(' ', ',', ';', ':', '-', '–', '·', '|', '•')
 
+    // ---- one line typed or spoken by the student ----
+
+    /** What [quick] understood: any part may be missing. */
+    data class Quick(val subject: String?, val type: TaskType, val due: LocalDate?, val what: String)
+
+    private val FILLER_END = Regex("(?i)\\s(on|in|at|by|v|vo|na|do|am|im|bis|le|el|en|il|w|we|u|za|pe|em|ar)\\s*$")
+    private val FILLER_START = Regex("(?i)^\\s*(on|in|at|by|v|vo|na|do|am|im|bis|le|el|en|il|w|we|u|za|pe|em|ar)\\s+")
+
+    /**
+     * Reads a line like "maths test on Friday, fractions", "zajtra SJL sloh" or "BIO 18.12. pracovný zošit"
+     * into a subject, homework or test, a due date and what to do.
+     */
+    fun quick(text: String, known: List<String>, today: LocalDate = LocalDate.now()): Quick {
+        val type = typeOf(text)
+        val found = findDate(text, today)
+        var rest = found?.second ?: text
+        val hit = findSubject(rest, known)
+        if (hit != null) {
+            val i = rest.indexOf(hit.matched, ignoreCase = true)
+            if (i >= 0) rest = rest.removeRange(i, i + hit.matched.length)
+        }
+        var what = clean(rest)
+        repeat(2) { what = what.replace(FILLER_END, "").replace(FILLER_START, "").trim(' ', ',', ';', ':', '-', '–') }
+        // "test" on its own is the type, not a description.
+        if (type == TaskType.TEST && norm(what).let { w -> TEST_WORDS.any { w.startsWith(it) } && w.split(' ').size <= 1 }) what = ""
+        return Quick(hit?.subject, type, found?.first, what.replaceFirstChar { it.uppercase() })
+    }
+
     // ---- reading ----
 
     suspend fun parse(lines: List<TextLine>, known: List<String>, today: LocalDate = LocalDate.now()): List<Draft> {

@@ -97,8 +97,9 @@ fun StudentCalendarScreen(back: (() -> Unit)?, openTasks: () -> Unit) {
             StudentStore.lessonsOn(selected.dayOfWeek) else emptyList()
         group(dayName(selected.dayOfWeek) + ", " + selected.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG))) {
             if (tasks.isEmpty()) InfoText("Nothing due on this day.")
+            val editTask = LocalAddTask.current
             tasks.forEach { task ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clickable { editTask(AddRequest(edit = task)) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     SubjectBadge(task.subject, 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -129,7 +130,17 @@ fun StudentCalendarScreen(back: (() -> Unit)?, openTasks: () -> Unit) {
                 }
             }
         }
-        item { QuickAdd(selected) }
+        item {
+            val addTask = LocalAddTask.current
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = { addTask(AddRequest(due = selected, type = TaskType.HOMEWORK)) }, modifier = Modifier.weight(1f).height(52.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = STUDENT)) { Text(t("Homework"), fontSize = 16.sp) }
+                Button(onClick = { addTask(AddRequest(due = selected, type = TaskType.TEST)) }, modifier = Modifier.weight(1f).height(52.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = TEST_RED)) { Text(t("Test"), fontSize = 16.sp) }
+            }
+            Text(t("Add for {0}", selected.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))),
+                fontSize = 14.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 30.dp))
+        }
         group {
             NavRow("All homework and tests", t("{0} to do", StudentStore.openTasks().size), Icons.Rounded.EventAvailable, STUDENT) { openTasks() }
         }
@@ -166,34 +177,6 @@ private fun DayCell(date: LocalDate, today: LocalDate, selected: LocalDate, task
                 Box(Modifier.size(5.dp).clip(CircleShape).background(if (isSel) Color.White else subjectLook(task.subject).color))
             }
         }
-    }
-}
-
-/** Add homework or a test for the chosen day without leaving the calendar. */
-@Composable
-private fun QuickAdd(day: LocalDate) {
-    val ctx = LocalContext.current
-    val cs = MaterialTheme.colorScheme
-    var type by remember { mutableStateOf(TaskType.HOMEWORK) }
-    var subject by remember { mutableStateOf("") }
-    var what by remember { mutableStateOf("") }
-    var added by remember(day) { mutableStateOf(false) }
-    Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(cs.surface).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(t("Add for this day"), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            SegmentedButton(type == TaskType.HOMEWORK, { type = TaskType.HOMEWORK }, SegmentedButtonDefaults.itemShape(0, 2)) { Text(t("Homework")) }
-            SegmentedButton(type == TaskType.TEST, { type = TaskType.TEST }, SegmentedButtonDefaults.itemShape(1, 2)) { Text(t("Test")) }
-        }
-        SubjectField(subject) { subject = it }
-        OutlinedTextField(what, { what = it }, Modifier.fillMaxWidth(),
-            label = { Text(if (type == TaskType.TEST) t("What's in the test (optional)") else t("What to do")) })
-        Button(enabled = subject.isNotBlank(), modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = STUDENT), onClick = {
-            StudentStore.update { it.copy(tasks = it.tasks + SchoolTask(System.currentTimeMillis(), subject.trim(), what.trim(), type, day)) }
-            StudentScheduler.rescheduleAll(ctx)
-            subject = ""; what = ""; added = true
-        }) { Text(if (type == TaskType.TEST) t("Add test") else t("Add homework")) }
-        if (added) Text(t("Added. I'll remind you the evening before."), fontSize = 14.sp, color = STUDENT)
     }
 }
 
